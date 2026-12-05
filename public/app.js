@@ -58,6 +58,8 @@ function refreshUserArea() {
   $('user-area').innerHTML = user
     ? '<button onclick="logout()">Sair</button>'
     : '<button onclick="showLogin()">Entrar / Criar conta</button>';
+  // O formulário de depoimento só aparece para quem está logado.
+  if (typeof setupTestimonialForm === 'function' && setupTestimonialForm.sync) setupTestimonialForm.sync();
 }
 function logout() {
   token = ''; user = null;
@@ -954,8 +956,89 @@ $('copy-pix').addEventListener('click', async () => {
 });
 $('cta-start').addEventListener('click', () => { if (user) $('courses').scrollIntoView(); else showRegister(); });
 $('cta-prices').addEventListener('click', () => $('prices').scrollIntoView());
-$('nav-courses').addEventListener('click', () => $('courses').scrollIntoView());
-$('nav-prices').addEventListener('click', () => $('prices').scrollIntoView());
+// Menu do topo: Início, Cursos, Nossa História, Depoimentos, Preços e
+// Minha Conta. "Minha Conta" leva à conta de quem está logado, ou ao
+// login de quem ainda não entrou. Cada toque fecha o menu no celular.
+function closeNavMenu() {
+  const nav = $('main-nav');
+  if (nav) nav.classList.remove('open');
+  const toggle = $('nav-toggle');
+  if (toggle) toggle.setAttribute('aria-expanded', 'false');
+}
+$('nav-toggle').addEventListener('click', () => {
+  const nav = $('main-nav');
+  const open = nav.classList.toggle('open');
+  $('nav-toggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+});
+$('nav-home').addEventListener('click', () => { closeNavMenu(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+$('nav-courses').addEventListener('click', () => { closeNavMenu(); $('courses').scrollIntoView(); });
+$('nav-story').addEventListener('click', () => { closeNavMenu(); $('nossa-historia').scrollIntoView(); });
+$('nav-testimonials').addEventListener('click', () => { closeNavMenu(); $('depoimentos').scrollIntoView(); });
+$('nav-prices').addEventListener('click', () => { closeNavMenu(); $('prices').scrollIntoView(); });
+$('nav-account').addEventListener('click', () => { closeNavMenu(); if (user) showAccount(); else showLogin(); });
+
+// ---------- Depoimentos enviados pelos alunos ----------
+// Os 6 depoimentos ilustrativos ficam no HTML, marcados "Ilustrativo".
+// Os depoimentos de alunos de verdade vêm de GET /api/testimonials e
+// aparecem acima deles, com a marca "Depoimento de aluno". O formulário
+// só aparece para quem está logado; quem não está vê o convite ao login.
+// Texto do aluno é escapado antes de ir para a página (sem HTML dele).
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function starsHTML(n) {
+  return '★'.repeat(n) + '<span class="star-off">' + '★'.repeat(5 - n) + '</span>';
+}
+async function loadStudentTestimonials() {
+  const box = $('student-testimonials');
+  if (!box) return;
+  try {
+    const list = await api('/api/testimonials');
+    if (!list.length) { box.innerHTML = ''; return; }
+    box.innerHTML = list.map(t => `
+      <article class="testimonial student-testimonial">
+        <span class="testimonial-badge student">Depoimento de aluno</span>
+        <div class="stars" aria-label="Avaliação: ${t.stars} de 5 estrelas">${starsHTML(t.stars)}</div>
+        <blockquote>“${esc(t.text)}”</blockquote>
+        <p class="testimonial-who"><b>${esc(t.name)}</b> · ${esc(t.course)}</p>
+      </article>`).join('');
+  } catch { box.innerHTML = ''; }
+}
+async function setupTestimonialForm() {
+  const form = $('testimonial-form');
+  const box = $('testimonial-form-box');
+  const note = $('testimonial-login-note');
+  if (!form || !box) return;
+  // Cursos do formulário: os 8 idiomas, vindos da API.
+  try {
+    const courses = await api('/api/courses');
+    $('testimonial-course').innerHTML = courses.map(c => `<option value="${c.code}">${esc(c.name)}</option>`).join('');
+  } catch {
+    $('testimonial-course').innerHTML = [['en', 'Inglês'], ['es', 'Espanhol'], ['pt', 'Português'], ['fr', 'Francês'], ['uk', 'Ucraniano'], ['de', 'Alemão'], ['ar', 'Árabe'], ['ja', 'Japonês']].map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+  }
+  const syncFormVisibility = () => {
+    box.classList.toggle('hidden', !user);
+    note.classList.toggle('hidden', !!user);
+    if (user && $('testimonial-name') && !$('testimonial-name').value) $('testimonial-name').value = user.name || '';
+  };
+  syncFormVisibility();
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const msg = $('testimonial-msg');
+    msg.textContent = '';
+    try {
+      const r = await api('/api/testimonials', { method: 'POST', body: JSON.stringify({ name: f.get('name'), courseCode: f.get('courseCode'), stars: Number(f.get('stars')), text: f.get('text') }) });
+      msg.textContent = r.message || 'Depoimento enviado! Obrigado! 🙏';
+      e.target.reset();
+      if (user) $('testimonial-name').value = user.name || '';
+      await loadStudentTestimonials();
+      $('depoimentos').scrollIntoView();
+    } catch (err) { msg.textContent = err.message; }
+  });
+  // Guarda a sincronização para ser chamada quando o login mudar.
+  setupTestimonialForm.sync = syncFormVisibility;
+}
 
 // Botão voltar ao topo: aparece ao rolar para baixo.
 const backBtn = $('back-to-top');
@@ -968,6 +1051,8 @@ refreshUserArea();
 if (user && token) showAccount(); else { $('account').classList.add('hidden'); $('auth').classList.remove('hidden'); }
 loadPaymentMethods();
 loadCertificates();
+loadStudentTestimonials();
+setupTestimonialForm();
 loadCourses().then(() => {
   // Link direto do curso (?course=en): abre o curso na hora, usado pela
   // nova aba que abre quando o aluno escolhe um curso na conta.

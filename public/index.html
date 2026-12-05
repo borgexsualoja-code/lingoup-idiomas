@@ -36,15 +36,20 @@
 <body>
 <header class="topbar">
   <div class="brand"><img src="assets/icon.png" alt="Ícone LINGOUP IDIOMAS"> LINGOUP <span>IDIOMAS</span></div>
-  <nav>
+  <button id="nav-toggle" aria-label="Abrir menu" aria-expanded="false" aria-controls="main-nav">☰</button>
+  <nav id="main-nav">
+    <button id="nav-home">Início</button>
     <button id="nav-courses">Cursos</button>
+    <button id="nav-story">Nossa História</button>
+    <button id="nav-testimonials">Depoimentos</button>
     <button id="nav-prices">Preços</button>
+    <button id="nav-account">Minha Conta</button>
     <span id="user-area"></span>
   </nav>
 </header>
 
 <main>
-  <section class="hero">
+  <section class="hero" id="inicio">
     <div class="hero-grid">
       <div>
         <h1>Aprenda um idioma <span class="hl">do zero ao avançado</span></h1>
@@ -128,6 +133,20 @@
     </div>
   </section>
 
+  <section id="nossa-historia" class="block">
+    <div class="sec-head">
+      <h2>Nossa História</h2>
+      <p>Como nasceu a LINGOUP IDIOMAS — a história do nosso fundador, Angelo Miguel Rocha Borges.</p>
+    </div>
+    <div class="story">
+      <p>Tudo começou em <strong>2018</strong>, com um sonho simples e grande ao mesmo tempo: ajudar brasileiros a aprender um novo idioma do zero ao avançado — sem complicação, sem medo de falar errado e sem precisar sair de casa.</p>
+      <p><strong>Angelo Miguel Rocha Borges</strong>, fundador da LINGOUP IDIOMAS, sempre acreditou que aprender uma língua muda a vida de uma pessoa: abre portas para um emprego melhor, para viajar, para conversar com gente do mundo inteiro e para realizar sonhos que pareciam distantes. Ele mesmo conhecia de perto a luta de quem trabalha duro todos os dias e, mesmo assim, não desiste de aprender.</p>
+      <p>Com <strong>fé em Deus, gratidão e muito trabalho</strong>, um dia de cada vez, Angelo começou a ensinar do jeito que ele gostaria de ter aprendido: com paciência, frases do dia a dia, pronúncia falada e alguém para conversar de verdade — não só decorar palavras. Aos poucos, alunos foram chegando, indicando a escola para a família e para os amigos, e a LINGOUP foi crescendo.</p>
+      <p>Hoje a LINGOUP IDIOMAS é uma <strong>escola online</strong> com <strong>8 idiomas</strong> — inglês, espanhol, português, francês, ucraniano, alemão, árabe e japonês —, cada um com seu professor, lições do Iniciante ao Avançado, conversação, leituras e músicas de cada país, provas por nível e <strong>certificado</strong> ao concluir o curso. Mas o coração continua o mesmo de 2018: cada aluno é uma pessoa, com um sonho, e a escola está aqui para caminhar junto, um dia de cada vez.</p>
+      <p class="story-quote">“O mundo fala, você conquista.” — é o que acreditamos desde o primeiro dia.</p>
+    </div>
+  </section>
+
   <section id="prices" class="block">
     <div class="sec-head">
       <h2>Preços</h2>
@@ -207,45 +226,79 @@
       <h2>O que os alunos dizem</h2>
       <p>Quem estuda na LINGOUP IDIOMAS conta como foi aprender do zero ao avançado.</p>
     </div>
+    <div id="student-testimonials" class="grid testimonials"></div>
     <div class="grid testimonials">
       <article class="testimonial">
+        <span class="testimonial-badge">Ilustrativo</span>
         <img src="assets/students/camila.webp" alt="Foto de Camila, aluna de inglês">
         <div class="stars" aria-label="Avaliação: 5 de 5 estrelas">★★★★★</div>
         <blockquote>“Comecei do zero e hoje consigo conversar em inglês com a professora. As lições são claras e o certificado no final valeu todo o esforço.”</blockquote>
         <p class="testimonial-who"><b>Camila</b> · Inglês</p>
       </article>
       <article class="testimonial">
+        <span class="testimonial-badge">Ilustrativo</span>
         <img src="assets/students/lucas.webp" alt="Foto de Lucas, aluno de espanhol">
         <div class="stars" aria-label="Avaliação: 5 de 5 estrelas">★★★★★</div>
         <blockquote>“O professor de espanhol conversa comigo como se fosse uma videochamada de verdade. Aprendi muito mais rápido do que em cursinho.”</blockquote>
         <p class="testimonial-who"><b>Lucas</b> · Espanhol</p>
       </article>
       <article class="testimonial">
+        <span class="testimonial-badge">Ilustrativo</span>
         <img src="assets/students/fernanda.webp" alt="Foto de Fernanda, aluna de francês">
         <div class="stars" aria-label="Avaliação: 4 de 5 estrelas">★★★★<span class="star-off">★</span></div>
         <blockquote>“Gostei muito das leituras e das músicas de cada país. Só queria mais exercícios de conversação no intermediário, mas no geral é ótimo.”</blockquote>
         <p class="testimonial-who"><b>Fernanda</b> · Francês</p>
       </article>
       <article class="testimonial">
+        <span class="testimonial-badge">Ilustrativo</span>
         <img src="assets/students/thiago.webp" alt="Foto de Thiago, aluno de alemão">
         <div class="stars" aria-label="Avaliação: 5 de 5 estrelas">★★★★★</div>
         <blockquote>“Nunca imaginei aprender alemão online. As provas por nível me mantêm no ritmo e ver meu progresso na plataforma me motiva.”</blockquote>
         <p class="testimonial-who"><b>Thiago</b> · Alemão</p>
       </article>
       <article class="testimonial">
+        <span class="testimonial-badge">Ilustrativo</span>
         <img src="assets/students/juliana.webp" alt="Foto de Juliana, aluna de japonês">
         <div class="stars" aria-label="Avaliação: 3 de 5 estrelas">★★★<span class="star-off">★★</span></div>
         <blockquote>“O curso de japonês é bom e o professor Kenji é paciente, mas no começo achei as lições difíceis. Depois que peguei o ritmo, melhorou bastante.”</blockquote>
         <p class="testimonial-who"><b>Juliana</b> · Japonês</p>
       </article>
       <article class="testimonial">
+        <span class="testimonial-badge">Ilustrativo</span>
         <img src="assets/students/rafael.webp" alt="Foto de Rafael, aluno de inglês">
         <div class="stars" aria-label="Avaliação: 2 de 5 estrelas">★★<span class="star-off">★★★</span></div>
         <blockquote>“No início tive dificuldade para acompanhar as aulas e achei que faltavam mais exemplos em português. Estou tentando de novo, com mais calma agora.”</blockquote>
         <p class="testimonial-who"><b>Rafael</b> · Inglês</p>
       </article>
     </div>
-    <p class="muted testimonials-note">Depoimentos ilustrativos, com nomes fictícios e fotos geradas, para mostrar a experiência de estudar na escola.</p>
+    <p class="muted testimonials-note">Depoimentos ilustrativos, com nomes fictícios e fotos geradas, para mostrar a experiência de estudar na escola. Os depoimentos de alunos, acima, são enviados por alunos da escola.</p>
+
+    <div id="testimonial-form-box" class="card testimonial-form-box">
+      <h3>Deixe seu depoimento</h3>
+      <p class="muted">Estuda na LINGOUP IDIOMAS? Conte como está sendo sua experiência — seu depoimento aparece aqui na página.</p>
+      <form id="testimonial-form">
+        <label class="form-label">Seu nome
+          <input name="name" id="testimonial-name" placeholder="Seu nome" maxlength="100" required>
+        </label>
+        <label class="form-label">Curso
+          <select name="courseCode" id="testimonial-course" required></select>
+        </label>
+        <fieldset class="stars-field">
+          <legend>Sua avaliação</legend>
+          <label><input type="radio" name="stars" value="1" required> 1 ★</label>
+          <label><input type="radio" name="stars" value="2"> 2 ★★</label>
+          <label><input type="radio" name="stars" value="3"> 3 ★★★</label>
+          <label><input type="radio" name="stars" value="4"> 4 ★★★★</label>
+          <label><input type="radio" name="stars" value="5" checked> 5 ★★★★★</label>
+        </fieldset>
+        <label class="form-label">Seu depoimento
+          <textarea name="text" id="testimonial-text" rows="4" maxlength="1000" minlength="10" placeholder="Conte como foi aprender na LINGOUP IDIOMAS..." required></textarea>
+        </label>
+        <button class="btn primary" type="submit">Enviar meu depoimento</button>
+      </form>
+      <p id="testimonial-msg" class="msg"></p>
+    </div>
+    <p id="testimonial-login-note" class="muted hidden">Para deixar seu depoimento, <button class="link-btn" type="button" onclick="showLogin()">faça login</button> na sua conta.</p>
   </section>
 </main>
 
