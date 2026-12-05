@@ -1,0 +1,73 @@
+-- LINGOUP IDIOMAS — migração para Postgres (produção).
+-- No desenvolvimento local o projeto usa SQLite (server/db.js).
+-- Para produção: criar um banco Postgres (Render, Railway, Supabase, Neon),
+-- rodar este arquivo e trocar a camada de banco por `pg` (ver README).
+-- Diferenças principais em relação ao SQLite:
+--   * AUTOINCREMENT -> GENERATED ALWAYS AS IDENTITY
+--   * datetime('now') -> now()
+--   * ON CONFLICT ... DO NOTHING / DO UPDATE já é sintaxe Postgres
+--   * data_json vira JSONB
+
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS subscriptions (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  plan TEXT NOT NULL CHECK (plan IN ('single','all')),
+  course_code TEXT,
+  price_cents INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','active','cancelled')),
+  pix_key TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE(user_id, plan, course_code)
+);
+
+CREATE TABLE IF NOT EXISTS progress (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  course_code TEXT NOT NULL,
+  lesson_id TEXT NOT NULL,
+  completed BOOLEAN NOT NULL DEFAULT FALSE,
+  score INTEGER,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE(user_id, course_code, lesson_id)
+);
+
+CREATE TABLE IF NOT EXISTS quiz_attempts (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  course_code TEXT NOT NULL,
+  level TEXT NOT NULL,
+  score INTEGER NOT NULL,
+  total INTEGER NOT NULL,
+  passed BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS certificates (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  course_code TEXT NOT NULL,
+  issued_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE(user_id, course_code)
+);
+
+CREATE TABLE IF NOT EXISTS courses (
+  code TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  flag TEXT,
+  city TEXT,
+  character_name TEXT,
+  lang TEXT,
+  data_json JSONB NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_progress_user ON progress(user_id);
+CREATE INDEX IF NOT EXISTS idx_subscriptions_user ON subscriptions(user_id);
+CREATE INDEX IF NOT EXISTS idx_quiz_user ON quiz_attempts(user_id);
