@@ -44,8 +44,10 @@ function showAccount() {
   $('account').scrollIntoView();
 }
 function refreshUserArea() {
+  // Na barra azul do topo, o nome do aluno NÃO aparece: logado, só "Sair".
+  // O nome continua nas boas-vindas dentro da seção da conta (showAccount).
   $('user-area').innerHTML = user
-    ? `Olá, ${user.name} — <button onclick="logout()">Sair</button>`
+    ? '<button onclick="logout()">Sair</button>'
     : '<button onclick="showLogin()">Entrar / Criar conta</button>';
 }
 function logout() {
@@ -336,25 +338,24 @@ async function openCourse(code) {
       </div>
       <div id="vc-screen" class="vc-screen">
         <div id="chat-avatar" class="vc-avatar" title="Professor${c.characterGender === 'male' ? '' : 'a'} de IA — ${c.character}">
-          <svg viewBox="0 0 100 100" role="img" aria-label="Rosto do professor de IA ${c.character}">
-            <circle cx="50" cy="38" r="26" fill="#fde68a" stroke="#1e3a8a" stroke-width="3"/>
-            <circle cx="41" cy="36" r="3.5" fill="#1e3a8a"/><circle cx="59" cy="36" r="3.5" fill="#1e3a8a"/>
-            <path d="M40 48 Q50 56 60 48" fill="none" stroke="#1e3a8a" stroke-width="3" stroke-linecap="round"/>
-            <path d="M24 38 Q22 14 50 12 Q78 14 76 38" fill="none" stroke="#1e3a8a" stroke-width="4" stroke-linecap="round"/>
-            <path d="M30 74 Q50 62 70 74 L70 88 L30 88 Z" fill="#2563eb"/>
-            <rect x="22" y="34" width="6" height="14" rx="3" fill="#f2a81d" stroke="#1e3a8a" stroke-width="2"/>
-            <rect x="72" y="34" width="6" height="14" rx="3" fill="#f2a81d" stroke="#1e3a8a" stroke-width="2"/>
-          </svg>
+          <img src="/teachers/${c.character.toLowerCase()}.jpg" alt="Rosto do professor de IA ${c.character}" loading="lazy">
         </div>
         <div class="vc-teacher-name">${c.character}</div>
         <div class="vc-teacher-sub">Professor${c.characterGender === 'male' ? '' : 'a'} de ${c.name} • voz ${genderLabel} • ${c.city}</div>
         <div class="vc-flag">${c.flag}</div>
         <div class="vc-waves" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
         <span id="chat-speaking" class="speaking hidden">🎙️ ${c.character} está falando...</span>
+        <div class="vc-selfview">
+          <video id="vc-self-video" autoplay muted playsinline class="hidden"></video>
+          <span id="vc-self-placeholder" class="vc-self-placeholder">📷 Você</span>
+          <span class="vc-self-label">Você</span>
+        </div>
       </div>
       <div class="vc-controls">
         <button id="vc-voice-toggle" type="button" class="vc-control-btn">${autoSpeak ? '🔊 Voz ligada' : '🔇 Voz desligada'}</button>
-        <span class="vc-note">Videochamada simulada: o professor é uma IA, sem câmera real.</span>
+        <button id="vc-camera-toggle" type="button" class="vc-control-btn">📷 Ligar minha câmera</button>
+        <span class="vc-note">O professor é uma IA — o rosto é uma imagem gerada que representa o personagem, não uma pessoa real.</span>
+        <span id="vc-camera-status" class="vc-note"></span>
       </div>
     </div>
     <p id="voice-status" class="voice-note">${voiceStatus(c.lang, c.characterGender)}</p>
@@ -412,6 +413,38 @@ async function openCourse(code) {
     syncVoiceToggle();
   });
   syncVoiceToggle();
+  // Câmera real do aluno: mostra o rosto dele no quadro "Você". A imagem
+  // fica só no aparelho dele — não é gravada nem enviada a lugar nenhum.
+  let selfStream = null;
+  async function toggleSelfCamera() {
+    const btn = document.getElementById('vc-camera-toggle');
+    const video = document.getElementById('vc-self-video');
+    const placeholder = document.getElementById('vc-self-placeholder');
+    const status = document.getElementById('vc-camera-status');
+    if (selfStream) {
+      selfStream.getTracks().forEach(t => t.stop());
+      selfStream = null;
+      if (video) { video.srcObject = null; video.classList.add('hidden'); }
+      if (placeholder) placeholder.classList.remove('hidden');
+      if (btn) btn.textContent = '📷 Ligar minha câmera';
+      if (status) status.textContent = '';
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (status) status.textContent = 'Sua câmera não está disponível neste navegador ou aparelho.';
+      return;
+    }
+    try {
+      selfStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      if (video) { video.srcObject = selfStream; video.classList.remove('hidden'); }
+      if (placeholder) placeholder.classList.add('hidden');
+      if (btn) btn.textContent = '📷 Desligar minha câmera';
+      if (status) status.textContent = 'Sua câmera está ligada só para você — a imagem não é gravada nem enviada.';
+    } catch (e) {
+      if (status) status.textContent = 'Não consegui ligar a câmera. Verifique a permissão da câmera no navegador.';
+    }
+  }
+  document.getElementById('vc-camera-toggle').addEventListener('click', toggleSelfCamera);
   document.getElementById('chat-form').addEventListener('submit', sendChatMessage);
   document.getElementById('mic-btn').addEventListener('click', toggleMic);
   // Assuntos para começar a conversa: perguntas do banco de frases do curso.
