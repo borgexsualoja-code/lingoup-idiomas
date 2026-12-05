@@ -58,14 +58,14 @@ function logout() {
   showLogin();
 }
 
-const COURSE_IMAGES = { en: 'assets/ingles.webp', es: 'assets/espanhol.jpg', pt: 'assets/portugues.jpg', fr: 'assets/frances.jpg', uk: 'assets/ucraniano.jpg', de: 'assets/alemao.jpg', ar: 'assets/arabe.jpg' };
+const COURSE_IMAGES = { en: 'assets/ingles.webp', es: 'assets/espanhol.jpg', pt: 'assets/portugues.jpg', fr: 'assets/frances.jpg', uk: 'assets/ucraniano.jpg', de: 'assets/alemao.jpg', ar: 'assets/arabe.jpg', ja: 'assets/japones.jpg' };
 async function loadCourses() {
   const courses = await api('/api/courses');
   $('course-list').innerHTML = courses.map(c => `
     <div class="course" onclick="openCourse('${c.code}')">
       ${COURSE_IMAGES[c.code] ? `<img src="${COURSE_IMAGES[c.code]}" alt="Foto de ${c.city}" loading="lazy">` : `<div class="course-img-ph">${c.flag}</div>`}
       <div class="course-body">
-        <h3>${c.flag} ${c.name} <span class="native">${c.priceNote || ''}</span></h3>
+        <h3>${c.code === 'ja' ? '' : c.flag + ' '}${c.name} <span class="native">${c.priceNote || ''}</span></h3>
         <p>${c.city} • Personagem: ${c.character} (voz ${c.characterGender === 'male' ? 'masculina' : 'feminina'})</p>
         <p class="course-meta"><span><b>${c.modules}</b> módulos</span><span><b>${c.lessonCount}</b> lições</span><span>50 min cada</span></p>
         <div class="levels"><span>Iniciante</span><span>Intermediário</span><span>Avançado</span></div>
