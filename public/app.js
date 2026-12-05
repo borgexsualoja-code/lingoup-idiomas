@@ -14,7 +14,7 @@ function refreshUserArea() {
     ? `Olá, ${user.name} — <button onclick="logout()">Sair</button>`
     : '<button onclick="document.getElementById(\'auth\').scrollIntoView()">Entrar / Criar conta</button>';
 }
-function logout() { token = ''; user = null; localStorage.removeItem('lingoup_token'); localStorage.removeItem('lingoup_user'); refreshUserArea(); }
+function logout() { token = ''; user = null; localStorage.removeItem('lingoup_token'); localStorage.removeItem('lingoup_user'); refreshUserArea(); loadCertificates(); }
 
 async function loadCourses() {
   const courses = await api('/api/courses');
@@ -22,34 +22,561 @@ async function loadCourses() {
     <div class="course" onclick="openCourse('${c.code}')">
       <div style="font-size:36px">${c.flag}</div>
       <h3>${c.name}</h3>
-      <p class="muted">${c.city} • Personagem: ${c.character}</p>
+      <p class="muted">${c.city} • Personagem: ${c.character} (voz ${c.characterGender === 'male' ? 'masculina' : 'feminina'})</p>
       <p>${c.modules} módulos • ${c.lessonCount} lições de 50 min • Iniciante, Intermediário e Avançado</p>
+      <p>📖 Leitura e 🎵 música do país incluídas</p>
       <p><strong>Certificado ao concluir o Avançado</strong></p>
     </div>`).join('');
 }
 
+// ---------- Voz do personagem (fala) ----------
+// Voz de IA gratuita do próprio navegador (speechSynthesis): nenhuma API
+// paga e nenhuma credencial. A voz é escolhida no idioma do curso e com o
+// gênero do personagem — feminina para Emma, Ana, Olena e Layla; masculina
+// para Diego, Hugo, Felix e Kenji — para o aluno treinar o ouvido no idioma.
+let currentCourse = null;
+let autoSpeak = localStorage.getItem('lingoup_autospeak') === '1';
+const FEMALE_VOICE_HINTS = ['female', 'feminina', 'samantha', 'zira', 'aria', 'jenny', 'susan', 'karen', 'moira', 'tessa', 'veena', 'fiona', 'serena', 'natasha', 'katya', 'maria', 'ana', 'lucia', 'paulina', 'monica', 'amélie', 'hortense', 'katja', 'conchita', 'kyoko', 'haruka', 'ayumi', 'mei-jia', 'google us english', 'google uk english female', 'microsoft zira', 'microsoft aria', 'microsoft elsa', 'microsoft heloise', 'microsoft ingrid', 'microsoft irina', 'microsoft katja', 'microsoft maria', 'microsoft monica', 'microsoft pauline', 'microsoft susan', 'google português do brasil', 'google 日本語'];
+const MALE_VOICE_HINTS = ['male', 'masculino', 'daniel', 'david', 'alex', 'fred', 'jorge', 'diego', 'thomas', 'mark', 'paul', 'guy', 'pablo', 'raul', 'google uk english male', 'microsoft david', 'microsoft guy', 'microsoft pablo', 'microsoft raul', 'microsoft jorge', 'microsoft mark', 'microsoft paul', 'microsoft stefan', 'microsoft haruka male'];
+function pickVoice(lang, gender) {
+  if (!('speechSynthesis' in window)) return null;
+  const voices = speechSynthesis.getVoices();
+  if (!voices.length) return null;
+  const prefix = String(lang || '').slice(0, 2).toLowerCase();
+  let candidates = voices.filter(v => (v.lang || '').toLowerCase().startsWith(prefix));
+  if (!candidates.length) candidates = voices.filter(v => (v.lang || '').toLowerCase().includes(prefix));
+  if (!candidates.length) return null;
+  const hints = gender === 'male' ? MALE_VOICE_HINTS : FEMALE_VOICE_HINTS;
+  const scored = candidates.map(v => ({ v, score: hints.some(h => v.name.toLowerCase().includes(h)) ? 2 : 0 }));
+  scored.sort((a, b) => b.score - a.score);
+  return scored[0].v;
+}
+function voiceStatus(lang, gender) {
+  const v = pickVoice(lang, gender);
+  const label = gender === 'male' ? 'masculina' : 'feminina';
+  return v ? `Voz do personagem: ${label} em ${lang} (${v.name}).` : `Voz do personagem: ${label} em ${lang} (o navegador vai escolher a voz disponível nesse idioma).`;
+}
+function setSpeaking(on) {
+  const el = document.getElementById('chat-speaking');
+  if (el) el.classList.toggle('hidden', !on);
+  const avatar = document.getElementById('chat-avatar');
+  if (avatar) avatar.classList.toggle('speaking', !!on);
+  // Ondas de som no painel de videochamada enquanto o professor fala.
+  const screen = document.getElementById('vc-screen');
+  if (screen) screen.classList.toggle('talking', !!on);
+}
+function speak(text, lang, gender) {
+  if (!('speechSynthesis' in window)) { alert('Seu navegador não tem leitura em voz alta. Tente no Chrome ou no Safari.'); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = lang || 'pt-BR';
+  const voice = pickVoice(lang, gender);
+  if (voice) u.voice = voice;
+  u.pitch = gender === 'male' ? 0.85 : 1.1;
+  u.rate = 0.9;
+  // Indicador "frente a frente": mostra que o professor está falando e
+  // some quando ele termina de falar.
+  u.onstart = () => setSpeaking(true);
+  u.onend = () => setSpeaking(false);
+  u.onerror = () => setSpeaking(false);
+  speechSynthesis.speak(u);
+}
+function speakPhrase(i) {
+  if (!currentCourse) return;
+  const p = currentCourse.lessons[0].phrases[i];
+  if (p) speak(p.text, currentCourse.lang, currentCourse.characterGender);
+}
+// Lê o texto de leitura do idioma em voz alta, com a voz do personagem.
+function speakReading() {
+  if (!currentCourse || !currentCourse.reading) return;
+  speak(currentCourse.reading.text, currentCourse.lang, currentCourse.characterGender);
+}
+// Carrega as vozes do navegador (elas chegam de forma assíncrona) e atualiza
+// o aviso da voz do personagem quando estiverem prontas.
+if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => {
+  const el = document.getElementById('voice-status');
+  if (el && currentCourse) el.textContent = voiceStatus(currentCourse.lang, currentCourse.characterGender);
+};
+
+// ---------- Conversa com o personagem ----------
+let chatMessages = [];
+let chatBusy = false;
+function addChatMessage(role, text, translation, opts = {}) {
+  const box = document.getElementById('chat-box');
+  if (!box || !currentCourse) return;
+  const msg = document.createElement('div');
+  msg.className = 'chat-msg ' + (role === 'user' ? 'chat-user' : 'chat-char');
+  const who = document.createElement('strong');
+  who.textContent = role === 'user' ? 'Você' : currentCourse.character;
+  const body = document.createElement('div');
+  body.textContent = text;
+  msg.appendChild(who);
+  msg.appendChild(body);
+  if (translation) {
+    const tr = document.createElement('div');
+    tr.className = 'muted chat-translation';
+    tr.textContent = translation;
+    msg.appendChild(tr);
+  }
+  // Correção do professor: aparece em destaque, separada da tradução.
+  if (opts.correction) {
+    const corr = document.createElement('div');
+    corr.className = 'chat-correction';
+    corr.textContent = '✏️ Correção: ' + opts.correction;
+    msg.appendChild(corr);
+  }
+  if (role === 'char') {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'speak-btn';
+    btn.textContent = '🔊 Ouvir';
+    btn.addEventListener('click', () => speak(text, currentCourse.lang, currentCourse.characterGender));
+    msg.appendChild(btn);
+  }
+  // Horário da mensagem, como no WhatsApp (por último, no canto do balão).
+  const time = document.createElement('span');
+  time.className = 'chat-time';
+  time.textContent = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  msg.appendChild(time);
+  box.appendChild(msg);
+  box.scrollTop = box.scrollHeight;
+  return msg;
+}
+function showTyping() {
+  const box = document.getElementById('chat-box');
+  if (!box || !currentCourse) return null;
+  const el = document.createElement('div');
+  el.className = 'chat-msg chat-char chat-typing';
+  el.id = 'chat-typing';
+  el.textContent = currentCourse.character + ' está digitando...';
+  box.appendChild(el);
+  box.scrollTop = box.scrollHeight;
+  return el;
+}
+// Conversa aberta com o professor: a mensagem vai para o servidor
+// (POST /api/chat), que responde livremente quando a IA está ligada, ou
+// no modo guiado (frases das lições + pergunta) quando ainda não está.
+// Sem a IA, o servidor NÃO finge entender o texto livre — a nota do modo
+// guiado explica isso ao aluno.
+async function characterReply(studentText) {
+  if (!currentCourse) return;
+  const typing = showTyping();
+  try {
+    const out = await api('/api/chat', {
+      method: 'POST',
+      body: JSON.stringify({ courseCode: currentCourse.code, message: studentText, history: chatMessages.slice(-10) }),
+    });
+    if (typing) typing.remove();
+    chatMessages.push({ role: 'char', text: out.reply, translation: out.translation || '' });
+    addChatMessage('char', out.reply, out.translation || '', { correction: out.correction || null });
+    const note = document.getElementById('chat-mode-note');
+    if (note) {
+      if (out.mode === 'guided') {
+        note.textContent = '💬 ' + (out.note || 'Modo guiado: o professor responde com frases das lições. O diálogo aberto com IA ainda não está ativado.');
+        note.classList.remove('hidden');
+      } else {
+        note.textContent = '💬 Conversa aberta ativa: ' + currentCourse.character + ' responde livremente e corrige seus erros.';
+        note.classList.remove('hidden');
+      }
+    }
+    if (autoSpeak) speak(out.reply, currentCourse.lang, currentCourse.characterGender);
+  } catch (err) {
+    if (typing) typing.remove();
+    const note = document.getElementById('chat-mode-note');
+    if (note) { note.textContent = '⚠️ Não consegui falar com o servidor agora. Tente de novo em alguns segundos.'; note.classList.remove('hidden'); }
+  }
+}
+async function sendChatText(text) {
+  text = (text || '').trim();
+  if (!text || !currentCourse || chatBusy) return;
+  chatBusy = true;
+  chatMessages.push({ role: 'user', text });
+  addChatMessage('user', text, null);
+  await characterReply(text);
+  chatBusy = false;
+}
+function sendChatMessage(e) {
+  e.preventDefault();
+  const input = document.getElementById('chat-input');
+  const text = input.value;
+  input.value = '';
+  sendChatText(text);
+}
+
+// ---------- Responder falando (microfone) ----------
+// Reconhecimento de voz gratuito do próprio navegador
+// (SpeechRecognition / webkitSpeechRecognition): nenhuma API paga e nenhuma
+// credencial. O aluno fala no idioma estudado, o navegador transcreve, a
+// frase aparece no chat como se tivesse sido digitada e o personagem
+// responde falando, com a voz do seu gênero, e com a tradução abaixo.
+let recognition = null;
+let listening = false;
+function recognitionSupported() {
+  return 'SpeechRecognition' in window || 'webkitSpeechRecognition' in window;
+}
+function setMicStatus(msg) {
+  const el = document.getElementById('mic-status');
+  if (el) el.textContent = msg || '';
+}
+function setMicListening(on) {
+  listening = on;
+  const btn = document.getElementById('mic-btn');
+  if (btn) {
+    btn.classList.toggle('listening', !!on);
+    btn.textContent = on ? '⏹️ Parar' : '🎙️ Falar';
+    btn.setAttribute('aria-label', on ? 'Parar de ouvir' : 'Falar com o microfone');
+  }
+  setMicStatus(on ? 'Ouvindo... fale agora em ' + (currentCourse ? currentCourse.name : '') + '.' : '');
+}
+function toggleMic() {
+  if (!currentCourse) return;
+  if (!recognitionSupported()) {
+    setMicStatus('Seu navegador não tem reconhecimento de voz. Use o Chrome no computador ou no Android, ou continue digitando.');
+    return;
+  }
+  if (listening && recognition) { recognition.stop(); return; }
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new Rec();
+  recognition.lang = currentCourse.lang;
+  recognition.interimResults = true;
+  recognition.maxAlternatives = 1;
+  recognition.continuous = false;
+  recognition.onresult = e => {
+    let interim = '';
+    let finalText = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) finalText += e.results[i][0].transcript;
+      else interim += e.results[i][0].transcript;
+    }
+    const input = document.getElementById('chat-input');
+    if (input && interim) input.value = interim;
+    if (finalText.trim()) {
+      const input2 = document.getElementById('chat-input');
+      if (input2) input2.value = '';
+      sendChatText(finalText);
+    }
+  };
+  recognition.onerror = e => {
+    setMicListening(false);
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') setMicStatus('O microfone não foi permitido. Libere o microfone nas configurações do navegador e tente de novo — ou continue digitando.');
+    else if (e.error === 'no-speech') setMicStatus('Não ouvi nada. Toque em "Falar" e fale de novo — ou digite a resposta.');
+    else if (e.error !== 'aborted') setMicStatus('Não consegui ouvir (' + e.error + '). Tente de novo ou digite a resposta.');
+  };
+  recognition.onend = () => setMicListening(false);
+  try {
+    recognition.start();
+    setMicListening(true);
+  } catch (err) {
+    setMicListening(false);
+    setMicStatus('Não consegui ligar o microfone. Tente de novo ou digite a resposta.');
+  }
+}
+
 async function openCourse(code) {
   const c = await api('/api/courses/' + code);
+  currentCourse = c;
+  chatMessages = [];
   const first = c.lessons[0];
+  const genderLabel = c.characterGender === 'male' ? 'masculina' : 'feminina';
   $('course-detail').classList.remove('hidden');
   $('course-detail').innerHTML = `
     <h2>${c.flag} ${c.name} — com ${c.character}</h2>
     <p class="muted">${c.city} • ${c.modules} módulos • ${c.lessons.length} lições • 3 níveis</p>
     <h3>${first.title} (50 minutos)</h3>
-    ${first.phrases.map(p => `<div class="phrase"><div><strong>${p.text}</strong><br><span class="muted">${p.translation}</span></div><button onclick="speak('${p.text.replace(/'/g, '')}', '${c.lang}')">🔊 Ouvir</button></div>`).join('')}
+    ${first.phrases.map((p, i) => `<div class="phrase"><div><strong>${p.text}</strong><br><span class="muted">${p.translation}</span></div><button onclick="speakPhrase(${i})">🔊 Ouvir</button></div>`).join('')}
+    <h3>💬 Converse com ${c.character}</h3>
+    <p class="muted">É como uma <strong>videochamada</strong> com ${c.character}, seu professor${c.characterGender === 'male' ? '' : 'a'} de ${c.name}: ${c.characterGender === 'male' ? 'ele' : 'ela'} aparece na tela, como na foto, e conversa com você — responda <strong>falando no microfone</strong> ou <strong>digitando</strong>, como no WhatsApp. ${c.characterGender === 'male' ? 'Ele' : 'Ela'} responde falando em ${c.name}, corrige seus erros com carinho, faz perguntas para a conversa continuar e mostra a tradução em português abaixo.</p>
+    <p id="chat-mode-note" class="chat-mode-note hidden"></p>
+    <div id="chat-starters" class="chat-starters"></div>
+    <div class="videocall">
+      <div class="vc-header">
+        <div class="vc-avatar-mini">${c.flag}</div>
+        <div class="vc-header-info"><strong>${c.character}</strong><span class="vc-online">Online — Professor${c.characterGender === 'male' ? '' : 'a'} de ${c.name}</span></div>
+        <span class="vc-icons" title="Videochamada com o professor de IA">📹 🎙️</span>
+      </div>
+      <div id="vc-screen" class="vc-screen">
+        <div id="chat-avatar" class="vc-avatar" title="Professor${c.characterGender === 'male' ? '' : 'a'} de IA — ${c.character}">
+          <svg viewBox="0 0 100 100" role="img" aria-label="Rosto do professor de IA ${c.character}">
+            <circle cx="50" cy="38" r="26" fill="#fde68a" stroke="#1e3a8a" stroke-width="3"/>
+            <circle cx="41" cy="36" r="3.5" fill="#1e3a8a"/><circle cx="59" cy="36" r="3.5" fill="#1e3a8a"/>
+            <path d="M40 48 Q50 56 60 48" fill="none" stroke="#1e3a8a" stroke-width="3" stroke-linecap="round"/>
+            <path d="M24 38 Q22 14 50 12 Q78 14 76 38" fill="none" stroke="#1e3a8a" stroke-width="4" stroke-linecap="round"/>
+            <path d="M30 74 Q50 62 70 74 L70 88 L30 88 Z" fill="#2563eb"/>
+            <rect x="22" y="34" width="6" height="14" rx="3" fill="#f2a81d" stroke="#1e3a8a" stroke-width="2"/>
+            <rect x="72" y="34" width="6" height="14" rx="3" fill="#f2a81d" stroke="#1e3a8a" stroke-width="2"/>
+          </svg>
+        </div>
+        <div class="vc-teacher-name">${c.character}</div>
+        <div class="vc-teacher-sub">Professor${c.characterGender === 'male' ? '' : 'a'} de ${c.name} • voz ${genderLabel} • ${c.city}</div>
+        <div class="vc-flag">${c.flag}</div>
+        <div class="vc-waves" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+        <span id="chat-speaking" class="speaking hidden">🎙️ ${c.character} está falando...</span>
+      </div>
+      <div class="vc-controls">
+        <button id="vc-voice-toggle" type="button" class="vc-control-btn">${autoSpeak ? '🔊 Voz ligada' : '🔇 Voz desligada'}</button>
+        <span class="vc-note">Videochamada simulada: o professor é uma IA, sem câmera real.</span>
+      </div>
+    </div>
+    <p id="voice-status" class="voice-note">${voiceStatus(c.lang, c.characterGender)}</p>
+    <label class="autospeak"><input type="checkbox" id="autospeak-toggle" ${autoSpeak ? 'checked' : ''}> Ouvir as respostas de ${c.character} automaticamente</label>
+    <div id="chat-box" class="chat-box"></div>
+    <form id="chat-form"><input id="chat-input" placeholder="Escreva ou fale em ${c.name}..." autocomplete="off"><button id="mic-btn" type="button" class="mic-btn" title="Falar com o microfone" aria-label="Falar com o microfone">🎙️ Falar</button><button class="btn primary" type="submit">Enviar</button></form>
+    <p id="mic-status" class="muted mic-status"></p>
+    <h3>📖 Leitura — ${c.reading ? c.reading.title : 'Texto de leitura'}</h3>
+    <p class="muted">Leia o texto em ${c.name}, ouça com a voz de ${c.character} e confira a tradução em português abaixo. Ler em voz alta ajuda a treinar a pronúncia.</p>
+    ${c.reading ? `
+    <div class="reading-box">
+      <p class="reading-title">${c.reading.title}</p>
+      <p class="reading-text">${c.reading.text}</p>
+      <button class="btn outline" onclick="speakReading()">🔊 Ouvir a leitura (${c.characterGender === 'male' ? 'voz masculina' : 'voz feminina'})</button>
+      <p class="reading-translation"><strong>Tradução em português:</strong><br>${c.reading.translation}</p>
+    </div>` : '<p class="muted">Leitura em breve.</p>'}
+    <h3>🎵 Música do país — ${c.music ? c.music.title : ''}</h3>
+    <p class="muted">Conheça mais a cultura do país ouvindo uma música famosa dele. A música abre no YouTube ou no Spotify — nada é baixado nem guardado aqui.</p>
+    ${c.music ? `
+    <div class="music-box">
+      <p class="music-title">🎶 ${c.music.title}</p>
+      <p><strong>${c.music.artist}</strong></p>
+      <p>${c.music.description}</p>
+      <p class="music-links">
+        <a class="btn primary" href="${c.music.youtube}" target="_blank" rel="noopener">▶ Ouvir no YouTube</a>
+        <a class="btn outline" href="${c.music.spotify}" target="_blank" rel="noopener">🎧 Ouvir no Spotify</a>
+      </p>
+    </div>` : '<p class="muted">Música em breve.</p>'}
     <p><button class="btn primary" onclick="completeLesson('${c.code}', '${first.id}')">Concluir lição e salvar progresso</button></p>
     <p id="lesson-msg" class="msg"></p>
+    <h3>🎓 Certificado</h3>
+    <p id="cert-progress" class="muted">Carregando seu progresso...</p>
+    <p><button class="btn outline" onclick="takeAdvancedExam()">Fazer a prova do Avançado (10 questões, precisa de 7 acertos)</button></p>
+    <div id="exam-area"></div>
+    <p id="exam-msg" class="msg"></p>
+    <div id="course-cert"></div>
     <p class="muted">Para ver as outras ${c.lessons.length - 1} lições, faça login e assine um plano. A prova de nível tem 10 questões e precisa de 7 acertos.</p>`;
+  document.getElementById('autospeak-toggle').addEventListener('change', e => {
+    autoSpeak = e.target.checked;
+    localStorage.setItem('lingoup_autospeak', autoSpeak ? '1' : '0');
+    syncVoiceToggle();
+  });
+  // Botão de voz do painel de videochamada: liga/desliga a voz do professor.
+  function syncVoiceToggle() {
+    const b = document.getElementById('vc-voice-toggle');
+    if (!b) return;
+    b.textContent = autoSpeak ? '🔊 Voz ligada' : '🔇 Voz desligada';
+    b.classList.toggle('off', !autoSpeak);
+    const t = document.getElementById('autospeak-toggle');
+    if (t) t.checked = autoSpeak;
+  }
+  document.getElementById('vc-voice-toggle').addEventListener('click', () => {
+    autoSpeak = !autoSpeak;
+    localStorage.setItem('lingoup_autospeak', autoSpeak ? '1' : '0');
+    syncVoiceToggle();
+  });
+  syncVoiceToggle();
+  document.getElementById('chat-form').addEventListener('submit', sendChatMessage);
+  document.getElementById('mic-btn').addEventListener('click', toggleMic);
+  // Assuntos para começar a conversa: perguntas do banco de frases do curso.
+  const startersBox = document.getElementById('chat-starters');
+  const pool = c.lessons.flatMap(l => l.phrases);
+  const questions = pool.filter(p => /[?？]$/.test(p.text.trim())).slice(0, 3);
+  questions.forEach(p => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chat-starter';
+    b.textContent = p.text;
+    b.addEventListener('click', () => sendChatText(p.text));
+    startersBox.appendChild(b);
+  });
+  // Mostra se o diálogo aberto está ativo ou se o chat está no modo guiado.
+  api('/api/chat/status').then(s => {
+    const note = document.getElementById('chat-mode-note');
+    if (!note) return;
+    if (s.openDialogue) {
+      note.textContent = '💬 Conversa aberta ativa: ' + c.character + ' responde livremente no idioma e corrige seus erros.';
+    } else {
+      note.textContent = '💬 Modo guiado: por enquanto, ' + c.character + ' responde com frases das lições e perguntas do curso. O diálogo aberto com IA ainda não está ativado — a escola precisa ligar a IA para conversar livremente.';
+    }
+    note.classList.remove('hidden');
+  }).catch(() => {});
+  if (!recognitionSupported()) setMicStatus('Seu navegador não tem reconhecimento de voz — neste aparelho, responda digitando. No Chrome (computador ou Android), o botão "Falar" funciona.');
+  // Saudação do personagem: primeira frase da lição, com tradução abaixo.
+  const greeting = first.phrases[0];
+  chatMessages.push({ role: 'char', text: greeting.text, translation: greeting.translation });
+  addChatMessage('char', greeting.text, greeting.translation);
+  // Progresso rumo ao certificado (30 lições + prova do Avançado).
+  updateCertProgress();
   $('course-detail').scrollIntoView();
-}
-function speak(text, lang) {
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = lang; speechSynthesis.speak(u);
 }
 async function completeLesson(courseCode, lessonId) {
   if (!token) { $('lesson-msg').textContent = 'Faça login primeiro para salvar o progresso.'; return; }
   await api('/api/progress', { method: 'POST', body: JSON.stringify({ courseCode, lessonId, completed: true }) });
   $('lesson-msg').textContent = 'Progresso salvo no servidor! ✓';
+  updateCertProgress();
+}
+
+// ---------- Certificado ----------
+// O certificado só é emitido quando o aluno conclui TODAS as 30 lições
+// do curso (15 módulos) E passa na prova do Avançado. Ele fica salvo no
+// banco e pode ser visto, baixado e impresso aqui.
+function formatCertDate(iso) {
+  try { return new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }); }
+  catch { return iso; }
+}
+async function loadCertificates() {
+  const list = $('certificate-list');
+  if (!token) { list.innerHTML = '<p class="muted">Faça login para ver seus certificados.</p>'; return; }
+  try {
+    const data = await api('/api/certificates');
+    const certs = Array.isArray(data) ? data : (data.certificates || []);
+    if (!certs.length) { list.innerHTML = '<p class="muted">Você ainda não tem certificados. Conclua todas as 30 lições de um curso e passe na prova do Avançado para ganhar o seu. 🎓</p>'; return; }
+    list.innerHTML = `
+      <p class="msg">🎓 Você concluiu ${certs.length} ${certs.length === 1 ? 'curso' : 'cursos'}! Seu certificado único lista todos eles.</p>
+      <p><button class="btn primary" onclick="viewAllCertificates()">📜 Ver meu certificado completo (todos os cursos)</button></p>
+      ${certs.map(c => `
+      <div class="certificate-item">
+        <div><span style="font-size:20px">${c.flag || ''}</span> <strong>${c.course || c.course_code.toUpperCase()}</strong> — Avançado, emitido em ${formatCertDate(c.issued_at)}</div>
+        <button class="btn outline" onclick="viewCertificate('${c.course_code}')">Ver só este curso</button>
+      </div>`).join('')}`;
+  } catch (err) { list.innerHTML = '<p>' + err.message + '</p>'; }
+}
+// Certificado único: UM documento que lista TODOS os cursos que o aluno
+// concluiu (30 lições + prova do Avançado em cada um). Quando um novo curso
+// é concluído, ele aparece aqui automaticamente — basta abrir de novo.
+async function viewAllCertificates() {
+  const view = $('certificate-view');
+  try {
+    const data = await api('/api/certificates');
+    const certs = Array.isArray(data) ? data : (data.certificates || []);
+    const student = data.student || (user ? user.name : '');
+    if (!certs.length) { view.innerHTML = '<p class="muted">Você ainda não tem certificados.</p>'; return; }
+    const latest = certs[certs.length - 1];
+    view.innerHTML = `
+      <div class="certificate" id="certificate-card">
+        <div class="cert-seal">🎓</div>
+        <div class="cert-school">💬 LINGOUP IDIOMAS</div>
+        <p class="cert-school-sub">Escola de idiomas • São Paulo, Brasil</p>
+        <div class="cert-gold-rule"></div>
+        <h3 class="cert-title">CERTIFICADO DE CONCLUSÃO</h3>
+        <p class="cert-text">Certificamos que</p>
+        <p class="cert-name">${student}</p>
+        <p class="cert-text">concluiu com aproveitamento ${certs.length === 1 ? 'o seguinte curso completo' : 'os seguintes cursos completos'} da LINGOUP IDIOMAS — 15 módulos, 30 lições, do Iniciante ao Avançado, com aprovação na prova final do nível Avançado em cada curso:</p>
+        <table class="cert-courses">
+          <thead><tr><th>Curso concluído</th><th>Nível</th><th>Concluído em</th><th>Código de verificação</th></tr></thead>
+          <tbody>
+            ${certs.map(c => `<tr><td>${c.flag || ''} <strong>${c.course || c.course_code.toUpperCase()}</strong></td><td>Avançado</td><td>${formatCertDate(c.issued_at)}</td><td class="cert-code">${c.verificationCode || ''}</td></tr>`).join('')}
+          </tbody>
+        </table>
+        <p class="cert-date">Emitido em ${formatCertDate(latest.issued_at)} • Total: ${certs.length} ${certs.length === 1 ? 'curso concluído' : 'cursos concluídos'}</p>
+        <div class="cert-signature">
+          <div class="cert-sign-script">Lingoup Idiomas</div>
+          <div class="cert-sign-line"></div>
+          <p><strong>LINGOUP IDIOMAS</strong><br><span class="muted">Direção Pedagógica</span></p>
+        </div>
+        <p class="cert-foot">Valide este certificado com o código de verificação de cada curso junto à escola. • lingoupidiomas.com.br</p>
+      </div>
+      <div class="cert-actions">
+        <button class="btn primary" onclick="window.print()">🖨️ Imprimir / Baixar em PDF</button>
+        <button class="btn outline" onclick="document.getElementById('certificate-view').innerHTML=''">Fechar</button>
+      </div>`;
+    view.scrollIntoView();
+  } catch (err) { view.innerHTML = '<p>' + err.message + '</p>'; }
+}
+async function viewCertificate(courseCode) {
+  const view = $('certificate-view');
+  try {
+    const cert = await api('/api/certificates/' + courseCode);
+    view.innerHTML = `
+      <div class="certificate" id="certificate-card">
+        <div class="cert-seal">🎓</div>
+        <div class="cert-school">💬 LINGOUP IDIOMAS</div>
+        <p class="cert-school-sub">Escola de idiomas • São Paulo, Brasil</p>
+        <div class="cert-gold-rule"></div>
+        <h3 class="cert-title">CERTIFICADO DE CONCLUSÃO</h3>
+        <p class="cert-text">Certificamos que</p>
+        <p class="cert-name">${cert.student}</p>
+        <p class="cert-text">concluiu com aproveitamento o curso completo de</p>
+        <p class="cert-course">${cert.flag || ''} ${cert.course}</p>
+        <p class="cert-text">— 15 módulos, 30 lições, do Iniciante ao Avançado — com aprovação na prova final do nível Avançado.</p>
+        <p class="cert-date">Emitido em ${formatCertDate(cert.issuedAt)}</p>
+        <p class="cert-code-line">Código de verificação: <span class="cert-code">${cert.verificationCode || ''}</span></p>
+        <div class="cert-signature">
+          <div class="cert-sign-script">Lingoup Idiomas</div>
+          <div class="cert-sign-line"></div>
+          <p><strong>LINGOUP IDIOMAS</strong><br><span class="muted">Direção Pedagógica</span></p>
+        </div>
+        <p class="cert-foot">LINGOUP IDIOMAS • São Paulo, Brasil • lingoupidiomas.com.br</p>
+        <p><button class="btn outline" onclick="viewAllCertificates()">📜 Ver o certificado completo, com todos os cursos concluídos</button></p>
+      </div>
+      <div class="cert-actions">
+        <button class="btn primary" onclick="window.print()">🖨️ Imprimir / Baixar em PDF</button>
+        <button class="btn outline" onclick="document.getElementById('certificate-view').innerHTML=''">Fechar</button>
+      </div>`;
+    view.scrollIntoView();
+  } catch (err) { view.innerHTML = '<p>' + err.message + '</p>'; }
+}
+// Progresso rumo ao certificado dentro da página do curso.
+async function updateCertProgress() {
+  const el = document.getElementById('cert-progress');
+  if (!el || !currentCourse) return;
+  if (!token) { el.textContent = 'Faça login para acompanhar seu progresso rumo ao certificado (30 lições + prova do Avançado).'; return; }
+  try {
+    const rows = await api('/api/progress');
+    const done = rows.filter(r => r.course_code === currentCourse.code && r.completed).length;
+    const total = currentCourse.lessons.length;
+    el.textContent = `Seu progresso: ${done} de ${total} lições concluídas. ${done >= total ? 'Curso concluído! Faça a prova do Avançado para receber o certificado. 🎓' : 'Faltam ' + (total - done) + ' lições para o certificado.'}`;
+    // Se o certificado já existe, mostra o botão para ver o certificado
+    // completo, com todos os cursos concluídos.
+    try {
+      const cert = await api('/api/certificates/' + currentCourse.code);
+      document.getElementById('course-cert').innerHTML = `<p class="msg">🎓 Certificado emitido em ${formatCertDate(cert.issuedAt)}!</p><button class="btn primary" onclick="viewAllCertificates();document.getElementById('certificates').scrollIntoView()">Ver meu certificado completo (todos os cursos)</button>`;
+    } catch { /* ainda sem certificado — normal */ }
+  } catch { el.textContent = 'Não consegui carregar seu progresso agora.'; }
+}
+// Prova do Avançado: as mesmas 10 questões que o servidor corrige —
+// pergunta a tradução de uma frase das lições do Avançado.
+function buildAdvancedExamQuestions() {
+  const lessons = currentCourse.lessons.filter(l => l.level === 'avancado').slice(0, 10);
+  const pool = currentCourse.lessons.flatMap(l => l.phrases.map(p => p.translation));
+  return lessons.map((lesson, i) => {
+    const p = lesson.phrases[i % lesson.phrases.length];
+    const options = [p.translation];
+    for (const t of pool) {
+      if (options.length >= 4) break;
+      if (t !== p.translation && !options.includes(t)) options.push(t);
+    }
+    // Embaralha girando as opções, para a certa não ficar sempre em primeiro.
+    const rotated = options.map((_, k) => options[(k + i) % options.length]);
+    return { question: `O que significa "${p.text}"?`, options: rotated, answer: p.translation };
+  });
+}
+function takeAdvancedExam() {
+  if (!token) { $('exam-msg').textContent = 'Faça login primeiro para fazer a prova.'; return; }
+  if (!currentCourse) return;
+  const questions = buildAdvancedExamQuestions();
+  const area = $('exam-area');
+  area.innerHTML = `
+    <h4>Prova do Avançado — ${currentCourse.name}</h4>
+    <p class="muted">10 questões, precisa de 7 acertos. O certificado só é emitido se você também já concluiu as 30 lições do curso.</p>
+    ${questions.map((q, i) => `
+      <div class="exam-q"><p><strong>${i + 1}.</strong> ${q.question}</p>
+      ${q.options.map((o, j) => `<label class="exam-opt"><input type="radio" name="exam-q${i}" value="${o.replace(/"/g, '&quot;')}"> ${o}</label>`).join('')}
+      </div>`).join('')}
+    <button class="btn primary" id="exam-submit">Enviar prova</button>`;
+  document.getElementById('exam-submit').addEventListener('click', async () => {
+    const answers = questions.map((q, i) => {
+      const sel = area.querySelector(`input[name="exam-q${i}"]:checked`);
+      return sel ? sel.value : '';
+    });
+    if (answers.some(a => !a)) { $('exam-msg').textContent = 'Responda todas as 10 questões antes de enviar.'; return; }
+    try {
+      const r = await api('/api/exam', { method: 'POST', body: JSON.stringify({ courseCode: currentCourse.code, level: 'avancado', answers }) });
+      let msg = `Você acertou ${r.score} de ${r.total}. ` + (r.passed ? 'Aprovado(a)! 🎉 ' : 'Não foi dessa vez — precisa de 7 acertos. Estude as lições e tente de novo. ');
+      if (r.certificate) msg += '🎓 Certificado emitido! Veja abaixo.';
+      if (r.certificateBlocked) msg += r.certificateBlocked.message;
+      $('exam-msg').textContent = msg;
+      if (r.certificate) { loadCertificates(); updateCertProgress(); }
+    } catch (err) { $('exam-msg').textContent = err.message; }
+  });
+  area.scrollIntoView();
 }
 
 $('register-form').addEventListener('submit', async e => {
@@ -70,14 +597,37 @@ $('login-form').addEventListener('submit', async e => {
     localStorage.setItem('lingoup_token', token); localStorage.setItem('lingoup_user', JSON.stringify(user));
     $('login-msg').textContent = 'Login feito com sucesso! Bem-vindo(a), ' + user.name + '.';
     refreshUserArea();
+    loadCertificates();
   } catch (err) { $('login-msg').textContent = err.message; }
 });
+
+// Formas de pagamento: Pix (ativo, manual), cartão de débito e de crédito
+// (em breve — o provedor será o Mercado Pago; a cobrança real só começa
+// depois de ligar a conta Mercado Pago do Miguel). Nenhum dado de cartão é
+// pedido ou guardado neste site.
+let paymentMethod = 'pix';
+let paymentMethods = [];
+function selectPaymentMethod(method) {
+  paymentMethod = method;
+  document.querySelectorAll('.method-btn').forEach(b => b.classList.toggle('active', b.dataset.method === method));
+  $('pix-box').classList.toggle('hidden', method !== 'pix');
+  $('card-box').classList.toggle('hidden', method === 'pix');
+  const info = paymentMethods.find(m => m.id === method);
+  $('payment-note').textContent = info ? info.note : '';
+}
+document.querySelectorAll('.method-btn').forEach(b => b.addEventListener('click', () => selectPaymentMethod(b.dataset.method)));
+async function loadPaymentMethods() {
+  try {
+    paymentMethods = await api('/api/payment-methods');
+    selectPaymentMethod('pix');
+  } catch { selectPaymentMethod('pix'); }
+}
 
 document.querySelectorAll('[data-plan]').forEach(b => b.addEventListener('click', async () => {
   if (!token) { alert('Crie uma conta e faça login primeiro.'); $('auth').scrollIntoView(); return; }
   try {
-    const r = await api('/api/subscribe', { method: 'POST', body: JSON.stringify({ plan: b.dataset.plan, courseCode: 'en' }) });
-    alert(r.message + ' Chave Pix: ' + r.pixKey);
+    const r = await api('/api/subscribe', { method: 'POST', body: JSON.stringify({ plan: b.dataset.plan, courseCode: 'en', paymentMethod }) });
+    alert(r.message + ' ' + (r.note || '') + (r.pixKey ? ' Chave Pix: ' + r.pixKey : ''));
   } catch (err) { alert(err.message); }
 }));
 
@@ -97,4 +647,6 @@ window.addEventListener('scroll', () => backBtn.classList.toggle('visible', wind
 backBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 
 refreshUserArea();
+loadPaymentMethods();
+loadCertificates();
 loadCourses().catch(err => { $('course-list').innerHTML = '<p>' + err.message + '</p>'; });
