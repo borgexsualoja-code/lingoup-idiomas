@@ -65,27 +65,21 @@ ele não tem segredo nenhum.
    - `PIX_KEY` = `Borgex.sualoja@gmail.com`
    - `PORT` = o Render já define sozinho, não precisa criar.
 5. Rode a migração para criar as tabelas (no **Shell** do Web Service, ou no
-   seu computador com `psql`):
+   seu computador com `psql`) — ou pule este passo: o servidor cria as tabelas
+   sozinho na primeira subida, executando `migrations/postgres.sql`:
 
 ```bash
 psql "$DATABASE_URL" -f migrations/postgres.sql
 ```
 
-### ⚠️ Atenção: Postgres — o que ainda falta no código
+### ✅ Postgres — migração feita no código
 
-O banco Postgres é criado e as tabelas são criadas pela migração, **mas o
-código de hoje usa SQLite** (`server/db.js`, banco local em `./data`) e
-**não lê o `DATABASE_URL`**. Ou seja: só criar o Postgres não faz o app
-usar ele.
-
-- **Opção rápida (teste):** deixe como está. O app roda com SQLite, mas no
-  plano grátis os dados se perdem a cada novo deploy. Serve para testar o
-  site no ar, não para alunos de verdade.
-- **Opção certa (produção):** trocar a camada de banco por `pg` (a
-  biblioteca do Postgres para Node) em `server/db.js` e `server/index.js`,
-  usando o `DATABASE_URL`. As tabelas e os nomes das colunas já são os
-  mesmos do `migrations/postgres.sql`. Essa troca é um passo de código
-  separado — peça para fazer antes de divulgar o site para alunos.
+O código agora usa o Postgres quando `DATABASE_URL` está definida
+(`server/db.js`, biblioteca `pg`): cria as tabelas na primeira subida e faz
+o seed dos 8 cursos. Sem `DATABASE_URL`, ele usa SQLite local — só para
+testar no computador. Ou seja: com o `DATABASE_URL` ligado no Render, os
+cadastros, o progresso, as provas e os certificados ficam salvos no Postgres
+e não se perdem nos deploys.
 
 ## Passo 4 — Ligar o domínio lingoupidiomas.com.br
 
@@ -109,10 +103,9 @@ usar ele.
 
 ## O que o Miguel ainda precisa fazer
 
-- [ ] Conta no GitHub e repositório `lingoup-idiomas` com este código
+- [ ] Conta no GitHub e repositório `lingoup-idiomas` com este código (incluindo `server/db.js`, `server/index.js`, `package.json`, `render.yaml`, `.env.example` e `migrations/postgres.sql` atualizados para Postgres)
 - [ ] Conta no Render, Web Service + Postgres criados
 - [ ] Variáveis de ambiente configuradas (`JWT_SECRET`, `DATABASE_URL`, `PIX_KEY`)
-- [ ] Troca do banco SQLite por Postgres no código (ver "Atenção: Postgres")
 - [ ] Domínio apontado no Registro.br (domínio já registrado até 05/12/2027)
 - [ ] Teste final: criar conta, fazer login, estudar uma lição e ver o progresso salvo
 
