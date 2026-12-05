@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LINGOUP IDIOMAS — Aprenda idiomas do zero ao avançado</title>
+<meta name="description" content="LINGOUP IDIOMAS: inglês, espanhol, português, francês, ucraniano, alemão e árabe. Do zero ao avançado, com lições, provas e certificado. R$ 19,90 um curso, R$ 29,90 todos os cursos.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">💬 LINGOUP <span>IDIOMAS</span></div>
+  <nav>
+    <button id="nav-courses">Cursos</button>
+    <button id="nav-prices">Preços</button>
+    <span id="user-area"></span>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Aprenda um idioma do zero ao avançado</h1>
+    <p>8 idiomas, lições de 50 minutos, provas por nível e certificado no final. Converse com um personagem em cada idioma.</p>
+    <div class="hero-actions">
+      <button class="btn primary" id="cta-start">Começar agora</button>
+      <button class="btn outline" id="cta-prices">Ver preços</button>
+    </div>
+  </section>
+
+  <section id="auth" class="card">
+    <h2>Criar conta</h2>
+    <p class="muted">Depois de criar a conta, você vai para a tela de login com e-mail e senha.</p>
+    <form id="register-form">
+      <input name="name" placeholder="Seu nome" required>
+      <input name="email" type="email" placeholder="Seu e-mail" required>
+      <input name="password" type="password" inputmode="numeric" placeholder="Senha de no máximo 6 dígitos" maxlength="6" required>
+      <button class="btn primary" type="submit">Criar conta</button>
+    </form>
+    <p id="register-msg" class="msg"></p>
+    <hr>
+    <h2>Login</h2>
+    <form id="login-form">
+      <input name="email" type="email" placeholder="Seu e-mail" required>
+      <input name="password" type="password" inputmode="numeric" placeholder="Senha (até 6 dígitos)" maxlength="6" required>
+      <button class="btn primary" type="submit">Entrar</button>
+    </form>
+    <p id="login-msg" class="msg"></p>
+  </section>
+
+  <section id="prices" class="card">
+    <h2>Preços</h2>
+    <div class="plans">
+      <div class="plan"><h3>Um curso</h3><p class="price">R$ 19,90<span>/mês</span></p><p>Acesso a um idioma à sua escolha.</p><button class="btn primary" data-plan="single">Assinar um curso</button></div>
+      <div class="plan highlight"><h3>Todos os cursos</h3><p class="price">R$ 29,90<span>/mês</span></p><p>Acesso a todos os idiomas e lições.</p><button class="btn primary" data-plan="all">Assinar todos</button></div>
+    </div>
+    <div id="pix-box" class="pix-box">
+      <h3>Pagamento por Pix</h3>
+      <p>Chave Pix (e-mail):</p>
+      <p class="pix-key" id="pix-key">Borgex.sualoja@gmail.com</p>
+      <button class="btn outline" id="copy-pix">Copiar chave Pix</button>
+      <p id="copy-msg" class="msg"></p>
+      <p class="muted">O pagamento por Pix é manual e não tem confirmação automática. Pague com essa chave no aplicativo do seu banco. A escola confere o pagamento e libera o acesso.</p>
+    </div>
+  </section>
+
+  <section id="courses">
+    <h2>Nossos cursos</h2>
+    <div id="course-list" class="grid"></div>
+  </section>
+
+  <section id="course-detail" class="card hidden"></section>
+</main>
+
+<footer>
+  <p><strong>LINGOUP IDIOMAS</strong> — São Paulo 🇧🇷 • Gratidão a Deus 🙏 • Um dia de cada vez 📸</p>
+  <p class="muted">lingoupidiomas.com.br (domínio a registrar)</p>
+</footer>
+
+<button id="back-to-top" aria-label="Voltar ao topo" title="Voltar ao topo">↑</button>
+<script src="app.js"></script>
+</body>
+</html>
