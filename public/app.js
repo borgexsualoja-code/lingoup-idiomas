@@ -94,6 +94,7 @@ async function loadCourses() {
 // gênero do personagem — feminina para Emma, Ana, Olena e Layla; masculina
 // para Diego, Hugo, Felix e Kenji — para o aluno treinar o ouvido no idioma.
 let currentCourse = null;
+let currentLesson = null; // lição exibida no momento (escolhida no seletor de lições)
 let autoSpeak = localStorage.getItem('lingoup_autospeak') === '1';
 const FEMALE_VOICE_HINTS = ['female', 'feminina', 'samantha', 'zira', 'aria', 'jenny', 'susan', 'karen', 'moira', 'tessa', 'veena', 'fiona', 'serena', 'natasha', 'katya', 'maria', 'ana', 'lucia', 'paulina', 'monica', 'amélie', 'hortense', 'katja', 'conchita', 'kyoko', 'haruka', 'ayumi', 'mei-jia', 'google us english', 'google uk english female', 'microsoft zira', 'microsoft aria', 'microsoft elsa', 'microsoft heloise', 'microsoft ingrid', 'microsoft irina', 'microsoft katja', 'microsoft maria', 'microsoft monica', 'microsoft pauline', 'microsoft susan', 'google português do brasil', 'google 日本語'];
 const MALE_VOICE_HINTS = ['male', 'masculino', 'daniel', 'david', 'alex', 'fred', 'jorge', 'diego', 'thomas', 'mark', 'paul', 'guy', 'pablo', 'raul', 'google uk english male', 'microsoft david', 'microsoft guy', 'microsoft pablo', 'microsoft raul', 'microsoft jorge', 'microsoft mark', 'microsoft paul', 'microsoft stefan', 'microsoft haruka male'];
@@ -142,8 +143,40 @@ function speak(text, lang, gender) {
 }
 function speakPhrase(i) {
   if (!currentCourse) return;
-  const p = currentCourse.lessons[0].phrases[i];
+  const p = (currentLesson || currentCourse.lessons[0]).phrases[i];
   if (p) speak(p.text, currentCourse.lang, currentCourse.characterGender);
+}
+// Mesma tolerância do servidor para corrigir o que o aluno DIGITA:
+// ignora maiúsculas, acentos, espaços extras e pontuação.
+function normalizeClientAnswer(s) {
+  return String(s || '').trim().toLowerCase().normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\p{L}\p{N}\s]/gu, '')
+    .replace(/\s+/g, ' ').trim();
+}
+// Corrige o treino da lição na tela: mostra ✅ ou ❌ em cada pergunta e,
+// quando erra, mostra a resposta certa (inclusive nas digitadas).
+function checkLessonQuiz() {
+  if (!currentLesson) return;
+  let correct = 0;
+  currentLesson.quiz.forEach((q, i) => {
+    const fb = document.getElementById('quiz-f' + i);
+    if (!fb) return;
+    if (q.type === 'typing') {
+      const input = document.getElementById('quiz-a' + i);
+      const typed = input ? input.value : '';
+      const ok = !!normalizeClientAnswer(typed) && normalizeClientAnswer(typed) === normalizeClientAnswer(q.answerText);
+      if (ok) { correct++; fb.textContent = '✅ Correto! Muito bem!'; fb.className = 'quiz-feedback ok'; }
+      else { fb.textContent = '❌ Ainda não. A resposta certa é: ' + q.answerText; fb.className = 'quiz-feedback wrong'; }
+    } else {
+      const sel = document.querySelector('input[name="quiz-q' + i + '"]:checked');
+      const ok = sel && Number(sel.value) === q.answer;
+      if (ok) { correct++; fb.textContent = '✅ Correto!'; fb.className = 'quiz-feedback ok'; }
+      else { fb.textContent = '❌ A resposta certa é: ' + q.options[q.answer]; fb.className = 'quiz-feedback wrong'; }
+    }
+  });
+  const msg = document.getElementById('lesson-msg');
+  if (msg) msg.textContent = 'Você acertou ' + correct + ' de ' + currentLesson.quiz.length + ' no treino desta lição.';
 }
 // Lê o texto de leitura do idioma em voz alta, com a voz do personagem.
 function speakReading() {
@@ -342,8 +375,10 @@ async function openCourse(code) {
     <h2>${c.flag} ${c.name} — com ${c.character}</h2>
     <p class="muted">${c.city} • ${c.modules} módulos • ${c.lessons.length} lições • 3 níveis</p>
     <div id="level-panel"></div>
-    <h3>${first.title} (50 minutos)</h3>
-    ${first.phrases.map((p, i) => `<div class="phrase"><div><strong>${p.text}</strong><br><span class="muted">${p.translation}</span></div><button onclick="speakPhrase(${i})">🔊 Ouvir</button></div>`).join('')}
+    <h3>📚 Lições do curso</h3>
+    <p class="muted">Escolha a lição e estude as frases. No nível Avançado, o treino da lição também pede para você <strong>DIGITAR</strong> a resposta no idioma.</p>
+    <label class="lesson-select-label">Lição: <select id="lesson-select">${c.lessons.map(l => `<option value="${l.number}">${l.title}</option>`).join('')}</select></label>
+    <div id="lesson-area"></div>
     <h3>💬 Converse com ${c.character}</h3>
     <p class="muted">É como uma <strong>videochamada</strong> com ${c.character}, seu professor${c.characterGender === 'male' ? '' : 'a'} de ${c.name}: ${c.characterGender === 'male' ? 'ele' : 'ela'} aparece na tela, como na foto, e conversa com você — responda <strong>falando no microfone</strong> ou <strong>digitando</strong>, como no WhatsApp. ${c.characterGender === 'male' ? 'Ele' : 'Ela'} responde falando em ${c.name}, corrige seus erros com carinho, faz perguntas para a conversa continuar e mostra a tradução em português abaixo.</p>
     <p id="chat-mode-note" class="chat-mode-note hidden"></p>
@@ -402,15 +437,35 @@ async function openCourse(code) {
         <a class="btn outline" href="${c.music.spotify}" target="_blank" rel="noopener">🎧 Ouvir no Spotify</a>
       </p>
     </div>` : '<p class="muted">Música em breve.</p>'}
-    <p><button class="btn primary" onclick="completeLesson('${c.code}', '${first.id}')">Concluir lição e salvar progresso</button></p>
-    <p id="lesson-msg" class="msg"></p>
     <h3>🎓 Certificado</h3>
     <p id="cert-progress" class="muted">Carregando seu progresso...</p>
     <div id="exam-gate"><p class="muted">Carregando a prova do Avançado...</p></div>
     <div id="exam-area"></div>
     <p id="exam-msg" class="msg"></p>
     <div id="course-cert"></div>
-    <p class="muted">Para ver as outras ${c.lessons.length - 1} lições, faça login e assine um plano. A prova do Avançado tem 20 questões, precisa de 14 acertos e só fica disponível depois de concluir as 30 lições do curso.</p>`;
+    <p class="muted">A prova do Avançado tem 20 questões (15 de múltipla escolha e 5 para digitar a resposta), precisa de 14 acertos e só fica disponível depois de concluir as 30 lições do curso.</p>`;
+  // Lição exibida + treino da lição: o aluno escolhe a lição no seletor
+  // (as 30 lições) e vê as frases e o treino dela. No Avançado, o treino
+  // inclui uma pergunta para DIGITAR a resposta no idioma.
+  function showLesson(n) {
+    const lesson = c.lessons.find(l => l.number === n) || c.lessons[0];
+    currentLesson = lesson;
+    const area = document.getElementById('lesson-area');
+    if (!area) return;
+    area.innerHTML = `
+      <h3>${lesson.title} (50 minutos)</h3>
+      ${lesson.phrases.map((p, i) => `<div class="phrase"><div><strong>${p.text}</strong><br><span class="muted">${p.translation}</span></div><button onclick="speakPhrase(${i})">🔊 Ouvir</button></div>`).join('')}
+      <h4>✏️ Treino da lição</h4>
+      <p class="muted">Responda e toque em "Verificar respostas". ${lesson.level === 'avancado' ? 'No Avançado, uma pergunta pede para você DIGITAR a resposta no idioma — sem escolher opção.' : ''}</p>
+      ${lesson.quiz.map((q, i) => q.type === 'typing'
+        ? `<div class="quiz-q"><p><strong>${i + 1}.</strong> ${q.question}</p><input class="typing-input" id="quiz-a${i}" type="text" placeholder="Digite sua resposta em ${c.name}..." autocomplete="off" lang="${c.lang}"><p class="quiz-feedback" id="quiz-f${i}"></p></div>`
+        : `<div class="quiz-q"><p><strong>${i + 1}.</strong> ${q.question}</p>${q.options.map((o, j) => `<label class="exam-opt"><input type="radio" name="quiz-q${i}" value="${j}"> ${o}</label>`).join('')}<p class="quiz-feedback" id="quiz-f${i}"></p></div>`).join('')}
+      <p><button class="btn outline" onclick="checkLessonQuiz()">Verificar respostas</button></p>
+      <p><button class="btn primary" onclick="completeLesson('${c.code}', '${lesson.id}')">Concluir lição e salvar progresso</button></p>
+      <p id="lesson-msg" class="msg"></p>`;
+  }
+  document.getElementById('lesson-select').addEventListener('change', e => showLesson(Number(e.target.value)));
+  showLesson(1);
   document.getElementById('autospeak-toggle').addEventListener('change', e => {
     autoSpeak = e.target.checked;
     localStorage.setItem('lingoup_autospeak', autoSpeak ? '1' : '0');
@@ -672,7 +727,8 @@ async function updateCertProgress() {
   } catch { el.textContent = 'Não consegui carregar seu progresso agora.'; }
 }
 // Prova do Avançado: 20 questões, todas diferentes, vindas do servidor
-// (GET /api/exam/:code). A prova só aparece liberada depois das 30 lições:
+// (GET /api/exam/:code) — 15 de múltipla escolha e 5 DIGITADAS (o aluno
+// escreve a resposta no idioma). A prova só aparece liberada depois das
 // antes disso o servidor devolve "locked" e a tela mostra a prova trancada
 // com quantas lições faltam. Precisa de 14 acertos de 20.
 async function refreshExamGate() {
@@ -687,7 +743,7 @@ async function refreshExamGate() {
     if (data.locked) {
       gate.innerHTML = `<p class="muted">🔒 <strong>Prova do Avançado bloqueada.</strong> Ela só fica disponível no final de tudo, depois de concluir as 30 lições do curso. Você concluiu ${data.lessonsCompleted} de ${data.lessonsTotal} — faltam ${data.missing} ${data.missing === 1 ? 'lição' : 'lições'}.</p>`;
     } else {
-      gate.innerHTML = `<p><button class="btn outline" onclick="takeAdvancedExam()">Fazer a prova do Avançado (20 questões, precisa de 14 acertos)</button></p><p class="muted">Você concluiu as 30 lições! 🎓 Boa prova — precisa de 14 acertos de 20 para receber o certificado.</p>`;
+      gate.innerHTML = `<p><button class="btn outline" onclick="takeAdvancedExam()">Fazer a prova do Avançado (20 questões — 15 de múltipla escolha e 5 digitadas — precisa de 14 acertos)</button></p><p class="muted">Você concluiu as 30 lições! 🎓 Boa prova — precisa de 14 acertos de 20 para receber o certificado.</p>`;
     }
   } catch {
     gate.innerHTML = '<p class="muted">Não consegui carregar a prova agora. Tente de novo em alguns minutos.</p>';
@@ -709,14 +765,21 @@ async function takeAdvancedExam() {
   const area = $('exam-area');
   area.innerHTML = `
     <h4>Prova do Avançado — ${currentCourse.name}</h4>
-    <p class="muted">20 questões, todas diferentes, precisa de 14 acertos. O certificado só é emitido porque você já concluiu as 30 lições do curso.</p>
-    ${questions.map((q, i) => `
+    <p class="muted">20 questões, todas diferentes: 15 de múltipla escolha e 5 para DIGITAR a resposta no idioma. Precisa de 14 acertos. O certificado só é emitido porque você já concluiu as 30 lições do curso.</p>
+    ${questions.map((q, i) => q.type === 'typing' ? `
+      <div class="exam-q"><p><strong>${i + 1}.</strong> ${q.question}</p>
+      <input class="typing-input" id="exam-a${i}" type="text" placeholder="Digite sua resposta em ${currentCourse.name}..." autocomplete="off" lang="${currentCourse.lang}">
+      </div>` : `
       <div class="exam-q"><p><strong>${i + 1}.</strong> ${q.question}</p>
       ${q.options.map((o, j) => `<label class="exam-opt"><input type="radio" name="exam-q${i}" value="${o.replace(/"/g, '&quot;')}"> ${o}</label>`).join('')}
       </div>`).join('')}
     <button class="btn primary" id="exam-submit">Enviar prova</button>`;
   document.getElementById('exam-submit').addEventListener('click', async () => {
     const answers = questions.map((q, i) => {
+      if (q.type === 'typing') {
+        const inp = area.querySelector('#exam-a' + i);
+        return inp ? inp.value : '';
+      }
       const sel = area.querySelector(`input[name="exam-q${i}"]:checked`);
       return sel ? sel.value : '';
     });
