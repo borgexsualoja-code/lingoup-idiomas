@@ -27,24 +27,40 @@
     </div>
   </section>
 
+  <section id="account" class="card hidden">
+    <h2 id="account-title">Bem-vindo(a) à LINGOUP IDIOMAS!</h2>
+    <p class="muted">Você já está dentro da sua conta. Escolha um curso e continue de onde parou.</p>
+    <p>
+      <button class="btn primary" onclick="document.getElementById('courses').scrollIntoView()">Ver meus cursos</button>
+      <button class="btn outline" onclick="document.getElementById('certificates').scrollIntoView()">Meus certificados</button>
+      <button class="btn outline" onclick="logout()">Sair da conta</button>
+    </p>
+  </section>
+
   <section id="auth" class="card">
-    <h2>Criar conta</h2>
-    <p class="muted">Depois de criar a conta, você vai para a tela de login com e-mail e senha.</p>
-    <form id="register-form">
-      <input name="name" placeholder="Seu nome" required>
-      <input name="email" type="email" placeholder="Seu e-mail" required>
-      <input name="password" type="password" inputmode="numeric" placeholder="Senha de no máximo 6 dígitos" maxlength="6" required>
-      <button class="btn primary" type="submit">Criar conta</button>
-    </form>
-    <p id="register-msg" class="msg"></p>
-    <hr>
-    <h2>Login</h2>
-    <form id="login-form">
-      <input name="email" type="email" placeholder="Seu e-mail" required>
-      <input name="password" type="password" inputmode="numeric" placeholder="Senha (até 6 dígitos)" maxlength="6" required>
-      <button class="btn primary" type="submit">Entrar</button>
-    </form>
-    <p id="login-msg" class="msg"></p>
+    <div id="register-panel">
+      <h2>Criar conta</h2>
+      <p class="muted">Depois de criar a conta, a tela de cadastro some e aparece só a tela de login com seu e-mail já preenchido.</p>
+      <form id="register-form">
+        <input name="name" placeholder="Seu nome" required>
+        <input name="email" type="email" placeholder="Seu e-mail" required>
+        <input name="password" type="password" inputmode="numeric" placeholder="Senha de no máximo 6 dígitos" maxlength="6" required>
+        <button class="btn primary" type="submit">Criar conta</button>
+      </form>
+      <p id="register-msg" class="msg"></p>
+      <p><button class="link-btn" type="button" onclick="showLogin()">Já tenho conta — fazer login</button></p>
+    </div>
+    <div id="login-panel" class="hidden">
+      <h2>Login</h2>
+      <p id="login-success" class="msg login-success"></p>
+      <form id="login-form">
+        <input name="email" type="email" placeholder="Seu e-mail" required>
+        <input name="password" type="password" inputmode="numeric" placeholder="Senha (até 6 dígitos)" maxlength="6" required>
+        <button class="btn primary" type="submit">Entrar</button>
+      </form>
+      <p id="login-msg" class="msg"></p>
+      <p><button class="link-btn" type="button" onclick="showRegister()">Ainda não tenho conta — criar conta</button></p>
+    </div>
   </section>
 
   <section id="prices" class="card">
