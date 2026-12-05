@@ -7,14 +7,14 @@
 // na hora.
 
 const LANGUAGES = [
-  { code: 'en', name: 'Inglês',    flag: '🇺🇸', city: 'Nova York',    character: 'Emma',  lang: 'en-US', priceNote: 'English' },
-  { code: 'es', name: 'Espanhol',  flag: '🇪🇸', city: 'Madri',        character: 'Diego', lang: 'es-ES', priceNote: 'Español' },
-  { code: 'pt', name: 'Português', flag: '🇧🇷', city: 'São Paulo',    character: 'Ana',   lang: 'pt-BR', priceNote: 'Português' },
-  { code: 'fr', name: 'Francês',   flag: '🇫🇷', city: 'Paris',        character: 'Hugo',  lang: 'fr-FR', priceNote: 'Français' },
-  { code: 'uk', name: 'Ucraniano', flag: '🇺🇦', city: 'Kiev',         character: 'Olena', lang: 'uk-UA', priceNote: 'Українська' },
-  { code: 'de', name: 'Alemão',    flag: '🇩🇪', city: 'Berlim',       character: 'Felix', lang: 'de-DE', priceNote: 'Deutsch' },
-  { code: 'ar', name: 'Árabe',     flag: '🇸🇦', city: 'Cairo',        character: 'Layla', lang: 'ar-SA', priceNote: 'العربية' },
-  { code: 'ja', name: 'Japonês',   flag: '🇯🇵', city: 'Tóquio',       character: 'Kenji', lang: 'ja-JP', priceNote: '日本語' },
+  { code: 'en', name: 'Inglês',    flag: '🇺🇸', city: 'Nova York',    character: 'Emma',  characterGender: 'female', lang: 'en-US', priceNote: 'English' },
+  { code: 'es', name: 'Espanhol',  flag: '🇪🇸', city: 'Madri',        character: 'Diego', characterGender: 'male',   lang: 'es-ES', priceNote: 'Español' },
+  { code: 'pt', name: 'Português', flag: '🇧🇷', city: 'São Paulo',    character: 'Ana',   characterGender: 'female', lang: 'pt-BR', priceNote: 'Português' },
+  { code: 'fr', name: 'Francês',   flag: '🇫🇷', city: 'Paris',        character: 'Hugo',  characterGender: 'male',   lang: 'fr-FR', priceNote: 'Français' },
+  { code: 'uk', name: 'Ucraniano', flag: '🇺🇦', city: 'Kiev',         character: 'Olena', characterGender: 'female', lang: 'uk-UA', priceNote: 'Українська' },
+  { code: 'de', name: 'Alemão',    flag: '🇩🇪', city: 'Berlim',       character: 'Felix', characterGender: 'male',   lang: 'de-DE', priceNote: 'Deutsch' },
+  { code: 'ar', name: 'Árabe',     flag: '🇸🇦', city: 'Cairo',        character: 'Layla', characterGender: 'female', lang: 'ar-SA', priceNote: 'العربية' },
+  { code: 'ja', name: 'Japonês',   flag: '🇯🇵', city: 'Tóquio',       character: 'Kenji', characterGender: 'male',   lang: 'ja-JP', priceNote: '日本語' },
 ];
 
 const LEVELS = [
@@ -139,6 +139,114 @@ const PHRASES = {
   ],
 };
 
+// ---------- Leitura e música por idioma ----------
+// Cada idioma tem um texto de leitura na língua estudada (com tradução em
+// português) sobre a cultura do país, e uma música conhecida do país, com
+// título, artista e links para ouvir no YouTube e no Spotify (links de
+// busca/ouvir — nenhum áudio com direitos autorais é embutido, baixado ou
+// guardado aqui; o aluno ouve na plataforma).
+const READINGS = {
+  en: {
+    title: 'New York, the City That Never Sleeps',
+    text: 'New York is a very famous city in the United States. People call it the city that never sleeps, because the streets are always full of life. In Central Park, people walk, run and play with their friends. The Statue of Liberty welcomes visitors from all over the world. In New York, you can hear English, Spanish, Chinese and many other languages on the same street. It is a city of cultures, dreams and new beginnings.',
+    translation: 'Nova York é uma cidade muito famosa nos Estados Unidos. As pessoas a chamam de a cidade que nunca dorme, porque as ruas estão sempre cheias de vida. No Central Park, as pessoas caminham, correm e brincam com os amigos. A Estátua da Liberdade recebe visitantes do mundo inteiro. Em Nova York, você pode ouvir inglês, espanhol, chinês e muitos outros idiomas na mesma rua. É uma cidade de culturas, sonhos e novos começos.',
+  },
+  es: {
+    title: 'La vida en España',
+    text: 'España es un país alegre, con mucha historia y mucho sol. En Madrid, la capital, la gente pasea por las plazas y toma un café con los amigos. Por la tarde, muchos españoles comen tapas, pequeños platos para compartir. La música y el baile, como el flamenco, son parte de la vida. En España, la familia y los amigos son lo más importante. Por eso, hablar español es también conocer una forma cálida de vivir.',
+    translation: 'A Espanha é um país alegre, com muita história e muito sol. Em Madri, a capital, as pessoas passeiam pelas praças e tomam um café com os amigos. À tarde, muitos espanhóis comem tapas, pequenos pratos para compartilhar. A música e a dança, como o flamenco, fazem parte da vida. Na Espanha, a família e os amigos são o mais importante. Por isso, falar espanhol é também conhecer uma forma calorosa de viver.',
+  },
+  pt: {
+    title: 'São Paulo, a cidade que nunca para',
+    text: 'São Paulo é a maior cidade do Brasil e uma das maiores do mundo. Aqui vivem pessoas de todos os cantos do país e de muitos outros países. Na Avenida Paulista, há museus, teatros, livrarias e muitos cafés. O paulistano gosta de conversar, de comer bem e de receber os amigos. A cidade tem samba, feijoada, pizza e comida japonesa. Falar português é abrir a porta para a cultura brasileira.',
+    translation: 'São Paulo é a maior cidade do Brasil e uma das maiores do mundo. Aqui vivem pessoas de todos os cantos do país e de muitos outros países. Na Avenida Paulista, há museus, teatros, livrarias e muitos cafés. O paulistano gosta de conversar, de comer bem e de receber os amigos. A cidade tem samba, feijoada, pizza e comida japonesa. Falar português é abrir a porta para a cultura brasileira.',
+  },
+  fr: {
+    title: 'Paris, la ville lumière',
+    text: 'Paris est la capitale de la France et on l’appelle la ville lumière. La Tour Eiffel est le symbole le plus célèbre de la ville. Le matin, les Parisiens achètent un croissant et boivent un café dans un petit café. Les musées, comme le Louvre, gardent des trésors du monde entier. Le soir, les rues s’illuminent et la ville devient magique. Apprendre le français, c’est découvrir l’art, la cuisine et l’élégance de la France.',
+    translation: 'Paris é a capital da França e é chamada de cidade luz. A Torre Eiffel é o símbolo mais famoso da cidade. De manhã, os parisienses compram um croissant e tomam um café em um pequeno café. Os museus, como o Louvre, guardam tesouros do mundo inteiro. À noite, as ruas se iluminam e a cidade fica mágica. Aprender francês é descobrir a arte, a culinária e a elegância da França.',
+  },
+  uk: {
+    title: 'Київ — серце України',
+    text: 'Київ — столиця України і одне з найдавніших міст Європи. Через місто тече велика річка Дніпро. В Україні люди люблять свою вишиванку — сорочку з красивою вишивкою. Борщ, смачний червоний суп, — улюблена страва багатьох родин. Українці співають народні пісні і пишаються своєю культурою. Вивчати українську мову — це відкривати для себе сильний і гостинний народ.',
+    translation: 'Kiev é a capital da Ucrânia e uma das cidades mais antigas da Europa. O grande rio Dniepre atravessa a cidade. Na Ucrânia, as pessoas amam a vyshyvanka — uma camisa com um belo bordado. O borscht, uma saborosa sopa vermelha, é o prato favorito de muitas famílias. Os ucranianos cantam canções folclóricas e têm orgulho da sua cultura. Aprender ucraniano é descobrir um povo forte e hospitaleiro.',
+  },
+  de: {
+    title: 'Berlin und die deutsche Kultur',
+    text: 'Berlin ist die Hauptstadt von Deutschland. Das Brandenburger Tor ist das berühmteste Symbol der Stadt. Die Deutschen trinken gern Kaffee und essen Brezel, ein salziges Gebäck. Im Herbst feiern viele Menschen das Oktoberfest mit Musik und gutem Essen. Deutschland ist auch das Land der Dichter, der Musik und der Technik. Deutsch zu lernen heißt, eine reiche und genaue Kultur zu entdecken.',
+    translation: 'Berlim é a capital da Alemanha. O Portão de Brandemburgo é o símbolo mais famoso da cidade. Os alemães gostam de tomar café e comer pretzel, um pãozinho salgado. No outono, muitas pessoas celebram a Oktoberfest com música e boa comida. A Alemanha também é o país dos poetas, da música e da tecnologia. Aprender alemão é descobrir uma cultura rica e precisa.',
+  },
+  ar: {
+    title: 'القاهرة ونهر النيل',
+    text: 'القاهرة هي عاصمة مصر وأكبر مدينة في العالم العربي. يجري نهر النيل عبر المدينة، وهو من أطول أنهار العالم. قرب القاهرة تقف الأهرامات، وهي من عجائب الدنيا القديمة. المصريون يحبون الشاي ويجلسون مع الأصدقاء في المقاهي. الموسيقى والغناء جزء مهم من الحياة في مصر. تعلم اللغة العربية يفتح لك بابًا إلى ثقافة عريقة وجميلة.',
+    translation: 'O Cairo é a capital do Egito e a maior cidade do mundo árabe. O rio Nilo atravessa a cidade e é um dos rios mais longos do mundo. Perto do Cairo ficam as pirâmides, uma das maravilhas do mundo antigo. Os egípcios adoram chá e se sentam com os amigos nos cafés. A música e o canto são uma parte importante da vida no Egito. Aprender árabe abre uma porta para uma cultura antiga e bela.',
+  },
+  ja: {
+    title: '東京と桜',
+    text: '東京は日本の首都で、とても大きな都市です。春になると、桜が咲いて、町全体がピンク色になります。日本人は桜の下で花見を楽しみます。東京には、静かな神社と高いビルが並んでいます。電車は時間どおりに来て、みんな静かに乗ります。日本語を学ぶことは、日本の美しい文化を知ることです。',
+    translation: 'Tóquio é a capital do Japão e uma cidade muito grande. Na primavera, as cerejeiras florescem e a cidade inteira fica rosa. Os japoneses gostam de fazer hanami, o piquenique sob as cerejeiras. Em Tóquio, templos silenciosos ficam ao lado de prédios altos. Os trens chegam no horário e todos andam em silêncio. Aprender japonês é conhecer a bela cultura do Japão.',
+  },
+};
+
+const MUSIC = {
+  en: {
+    title: 'What a Wonderful World',
+    artist: 'Louis Armstrong',
+    description: 'Um clássico do jazz americano de 1967. Armstrong canta com esperança sobre o céu azul, as flores e a bondade das pessoas — uma das músicas mais famosas dos Estados Unidos e do mundo.',
+    youtube: 'https://www.youtube.com/results?search_query=Louis+Armstrong+What+a+Wonderful+World',
+    spotify: 'https://open.spotify.com/search/Louis%20Armstrong%20What%20a%20Wonderful%20World',
+  },
+  es: {
+    title: 'La Bamba',
+    artist: 'Ritchie Valens (canção tradicional mexicana)',
+    description: 'Uma canção folclórica do México, da região de Veracruz, que ficou mundialmente famosa na voz de Ritchie Valens em 1958. É uma música de festa, para dançar e cantar junto.',
+    youtube: 'https://www.youtube.com/results?search_query=Ritchie+Valens+La+Bamba',
+    spotify: 'https://open.spotify.com/search/Ritchie%20Valens%20La%20Bamba',
+  },
+  pt: {
+    title: 'Garota de Ipanema',
+    artist: 'Tom Jobim e Vinícius de Moraes',
+    description: 'O maior clássico da bossa nova brasileira, de 1962. A música nasceu no Rio de Janeiro, olhando o mar de Ipanema, e virou uma das canções brasileiras mais conhecidas no mundo.',
+    youtube: 'https://www.youtube.com/results?search_query=Tom+Jobim+Garota+de+Ipanema',
+    spotify: 'https://open.spotify.com/search/Tom%20Jobim%20Garota%20de%20Ipanema',
+  },
+  fr: {
+    title: 'La Vie en Rose',
+    artist: 'Édith Piaf',
+    description: 'A canção mais famosa da França, lançada por Édith Piaf em 1947. "La vie en rose" significa "a vida em cor-de-rosa": uma música romântica sobre ver o mundo com amor.',
+    youtube: 'https://www.youtube.com/results?search_query=Edith+Piaf+La+Vie+en+Rose',
+    spotify: 'https://open.spotify.com/search/Edith%20Piaf%20La%20Vie%20en%20Rose',
+  },
+  uk: {
+    title: 'Shchedryk (Щедрик)',
+    artist: 'Mykola Leontovych (canção folclórica ucraniana)',
+    description: 'Uma canção coral folclórica ucraniana, escrita por Mykola Leontovych em 1916. No mundo inteiro ela é conhecida como "Carol of the Bells", a famosa melodia de Natal — mas a original é ucraniana e fala de uma andorinha que traz boas notícias.',
+    youtube: 'https://www.youtube.com/results?search_query=Shchedryk+Leontovych+Carol+of+the+Bells',
+    spotify: 'https://open.spotify.com/search/Shchedryk%20Leontovych',
+  },
+  de: {
+    title: '99 Luftballons',
+    artist: 'Nena',
+    description: 'Um dos maiores sucessos do pop alemão, de 1983. Nena canta sobre 99 balões vermelhos que voam no céu e são confundidos com algo perigoso — uma música sobre paz, que o mundo inteiro cantou em alemão.',
+    youtube: 'https://www.youtube.com/results?search_query=Nena+99+Luftballons',
+    spotify: 'https://open.spotify.com/search/Nena%2099%20Luftballons',
+  },
+  ar: {
+    title: 'Habibi Ya Nour El Ain',
+    artist: 'Amr Diab',
+    description: 'Um dos maiores sucessos da música pop árabe, do cantor egípcio Amr Diab (1996). "Habibi ya nour el ain" significa "meu amor, luz dos meus olhos" — uma música romântica que todo o mundo árabe conhece.',
+    youtube: 'https://www.youtube.com/results?search_query=Amr+Diab+Habibi+Ya+Nour+El+Ain',
+    spotify: 'https://open.spotify.com/search/Amr%20Diab%20Habibi%20Ya%20Nour%20El%20Ain',
+  },
+  ja: {
+    title: 'Sakura Sakura (さくらさくら)',
+    artist: 'Canção tradicional japonesa',
+    description: 'A mais famosa canção folclórica do Japão, sobre as flores de cerejeira (sakura). É tocada no koto, instrumento tradicional japonês, e cantada nas escolas de todo o Japão quando chega a primavera.',
+    youtube: 'https://www.youtube.com/results?search_query=Sakura+Sakura+traditional+Japanese+song',
+    spotify: 'https://open.spotify.com/search/Sakura%20Sakura%20Japanese%20traditional',
+  },
+};
+
 const MODULE_NAMES = {
   iniciante: ['Apresentações', 'Saudações e cortesia', 'Família e rotina', 'Comida e bebida', 'Na cidade'],
   intermediario: ['Conversas do dia a dia', 'Trabalho e estudos', 'Viagens', 'Opiniões e planos', 'Cultura e notícias'],
@@ -186,11 +294,14 @@ function buildCourses() {
     flag: lang.flag,
     city: lang.city,
     character: lang.character,
+    characterGender: lang.characterGender,
     lang: lang.lang,
+    reading: READINGS[lang.code],
+    music: MUSIC[lang.code],
     levels: LEVELS,
     modules: 15,
     lessons: buildLessons(lang.code),
   }));
 }
 
-module.exports = { LANGUAGES, LEVELS, PHRASES, buildCourses };
+module.exports = { LANGUAGES, LEVELS, PHRASES, READINGS, MUSIC, buildCourses };
