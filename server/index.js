@@ -579,6 +579,47 @@ app.get('/api/certificates/:courseCode', authMiddleware, async (req, res) => {
   res.json({ student: user.name, course: course.name, flag: course.flag, issuedAt: cert.issued_at, school: 'LINGOUP IDIOMAS', verificationCode: verificationCode(cert) });
 });
 
+// ---------- Depoimentos dos alunos ----------
+// Depoimentos reais, enviados por alunos logados (POST) e exibidos na
+// seção "O que os alunos dizem" (GET). Os 6 depoimentos ilustrativos da
+// página continuam no HTML, marcados como ilustrativos — não estão no
+// banco. Um aluno só envia depoimento logado; o nome é o que ele digita
+// no formulário (por padrão, o nome da conta dele).
+const TESTIMONIAL_COURSES = ['en', 'es', 'pt', 'fr', 'uk', 'de', 'ar', 'ja'];
+app.get('/api/testimonials', async (req, res) => {
+  const rows = await db.all('SELECT * FROM testimonials ORDER BY created_at DESC, id DESC');
+  const out = [];
+  for (const row of rows) {
+    const course = await courseData(row.course_code);
+    out.push({
+      id: row.id, name: row.name, courseCode: row.course_code,
+      course: course ? course.name : row.course_code,
+      stars: row.stars, text: row.text, created_at: row.created_at,
+    });
+  }
+  res.json(out);
+});
+app.post('/api/testimonials', authMiddleware, async (req, res) => {
+  const { name, courseCode, stars, text } = req.body || {};
+  const cleanName = String(name || '').trim();
+  const cleanText = String(text || '').trim();
+  const cleanStars = Number(stars);
+  if (!cleanName || cleanName.length > 100) return res.status(400).json({ error: 'Informe seu nome (até 100 caracteres).' });
+  if (!TESTIMONIAL_COURSES.includes(courseCode)) return res.status(400).json({ error: 'Escolha um curso válido.' });
+  if (!Number.isInteger(cleanStars) || cleanStars < 1 || cleanStars > 5) return res.status(400).json({ error: 'Escolha de 1 a 5 estrelas.' });
+  if (cleanText.length < 10 || cleanText.length > 1000) return res.status(400).json({ error: 'Escreva seu depoimento com pelo menos 10 caracteres (até 1000).' });
+  const info = await db.run(
+    'INSERT INTO testimonials (user_id, name, course_code, stars, text) VALUES (?, ?, ?, ?, ?)',
+    [req.user.id, cleanName, courseCode, cleanStars, cleanText]);
+  const course = await courseData(courseCode);
+  res.status(201).json({
+    id: info.lastInsertRowid, name: cleanName, courseCode,
+    course: course ? course.name : courseCode,
+    stars: cleanStars, text: cleanText,
+    message: 'Depoimento enviado! Obrigado por compartilhar sua experiência. 🙏',
+  });
+});
+
 // ---------- Erros ----------
 app.use((err, req, res, next) => { console.error(err); res.status(500).json({ error: 'Erro interno do servidor.' }); });
 
