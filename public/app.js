@@ -41,6 +41,7 @@ function showAccount() {
   $('account-title').textContent = 'Bem-vindo(a), ' + user.name + '!';
   refreshUserArea();
   loadCertificates();
+  loadLevelTracker();
   $('account').scrollIntoView();
 }
 function refreshUserArea() {
@@ -58,17 +59,29 @@ function logout() {
   showLogin();
 }
 
+// O curso abre em OUTRA ABA do navegador: a aba atual continua na lista
+// de cursos da conta, e a nova aba abre direto o curso escolhido
+// (link ?course=<código>, que carrega o curso ao abrir).
+function openCourseInNewTab(code) {
+  window.open(location.pathname + '?course=' + code, '_blank', 'noopener');
+}
 const COURSE_IMAGES = { en: 'assets/ingles.webp', es: 'assets/espanhol.jpg', pt: 'assets/portugues.jpg', fr: 'assets/frances.jpg', uk: 'assets/ucraniano.jpg', de: 'assets/alemao.jpg', ar: 'assets/arabe.jpg', ja: 'assets/japones.jpg' };
 async function loadCourses() {
   const courses = await api('/api/courses');
+  // Nível do aluno em cada curso (só quando logado): aparece no cartão.
+  let summaries = {};
+  if (token) {
+    try { summaries = Object.fromEntries((await api('/api/progress/summary')).map(s => [s.courseCode, s])); } catch { summaries = {}; }
+  }
   $('course-list').innerHTML = courses.map(c => `
-    <div class="course" onclick="openCourse('${c.code}')">
+    <div class="course" onclick="openCourseInNewTab('${c.code}')" role="link" tabindex="0" title="Abrir o curso de ${c.name} em outra aba">
       ${COURSE_IMAGES[c.code] ? `<img src="${COURSE_IMAGES[c.code]}" alt="Foto de ${c.city}" loading="lazy">` : `<div class="course-img-ph">${c.flag}</div>`}
       <div class="course-body">
         <h3>${c.code === 'ja' ? '' : c.flag + ' '}${c.name} <span class="native">${c.priceNote || ''}</span></h3>
         <p>${c.city} • Personagem: ${c.character} (voz ${c.characterGender === 'male' ? 'masculina' : 'feminina'})</p>
         <p class="course-meta"><span><b>${c.modules}</b> módulos</span><span><b>${c.lessonCount}</b> lições</span><span>50 min cada</span></p>
         <div class="levels"><span>Iniciante</span><span>Intermediário</span><span>Avançado</span></div>
+        ${summaries[c.code] && summaries[c.code].done > 0 ? `<div class="level-mini"><div class="level-bar"><div class="level-fill" style="width:${summaries[c.code].percent}%"></div></div><p class="muted">Seu nível: <strong>${summaries[c.code].currentLevel.name} (${summaries[c.code].currentLevel.range})</strong> • ${summaries[c.code].done}/${summaries[c.code].total} lições • ${summaries[c.code].percent}%</p></div>` : ''}
         <p>📖 Leitura e 🎵 música do país incluídas</p>
         <p><strong>Certificado ao concluir o Avançado</strong></p>
       </div>
@@ -328,6 +341,7 @@ async function openCourse(code) {
   $('course-detail').innerHTML = `
     <h2>${c.flag} ${c.name} — com ${c.character}</h2>
     <p class="muted">${c.city} • ${c.modules} módulos • ${c.lessons.length} lições • 3 níveis</p>
+    <div id="level-panel"></div>
     <h3>${first.title} (50 minutos)</h3>
     ${first.phrases.map((p, i) => `<div class="phrase"><div><strong>${p.text}</strong><br><span class="muted">${p.translation}</span></div><button onclick="speakPhrase(${i})">🔊 Ouvir</button></div>`).join('')}
     <h3>💬 Converse com ${c.character}</h3>
@@ -392,11 +406,11 @@ async function openCourse(code) {
     <p id="lesson-msg" class="msg"></p>
     <h3>🎓 Certificado</h3>
     <p id="cert-progress" class="muted">Carregando seu progresso...</p>
-    <p><button class="btn outline" onclick="takeAdvancedExam()">Fazer a prova do Avançado (10 questões, precisa de 7 acertos)</button></p>
+    <div id="exam-gate"><p class="muted">Carregando a prova do Avançado...</p></div>
     <div id="exam-area"></div>
     <p id="exam-msg" class="msg"></p>
     <div id="course-cert"></div>
-    <p class="muted">Para ver as outras ${c.lessons.length - 1} lições, faça login e assine um plano. A prova de nível tem 10 questões e precisa de 7 acertos.</p>`;
+    <p class="muted">Para ver as outras ${c.lessons.length - 1} lições, faça login e assine um plano. A prova do Avançado tem 20 questões, precisa de 14 acertos e só fica disponível depois de concluir as 30 lições do curso.</p>`;
   document.getElementById('autospeak-toggle').addEventListener('change', e => {
     autoSpeak = e.target.checked;
     localStorage.setItem('lingoup_autospeak', autoSpeak ? '1' : '0');
@@ -481,6 +495,7 @@ async function openCourse(code) {
   addChatMessage('char', greeting.text, greeting.translation);
   // Progresso rumo ao certificado (30 lições + prova do Avançado).
   updateCertProgress();
+  updateLevelPanel();
   $('course-detail').scrollIntoView();
 }
 async function completeLesson(courseCode, lessonId) {
@@ -488,6 +503,53 @@ async function completeLesson(courseCode, lessonId) {
   await api('/api/progress', { method: 'POST', body: JSON.stringify({ courseCode, lessonId, completed: true }) });
   $('lesson-msg').textContent = 'Progresso salvo no servidor! ✓';
   updateCertProgress();
+  updateLevelPanel();
+  loadLevelTracker();
+  loadCourses().catch(() => {});
+}
+
+// ---------- Nível de estudo ----------
+// O aluno acompanha o nível dentro da plataforma: nível atual, lições
+// feitas de 30, porcentagem, barra de progresso e o avanço por nível.
+// Os números vêm de GET /api/progress/summary (servidor), que calcula
+// tudo a partir do progresso já salvo.
+function levelBarHTML(s) {
+  const perLevel = s.levels.map(l => `
+    <div class="level-row"><span>${l.completed ? '✅ ' : ''}${l.name} <span class="muted">(${l.range})</span></span><span><b>${l.done}/${l.total}</b> • ${l.percent}%</span></div>
+    <div class="level-bar"><div class="level-fill" style="width:${l.percent}%"></div></div>`).join('');
+  return `
+    <div class="level-tracker">
+      <div class="level-head"><span class="level-badge">${s.completed ? '🎓 Curso concluído' : '📚 Nível atual: ' + s.currentLevel.name + ' (' + s.currentLevel.range + ')'}</span><span><b>${s.done}/${s.total}</b> lições • <b>${s.percent}%</b></span></div>
+      <div class="level-bar big"><div class="level-fill" style="width:${s.percent}%"></div></div>
+      ${perLevel}
+      <p class="muted">${s.completed ? 'Você concluiu todas as lições! Faça a prova do Avançado para receber o certificado.' : 'Próximo passo: concluir as lições do nível ' + s.currentLevel.name + '.'}</p>
+    </div>`;
+}
+// "Meu nível de estudo" na área da conta: um painel por curso começado.
+async function loadLevelTracker() {
+  const box = $('level-tracker');
+  if (!box) return;
+  if (!token) { box.innerHTML = ''; return; }
+  try {
+    const summaries = await api('/api/progress/summary');
+    const started = summaries.filter(s => s.done > 0);
+    if (!started.length) {
+      box.innerHTML = '<h3>📊 Meu nível de estudo</h3><p class="muted">Você ainda não concluiu nenhuma lição. Escolha um curso e conclua a primeira lição para ver seu nível aqui.</p>';
+      return;
+    }
+    box.innerHTML = '<h3>📊 Meu nível de estudo</h3>' + started.map(s => `<h4>${s.flag} ${s.course}</h4>` + levelBarHTML(s)).join('');
+  } catch { box.innerHTML = ''; }
+}
+// Painel de nível dentro da página do curso (aba do curso).
+async function updateLevelPanel() {
+  const el = document.getElementById('level-panel');
+  if (!el || !currentCourse) return;
+  if (!token) { el.innerHTML = '<p class="muted">Faça login para acompanhar seu nível neste curso.</p>'; return; }
+  try {
+    const summaries = await api('/api/progress/summary');
+    const s = summaries.find(x => x.courseCode === currentCourse.code);
+    if (s) el.innerHTML = '<h3>📊 Seu nível neste curso</h3>' + levelBarHTML(s);
+  } catch { el.innerHTML = ''; }
 }
 
 // ---------- Certificado ----------
@@ -600,6 +662,7 @@ async function updateCertProgress() {
     const done = rows.filter(r => r.course_code === currentCourse.code && r.completed).length;
     const total = currentCourse.lessons.length;
     el.textContent = `Seu progresso: ${done} de ${total} lições concluídas. ${done >= total ? 'Curso concluído! Faça a prova do Avançado para receber o certificado. 🎓' : 'Faltam ' + (total - done) + ' lições para o certificado.'}`;
+    refreshExamGate();
     // Se o certificado já existe, mostra o botão para ver o certificado
     // completo, com todos os cursos concluídos.
     try {
@@ -608,31 +671,45 @@ async function updateCertProgress() {
     } catch { /* ainda sem certificado — normal */ }
   } catch { el.textContent = 'Não consegui carregar seu progresso agora.'; }
 }
-// Prova do Avançado: as mesmas 10 questões que o servidor corrige —
-// pergunta a tradução de uma frase das lições do Avançado.
-function buildAdvancedExamQuestions() {
-  const lessons = currentCourse.lessons.filter(l => l.level === 'avancado').slice(0, 10);
-  const pool = currentCourse.lessons.flatMap(l => l.phrases.map(p => p.translation));
-  return lessons.map((lesson, i) => {
-    const p = lesson.phrases[i % lesson.phrases.length];
-    const options = [p.translation];
-    for (const t of pool) {
-      if (options.length >= 4) break;
-      if (t !== p.translation && !options.includes(t)) options.push(t);
+// Prova do Avançado: 20 questões, todas diferentes, vindas do servidor
+// (GET /api/exam/:code). A prova só aparece liberada depois das 30 lições:
+// antes disso o servidor devolve "locked" e a tela mostra a prova trancada
+// com quantas lições faltam. Precisa de 14 acertos de 20.
+async function refreshExamGate() {
+  const gate = document.getElementById('exam-gate');
+  if (!gate || !currentCourse) return;
+  if (!token) {
+    gate.innerHTML = '<p class="muted">🔒 Prova do Avançado: faça login para ver quando ela fica disponível. Ela só abre depois de concluir as 30 lições do curso.</p>';
+    return;
+  }
+  try {
+    const data = await api('/api/exam/' + currentCourse.code);
+    if (data.locked) {
+      gate.innerHTML = `<p class="muted">🔒 <strong>Prova do Avançado bloqueada.</strong> Ela só fica disponível no final de tudo, depois de concluir as 30 lições do curso. Você concluiu ${data.lessonsCompleted} de ${data.lessonsTotal} — faltam ${data.missing} ${data.missing === 1 ? 'lição' : 'lições'}.</p>`;
+    } else {
+      gate.innerHTML = `<p><button class="btn outline" onclick="takeAdvancedExam()">Fazer a prova do Avançado (20 questões, precisa de 14 acertos)</button></p><p class="muted">Você concluiu as 30 lições! 🎓 Boa prova — precisa de 14 acertos de 20 para receber o certificado.</p>`;
     }
-    // Embaralha girando as opções, para a certa não ficar sempre em primeiro.
-    const rotated = options.map((_, k) => options[(k + i) % options.length]);
-    return { question: `O que significa "${p.text}"?`, options: rotated, answer: p.translation };
-  });
+  } catch {
+    gate.innerHTML = '<p class="muted">Não consegui carregar a prova agora. Tente de novo em alguns minutos.</p>';
+  }
 }
-function takeAdvancedExam() {
+async function takeAdvancedExam() {
   if (!token) { $('exam-msg').textContent = 'Faça login primeiro para fazer a prova.'; return; }
   if (!currentCourse) return;
-  const questions = buildAdvancedExamQuestions();
+  let data;
+  try {
+    data = await api('/api/exam/' + currentCourse.code);
+  } catch (err) { $('exam-msg').textContent = err.message; return; }
+  if (data.locked) {
+    $('exam-msg').textContent = `A prova do Avançado só fica disponível depois de concluir as 30 lições. Faltam ${data.missing} de ${data.lessonsTotal} lições.`;
+    refreshExamGate();
+    return;
+  }
+  const questions = data.questions;
   const area = $('exam-area');
   area.innerHTML = `
     <h4>Prova do Avançado — ${currentCourse.name}</h4>
-    <p class="muted">10 questões, precisa de 7 acertos. O certificado só é emitido se você também já concluiu as 30 lições do curso.</p>
+    <p class="muted">20 questões, todas diferentes, precisa de 14 acertos. O certificado só é emitido porque você já concluiu as 30 lições do curso.</p>
     ${questions.map((q, i) => `
       <div class="exam-q"><p><strong>${i + 1}.</strong> ${q.question}</p>
       ${q.options.map((o, j) => `<label class="exam-opt"><input type="radio" name="exam-q${i}" value="${o.replace(/"/g, '&quot;')}"> ${o}</label>`).join('')}
@@ -643,10 +720,10 @@ function takeAdvancedExam() {
       const sel = area.querySelector(`input[name="exam-q${i}"]:checked`);
       return sel ? sel.value : '';
     });
-    if (answers.some(a => !a)) { $('exam-msg').textContent = 'Responda todas as 10 questões antes de enviar.'; return; }
+    if (answers.some(a => !a)) { $('exam-msg').textContent = 'Responda todas as 20 questões antes de enviar.'; return; }
     try {
       const r = await api('/api/exam', { method: 'POST', body: JSON.stringify({ courseCode: currentCourse.code, level: 'avancado', answers }) });
-      let msg = `Você acertou ${r.score} de ${r.total}. ` + (r.passed ? 'Aprovado(a)! 🎉 ' : 'Não foi dessa vez — precisa de 7 acertos. Estude as lições e tente de novo. ');
+      let msg = `Você acertou ${r.score} de ${r.total}. ` + (r.passed ? 'Aprovado(a)! 🎉 ' : 'Não foi dessa vez — precisa de 14 acertos de 20. Estude as lições e tente de novo. ');
       if (r.certificate) msg += '🎓 Certificado emitido! Veja abaixo.';
       if (r.certificateBlocked) msg += r.certificateBlocked.message;
       $('exam-msg').textContent = msg;
@@ -734,4 +811,9 @@ refreshUserArea();
 if (user && token) showAccount(); else { $('account').classList.add('hidden'); $('auth').classList.remove('hidden'); }
 loadPaymentMethods();
 loadCertificates();
-loadCourses().catch(err => { $('course-list').innerHTML = '<p>' + err.message + '</p>'; });
+loadCourses().then(() => {
+  // Link direto do curso (?course=en): abre o curso na hora, usado pela
+  // nova aba que abre quando o aluno escolhe um curso na conta.
+  const code = new URLSearchParams(location.search).get('course');
+  if (code) openCourse(code).catch(err => { $('course-detail').innerHTML = '<p>' + err.message + '</p>'; });
+}).catch(err => { $('course-list').innerHTML = '<p>' + err.message + '</p>'; });
