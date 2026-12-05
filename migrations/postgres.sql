@@ -1,7 +1,10 @@
 -- LINGOUP IDIOMAS — migração para Postgres (produção).
--- No desenvolvimento local o projeto usa SQLite (server/db.js).
--- Para produção: criar um banco Postgres (Render, Railway, Supabase, Neon),
--- rodar este arquivo e trocar a camada de banco por `pg` (ver README).
+-- O código já usa este banco: quando DATABASE_URL está definida, server/db.js
+-- executa este arquivo na primeira subida (e faz o seed dos 8 cursos).
+-- No desenvolvimento local, sem DATABASE_URL, o projeto usa SQLite com as
+-- mesmas tabelas e colunas. Para produção: criar um banco Postgres (Render,
+-- Railway, Supabase, Neon) e rodar este arquivo, ou deixar o próprio servidor
+-- criar as tabelas na primeira subida.
 -- Diferenças principais em relação ao SQLite:
 --   * AUTOINCREMENT -> GENERATED ALWAYS AS IDENTITY
 --   * datetime('now') -> now()
