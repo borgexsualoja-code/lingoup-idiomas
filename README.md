@@ -6,10 +6,13 @@ estática: cadastro, login, progresso, provas e certificados ficam salvos no ban
 - 8 cursos: inglês, espanhol, português, francês, ucraniano, alemão, árabe e japonês
 - 3 níveis por curso: Iniciante (A1–A2), Intermediário (B1–B2), Avançado (C1)
 - 15 módulos e 30 lições por idioma, lições de 50 minutos, com frases, tradução e áudio
-- Provas de nível com 10 questões (precisa de 7 acertos) e certificado ao concluir o Avançado
-- Personagens de conversação: Emma, Diego, Ana, Hugo, Olena, Felix e Layla
+- **Leitura e música em cada idioma:** cada curso tem um texto de leitura na língua estudada (com tradução em português e botão de ouvir com a voz do personagem) sobre a cultura do país, e uma música famosa do país (título, artista, contexto cultural e links para ouvir no YouTube e no Spotify — nenhum áudio é embutido, baixado ou guardado; o aluno ouve na plataforma). Vem em `GET /api/courses/:code` nos campos `reading` e `music`
+- Provas de nível com 10 questões (precisa de 7 acertos) e **certificado ao concluir o curso inteiro**: o certificado só é emitido quando o aluno conclui **todas as 30 lições** dos 15 módulos (Iniciante, Intermediário e Avançado) **e** passa na prova do Avançado. Passar só na prova, sem terminar as lições, não emite. O **certificado completo é único e lista todos os cursos que o aluno já concluiu** — cada curso entra com idioma, nível Avançado, data de conclusão e código de verificação; um novo curso concluído aparece nele automaticamente. O certificado tem moldura dourada/azul, selo, assinatura à direita da Direção Pedagógica e pode ser visto, impresso e baixado em PDF na seção **🎓 Meus certificados** (rotas `GET /api/certificates` — lista enriquecida com todos os cursos — e `GET /api/certificates/:courseCode` — só um curso)
+- Personagens de conversação: Emma (inglês, voz feminina), Diego (espanhol, voz masculina), Ana (português, voz feminina), Hugo (francês, voz masculina), Olena (ucraniano, voz feminina), Felix (alemão, voz masculina), Layla (árabe, voz feminina) e Kenji (japonês, voz masculina) — cada um fala e interage com o aluno na sua língua, com voz do seu gênero, usando a fala gratuita do navegador (sem API paga). A conversa é como uma **videochamada com o professor**: o professor aparece em destaque na tela, como na foto (rosto em arte SVG feita no próprio site, sem câmera real e sem vídeo de pessoa), com status "Online", indicador de "está falando..." e ondas de som animadas, e abaixo fica o fio de mensagens estilo **WhatsApp** (professor à esquerda, aluno à direita, com horário em cada balão). O aluno responde **falando no microfone** (reconhecimento de voz gratuito do navegador, no idioma estudado) **ou digitando**
+- **Conversa aberta com o professor (IA):** o aluno dialoga livremente com o professor no idioma — ele responde, corrige os erros e faz perguntas para a conversa continuar. **Isso só funciona de verdade quando a IA está ligada** (ver seção "Conversa aberta com o professor (IA)" abaixo). Sem a chave da IA, o chat funciona no **modo guiado**: responde com frases das lições e perguntas do curso, e avisa ao aluno que o diálogo aberto ainda não está ativado — ele não finge entender texto livre.
 - Preços: R$ 19,90/mês para um curso, R$ 29,90/mês para todos os cursos
 - Pagamento por Pix com a chave **Borgex.sualoja@gmail.com** (manual, sem confirmação automática)
+- Pagamento com cartão de débito e cartão de crédito: opção no checkout, provedor **Mercado Pago** — a cobrança real por cartão só começa depois de ligar a conta Mercado Pago do Miguel; o site não pede nem guarda dados de cartão
 - Domínio: **lingoupidiomas.com.br** (registrado em 05/12/2026, expira em 05/12/2027 — ainda não apontado para uma hospedagem)
 
 > ⚠️ **Este pacote não está no ar.** Nada foi registrado, pago ou publicado.
@@ -29,9 +32,9 @@ lingoup-site/
 ├── migrations/
 │   └── postgres.sql      # tabelas do Postgres — o servidor executa este arquivo na primeira subida em produção
 ├── public/
-│   ├── index.html        # página inicial, cadastro, login, preços, Pix, cursos
+│   ├── index.html        # página inicial, cadastro, login, preços, Pix, cartão (Mercado Pago, em breve), cursos
 │   ├── styles.css        # visual da escola
-│   └── app.js            # chama a API, salva progresso, botão voltar ao topo
+│   └── app.js            # chama a API, salva progresso, conversa com o personagem por voz (microfone) ou digitando, botão voltar ao topo
 └── data/                 # criado automaticamente — banco SQLite (não vai para o Git)
 ```
 
@@ -85,6 +88,47 @@ curl -X POST http://localhost:3000/api/login \
 curl http://localhost:3000/api/courses
 ```
 
+## Conversa aberta com o professor (IA)
+
+O chat do curso chama `POST /api/chat` com o código do curso, a mensagem
+do aluno e o histórico da conversa. O servidor monta um prompt de
+professor para o personagem (nome, idioma, cidade, gênero da voz) e
+responde com `{ mode, reply, translation, correction, note }` — a resposta
+no idioma, a tradução em português, a correção (quando há erro) e o modo.
+
+**Dois modos — seja honesto com o aluno:**
+
+| Modo | Quando | O que o aluno vê |
+|---|---|---|
+| **Aberto** (`mode: 'open'`) | `LLM_API_KEY` definida | O professor responde livremente a qualquer assunto no idioma, corrige os erros e faz perguntas para a conversa continuar. |
+| **Guiado** (`mode: 'guided'`) | Sem chave | O professor responde com frases das lições e uma pergunta do curso, e mostra a nota: *"Modo guiado: o diálogo aberto com IA ainda não está ativado."* Correções só aparecem para erros certos e comuns (ex.: "Me name is" → "My name is", "I" minúsculo em inglês, "voce" → "você"). O chat **não finge** entender texto livre. |
+
+**Por que não há diálogo aberto grátis sem chave:** nenhum serviço de IA
+de verdade funciona sem uma chave de API — nem o plano gratuito do
+Gemini (que exige criar uma chave, com limites de uso) nem a OpenAI
+(paga por uso). Não existe IA de diálogo aberto embutida no navegador
+nem no servidor. Qualquer promessa de "IA grátis sem chave" seria uma
+IA falsa, que só repete frases prontas.
+
+**Para ativar o diálogo aberto (passo do Miguel, na conta dele):**
+
+1. Criar uma conta no provedor escolhido — [OpenAI](https://platform.openai.com)
+   (paga por uso, modelo padrão `gpt-4o-mini`) ou
+   [Google AI Studio / Gemini](https://aistudio.google.com)
+   (plano gratuito com limites, modelo padrão `gemini-2.0-flash`) — e gerar
+   uma chave de API nessa conta.
+2. No Render (ou no `.env` local), definir:
+   `LLM_PROVIDER=openai` (ou `gemini`), `LLM_API_KEY=<a chave>`,
+   `LLM_MODEL=<modelo>` (opcional — os padrões acima já vêm prontos).
+3. **Nunca commitar a chave no Git.** Ela vai só nas variáveis de ambiente.
+4. Conferir em `GET /api/chat/status`: `openDialogue: true` significa que
+   o diálogo aberto está ativo. Sem a chave, o status é `guided` e o chat
+   continua funcionando no modo guiado.
+
+Se a IA falhar (chave inválida, sem crédito, serviço fora do ar), o chat
+não quebra: volta ao modo guiado e avisa o aluno, sem expor o erro técnico.
+Limite de segurança: 20 mensagens de chat por IP por minuto.
+
 ## Rotas da API
 
 | Método | Rota | O que faz |
@@ -93,14 +137,17 @@ curl http://localhost:3000/api/courses
 | POST | `/api/register` | Cria conta (nome, e-mail, senha de até 6 dígitos) |
 | POST | `/api/login` | Login com e-mail e senha, devolve token JWT |
 | GET | `/api/me` | Dados do aluno logado e assinaturas |
-| GET | `/api/courses` | Lista os 8 cursos |
-| GET | `/api/courses/:code` | Curso completo com lições e frases |
-| POST | `/api/subscribe` | Cria assinatura pendente (Pix manual) |
+| GET | `/api/courses` | Lista os 8 cursos (com título da leitura e da música de cada um) |
+| GET | `/api/courses/:code` | Curso completo com lições e frases, leitura (`reading`: título, texto e tradução) e música do país (`music`: título, artista, descrição e links para ouvir no YouTube/Spotify) |
+| GET | `/api/chat/status` | Diz se o diálogo aberto com IA está ativo (`open`) ou no modo guiado (`guided`) |
+| POST | `/api/chat` | Conversa aberta com o professor: `{ courseCode, message, history }` → `{ mode, reply, translation, correction, note }`. Sem `LLM_API_KEY`, responde no modo guiado (frases das lições) |
+| POST | `/api/subscribe` | Cria assinatura pendente (Pix manual; cartão de débito/crédito via Mercado Pago, em breve) |
+| GET | `/api/payment-methods` | Lista as formas de pagamento: Pix (ativo), cartão de débito e cartão de crédito (em breve, via Mercado Pago) |
 | POST | `/api/subscribe/:id/activate` | Liberação manual da assinatura |
 | GET/POST | `/api/progress` | Ver e salvar progresso das lições |
-| POST | `/api/exam` | Envia prova de nível, devolve nota e certificado |
+| POST | `/api/exam` | Envia prova de nível, devolve nota e certificado (o certificado do Avançado só é emitido com as 30 lições concluídas — senão devolve `certificateBlocked` com quantas lições faltam) |
 | GET | `/api/certificates` | Certificados do aluno |
-| GET | `/api/certificates/:courseCode` | Certificado de um curso |
+| GET | `/api/certificates/:courseCode` | Certificado de um curso (nome do aluno, idioma e data de emissão) |
 
 ## Como colocar no ar (deploy)
 
@@ -130,11 +177,19 @@ Opção recomendada, a mais simples e barata para começar:
 
 - **Registrar o domínio** lingoupidiomas.com.br — ✅ já registrado (expira em 05/12/2027); falta apontá-lo para a hospedagem.
 - **Hospedagem + Postgres** (conta no nome do Miguel) — o código já usa Postgres em produção; falta criar o Web Service e o banco no Render e ligar o `DATABASE_URL`.
+- **Diálogo aberto com IA:** o endpoint `POST /api/chat` e o chat já estão
+  prontos (prompt de professor por personagem, correção, tradução, modo
+  guiado honesto quando não há chave). **Falta ligar a IA:** criar a chave
+  de API no nome do Miguel (OpenAI ou Gemini — ver seção "Conversa aberta
+  com o professor (IA)") e definir `LLM_API_KEY` nas variáveis de ambiente.
+  Sem a chave, o chat funciona no modo guiado e avisa o aluno.
 - **Pagamento real:** hoje o Pix é manual — o aluno paga com a chave e a escola
-  libera à mão (rota `/api/subscribe/:id/activate`). Para cobrar e liberar
-  automaticamente, ligar uma conta de pagamento no nome do Miguel
-  (Mercado Pago, Stripe, Asaas ou similar) com Pix e cartão. Sem isso, não há
-  cobrança automática.
+  libera à mão (rota `/api/subscribe/:id/activate`). O pagamento com cartão de
+  débito e crédito será pelo **Mercado Pago**: a cobrança real por cartão só
+  começa depois de ligar a conta Mercado Pago do Miguel (definir
+  `MERCADO_PAGO_ACCESS_TOKEN` nas variáveis de ambiente e ligar o checkout do
+  Mercado Pago). Nenhuma conta Mercado Pago foi criada e nenhuma credencial
+  foi pedida. Sem isso, não há cobrança automática por cartão.
 - **Pagamento dentro do app:** nas lojas (Play Store / App Store), assinaturas
   digitais em regra precisam usar o pagamento da loja (Google Play Billing /
   In-App Purchase). Pix manual por fora pode ser recusado na revisão.
