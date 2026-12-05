@@ -279,6 +279,16 @@ function buildLessons(code) {
           quiz: [
             { question: `Como se diz "${phrases[0].translation}" em ${LANGUAGES.find(x => x.code === code).name}?`, options: [phrases[0].text, phrases[1].text, phrases[2].text, phrases[3].text], answer: 0 },
             { question: `O que significa "${phrases[1].text}"?`, options: [phrases[1].translation, phrases[2].translation, phrases[0].translation, phrases[3].translation], answer: 0 },
+            // Nível Avançado: o aluno tem que DIGITAR a resposta (escrever
+            // a frase no idioma estudado), em vez de só escolher uma opção.
+            // Só nas lições 21–30; os outros níveis continuam só com as
+            // duas questões de múltipla escolha acima.
+            ...(level.id === 'avancado' ? [{
+              type: 'typing',
+              question: `✍️ Digite em ${LANGUAGES.find(x => x.code === code).name}: "${phrases[2].translation}"`,
+              prompt: phrases[2].translation,
+              answerText: phrases[2].text,
+            }] : []),
           ],
         });
       }

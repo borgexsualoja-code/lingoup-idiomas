@@ -211,6 +211,16 @@ const GUIDED_NOTE = 'Modo guiado: o diálogo aberto com IA ainda não está ativ
 function normalizeForMatch(s) {
   return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[¿?¡!.,'"]/g, '').trim();
 }
+// Normalização tolerante para corrigir respostas DIGITADAS: ignora
+// maiúsculas/minúsculas, espaços extras, acentos e pontuação. Assim
+// "cafe", "Café!" e "café" valem o mesmo; letras de outros alfabetos
+// (cirílico, árabe, japonês) passam intactas, só sem a pontuação.
+function normalizeAnswer(s) {
+  return String(s || '').trim().toLowerCase().normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\p{L}\p{N}\s]/gu, '')
+    .replace(/\s+/g, ' ').trim();
+}
 function guidedReply(course, message, history) {
   const pool = course.lessons.flatMap(l => l.phrases);
   const questions = pool.filter(p => /[?？]$/.test(p.text.trim()));
@@ -381,10 +391,15 @@ app.post('/api/progress', authMiddleware, async (req, res) => {
 // (GET devolve locked:true e POST devolve 403) — não adianta passar na
 // prova sem terminar o estudo, e o certificado continua exigindo 30/30
 // lições + aprovação na prova.
-// As 20 questões são todas diferentes entre si: 12 perguntam o significado
-// de cada frase única do nível Avançado e 8 perguntam como se diz a frase
-// em português no idioma estudado. A geração é determinística (sem sorteio
+// As 20 questões são todas diferentes entre si: 15 de múltipla escolha
+// (12 perguntam o significado de cada frase única do nível Avançado e 3
+// perguntam como se diz a frase em português no idioma estudado) e 5
+// DIGITADAS — o aluno tem que ESCREVER a frase no idioma estudado
+// (type: 'typing', sem opções). A geração é determinística (sem sorteio
 // aleatório), para o GET e o POST corrigirem exatamente as mesmas questões.
+// As respostas NUNCA vão para o cliente: o GET devolve só pergunta, tipo
+// e opções; a correção das digitadas é feita no servidor, com tolerância
+// a maiúsculas, acentos, espaços e pontuação (normalizeAnswer).
 function buildExamQuestions(data) {
   const advanced = data.lessons.filter(l => l.level === 'avancado');
   // Frases únicas do Avançado, na ordem em que aparecem (o banco de frases
@@ -407,18 +422,24 @@ function buildExamQuestions(data) {
     return out;
   };
   const questions = [];
-  // 12 questões: "O que significa ...?" — uma por frase única.
+  // 12 questões de múltipla escolha: "O que significa ...?" — uma por frase única.
   unique.slice(0, 12).forEach((p, i) => {
     const options = [p.translation, ...pickDistractors(translations, p.translation, 3, i + 1)];
     const rotated = options.map((_, k) => options[(k + i) % options.length]);
-    questions.push({ question: `O que significa "${p.text}"?`, options: rotated, answer: p.translation });
+    questions.push({ type: 'mc', question: `O que significa "${p.text}"?`, options: rotated, answer: p.translation });
   });
-  // 8 questões: "Como se diz ... em <idioma>?" — frases diferentes das
-  // perguntas acima (pergunta invertida), com respostas também diferentes.
-  unique.slice(0, 8).forEach((p, i) => {
+  // 3 questões de múltipla escolha: "Como se diz ... em <idioma>?" — frases
+  // diferentes das perguntas acima (pergunta invertida).
+  unique.slice(0, 3).forEach((p, i) => {
     const options = [p.text, ...pickDistractors(texts, p.text, 3, i + 3)];
     const rotated = options.map((_, k) => options[(k + i + 1) % options.length]);
-    questions.push({ question: `Como se diz "${p.translation}" em ${data.name}?`, options: rotated, answer: p.text });
+    questions.push({ type: 'mc', question: `Como se diz "${p.translation}" em ${data.name}?`, options: rotated, answer: p.text });
+  });
+  // 5 questões DIGITADAS: "Escreva em <idioma>: ..." — o aluno digita a
+  // frase no idioma estudado. Usam frases diferentes das 3 invertidas
+  // acima, para as 20 perguntas continuarem todas diferentes.
+  unique.slice(3, 8).forEach((p) => {
+    questions.push({ type: 'typing', question: `✍️ Escreva em ${data.name}: "${p.translation}"`, prompt: p.translation, answer: p.text });
   });
   return questions;
 }
@@ -441,7 +462,9 @@ app.get('/api/exam/:courseCode', authMiddleware, async (req, res) => {
     return res.json({ ...progress, total: 20, passScore: EXAM_PASS_SCORE, questions: [],
       message: `A prova do Avançado só fica disponível depois de concluir todo o curso. Faltam ${progress.missing} de ${progress.lessonsTotal} lições.` });
   }
-  const questions = buildExamQuestions(data).map(({ question, options }) => ({ question, options }));
+  // As respostas NUNCA vão para o cliente: só pergunta, tipo e opções
+  // (as digitadas chegam sem opções e sem resposta).
+  const questions = buildExamQuestions(data).map(({ question, options, type }) => ({ question, type, ...(type === 'mc' ? { options } : {}) }));
   res.json({ ...progress, total: 20, passScore: EXAM_PASS_SCORE, questions });
 });
 app.post('/api/exam', authMiddleware, async (req, res) => {
@@ -459,9 +482,12 @@ app.post('/api/exam', authMiddleware, async (req, res) => {
   }
   if (answers.length !== 20) return res.status(400).json({ error: 'A prova tem 20 questões. Responda todas.' });
   // As mesmas 20 questões que o GET entrega (geração determinística).
+  // Correção tolerante (normalizeAnswer): maiúsculas, acentos, espaços
+  // e pontuação não tiram ponto — vale para as digitadas e para as de
+  // múltipla escolha.
   const questions = buildExamQuestions(data);
   let score = 0;
-  answers.forEach((a, i) => { if (questions[i] && String(a).trim().toLowerCase() === questions[i].answer.toLowerCase()) score++; });
+  answers.forEach((a, i) => { if (questions[i] && normalizeAnswer(a) && normalizeAnswer(a) === normalizeAnswer(questions[i].answer)) score++; });
   const passed = score >= EXAM_PASS_SCORE;
   await db.run('INSERT INTO quiz_attempts (user_id, course_code, level, score, total, passed) VALUES (?, ?, ?, ?, ?, ?)',
     [req.user.id, courseCode, level, score, questions.length, passed]);
