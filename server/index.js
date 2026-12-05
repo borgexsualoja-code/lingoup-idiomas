@@ -8,7 +8,7 @@ const express = require('express');
 const path = require('path');
 const db = require('./db');
 const { validatePassword, hashPassword, checkPassword, signToken, authMiddleware } = require('./auth');
-const { READINGS, MUSIC } = require('./seed');
+const { READINGS, MUSIC, LEVELS } = require('./seed');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -320,6 +320,50 @@ app.get('/api/progress', authMiddleware, async (req, res) => {
   res.json(rows);
 });
 
+// ---------- Nível de estudo ----------
+// Resumo do nível do aluno em cada curso, para ele acompanhar o nível
+// dentro da plataforma: nível atual (Iniciante A1–A2 / Intermediário
+// B1–B2 / Avançado C1), lições feitas de 30, porcentagem, barra de
+// progresso e o avanço em cada nível (10 lições por nível). Calculado no
+// servidor a partir do progresso já salvo — nenhum dado novo é guardado.
+function levelSummary(course, doneIds) {
+  const levels = LEVELS.map(lv => {
+    const lessons = course.lessons.filter(l => l.level === lv.id);
+    const done = lessons.filter(l => doneIds.has(l.id)).length;
+    return {
+      id: lv.id, name: lv.name, range: lv.range, done, total: lessons.length,
+      percent: lessons.length ? Math.round(done / lessons.length * 100) : 0,
+      completed: lessons.length > 0 && done >= lessons.length,
+    };
+  });
+  const done = levels.reduce((s, l) => s + l.done, 0);
+  const total = course.lessons.length;
+  // Nível atual: o primeiro nível ainda não concluído. Curso todo feito:
+  // Avançado, concluído.
+  const current = levels.find(l => !l.completed) || levels[levels.length - 1];
+  return {
+    courseCode: course.code, course: course.name, flag: course.flag,
+    done, total, percent: total ? Math.round(done / total * 100) : 0,
+    completed: done >= total,
+    currentLevel: { id: current.id, name: current.name, range: current.range },
+    examReady: done >= total,
+    levels,
+  };
+}
+
+app.get('/api/progress/summary', authMiddleware, async (req, res) => {
+  const rows = await db.all('SELECT * FROM progress WHERE user_id = ?', [req.user.id]);
+  const courses = await db.all('SELECT * FROM courses ORDER BY name');
+  const out = [];
+  for (const row of courses) {
+    const data = await courseData(row.code);
+    if (!data) continue;
+    const doneIds = new Set(rows.filter(r => r.course_code === row.code && r.completed).map(r => r.lesson_id));
+    out.push(levelSummary(data, doneIds));
+  }
+  res.json(out);
+});
+
 app.post('/api/progress', authMiddleware, async (req, res) => {
   const { courseCode, lessonId, completed, score } = req.body || {};
   if (!courseCode || !lessonId) return res.status(400).json({ error: 'Informe o curso e a lição.' });
@@ -331,21 +375,94 @@ app.post('/api/progress', authMiddleware, async (req, res) => {
   res.json({ message: 'Progresso salvo.' });
 });
 
-// ---------- Prova de nível (10 questões, precisa de 7 acertos) ----------
+// ---------- Prova do Avançado (20 questões, precisa de 14 acertos) ----------
+// A prova do certificado só fica disponível no final de tudo: depois que o
+// aluno concluiu as 30 lições do curso. Antes disso, a prova é bloqueada
+// (GET devolve locked:true e POST devolve 403) — não adianta passar na
+// prova sem terminar o estudo, e o certificado continua exigindo 30/30
+// lições + aprovação na prova.
+// As 20 questões são todas diferentes entre si: 12 perguntam o significado
+// de cada frase única do nível Avançado e 8 perguntam como se diz a frase
+// em português no idioma estudado. A geração é determinística (sem sorteio
+// aleatório), para o GET e o POST corrigirem exatamente as mesmas questões.
+function buildExamQuestions(data) {
+  const advanced = data.lessons.filter(l => l.level === 'avancado');
+  // Frases únicas do Avançado, na ordem em que aparecem (o banco de frases
+  // se repete entre as lições, então deduzimos pelo texto).
+  const seen = new Set();
+  const unique = [];
+  for (const lesson of advanced) {
+    for (const p of lesson.phrases) {
+      if (!seen.has(p.text)) { seen.add(p.text); unique.push(p); }
+    }
+  }
+  const translations = unique.map(p => p.translation);
+  const texts = unique.map(p => p.text);
+  const pickDistractors = (list, correct, count, offset) => {
+    const out = [];
+    for (let k = 0; k < list.length && out.length < count; k++) {
+      const v = list[(offset + k) % list.length];
+      if (v !== correct && !out.includes(v)) out.push(v);
+    }
+    return out;
+  };
+  const questions = [];
+  // 12 questões: "O que significa ...?" — uma por frase única.
+  unique.slice(0, 12).forEach((p, i) => {
+    const options = [p.translation, ...pickDistractors(translations, p.translation, 3, i + 1)];
+    const rotated = options.map((_, k) => options[(k + i) % options.length]);
+    questions.push({ question: `O que significa "${p.text}"?`, options: rotated, answer: p.translation });
+  });
+  // 8 questões: "Como se diz ... em <idioma>?" — frases diferentes das
+  // perguntas acima (pergunta invertida), com respostas também diferentes.
+  unique.slice(0, 8).forEach((p, i) => {
+    const options = [p.text, ...pickDistractors(texts, p.text, 3, i + 3)];
+    const rotated = options.map((_, k) => options[(k + i + 1) % options.length]);
+    questions.push({ question: `Como se diz "${p.translation}" em ${data.name}?`, options: rotated, answer: p.text });
+  });
+  return questions;
+}
+const EXAM_PASS_SCORE = 14; // 14 de 20 acertos (70%, mesma proporção de 7/10).
+async function examProgress(req, courseCode, data) {
+  const doneRows = await db.all(
+    'SELECT lesson_id FROM progress WHERE user_id = ? AND course_code = ? AND completed = ?',
+    [req.user.id, courseCode, true]);
+  const doneIds = new Set(doneRows.map(r => r.lesson_id));
+  const lessonsCompleted = data.lessons.filter(l => doneIds.has(l.id)).length;
+  const lessonsTotal = data.lessons.length;
+  return { lessonsCompleted, lessonsTotal, locked: lessonsCompleted < lessonsTotal, missing: lessonsTotal - lessonsCompleted };
+}
+// Perguntas da prova + se ela está liberada (só depois das 30 lições).
+app.get('/api/exam/:courseCode', authMiddleware, async (req, res) => {
+  const data = await courseData(req.params.courseCode);
+  if (!data) return res.status(404).json({ error: 'Curso não encontrado.' });
+  const progress = await examProgress(req, req.params.courseCode, data);
+  if (progress.locked) {
+    return res.json({ ...progress, total: 20, passScore: EXAM_PASS_SCORE, questions: [],
+      message: `A prova do Avançado só fica disponível depois de concluir todo o curso. Faltam ${progress.missing} de ${progress.lessonsTotal} lições.` });
+  }
+  const questions = buildExamQuestions(data).map(({ question, options }) => ({ question, options }));
+  res.json({ ...progress, total: 20, passScore: EXAM_PASS_SCORE, questions });
+});
 app.post('/api/exam', authMiddleware, async (req, res) => {
   const { courseCode, level, answers } = req.body || {};
   const data = await courseData(courseCode);
   if (!data) return res.status(404).json({ error: 'Curso não encontrado.' });
   if (!Array.isArray(answers) || answers.length === 0) return res.status(400).json({ error: 'Responda a prova.' });
-  // Prova gerada a partir das frases das lições do nível: pergunta a tradução.
-  const lessons = data.lessons.filter(l => l.level === level);
-  const questions = lessons.slice(0, 10).map((lesson, i) => {
-    const p = lesson.phrases[i % lesson.phrases.length];
-    return { question: `O que significa "${p.text}"?`, answer: p.translation };
-  });
+  // Prova do Avançado bloqueada até concluir as 30 lições — vale também
+  // aqui no servidor, não só no botão da tela.
+  if (level === 'avancado') {
+    const progress = await examProgress(req, courseCode, data);
+    if (progress.locked) {
+      return res.status(403).json({ error: `A prova do Avançado só fica disponível depois de concluir todo o curso. Faltam ${progress.missing} de ${progress.lessonsTotal} lições.`, ...progress });
+    }
+  }
+  if (answers.length !== 20) return res.status(400).json({ error: 'A prova tem 20 questões. Responda todas.' });
+  // As mesmas 20 questões que o GET entrega (geração determinística).
+  const questions = buildExamQuestions(data);
   let score = 0;
   answers.forEach((a, i) => { if (questions[i] && String(a).trim().toLowerCase() === questions[i].answer.toLowerCase()) score++; });
-  const passed = score >= 7;
+  const passed = score >= EXAM_PASS_SCORE;
   await db.run('INSERT INTO quiz_attempts (user_id, course_code, level, score, total, passed) VALUES (?, ?, ?, ?, ?, ?)',
     [req.user.id, courseCode, level, score, questions.length, passed]);
   // Certificado: só após concluir TODO o curso — as 30 lições dos 15
