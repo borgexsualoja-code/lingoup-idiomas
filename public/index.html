@@ -5,11 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>LINGOUP IDIOMAS — Aprenda idiomas do zero ao avançado</title>
 <meta name="description" content="LINGOUP IDIOMAS: inglês, espanhol, português, francês, ucraniano, alemão, árabe e japonês. Do zero ao avançado, com lições, provas e certificado. R$ 19,90 um curso, R$ 29,90 todos os cursos. Pagamento por Pix, cartão de débito e cartão de crédito.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Public+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand">💬 LINGOUP <span>IDIOMAS</span></div>
+  <div class="brand"><img src="assets/icon.png" alt="Ícone LINGOUP IDIOMAS"> LINGOUP <span>IDIOMAS</span></div>
   <nav>
     <button id="nav-courses">Cursos</button>
     <button id="nav-prices">Preços</button>
@@ -19,12 +22,28 @@
 
 <main>
   <section class="hero">
-    <h1>Aprenda um idioma do zero ao avançado</h1>
-    <p class="hero-slogan">O mundo fala, você conquista.</p>
-    <p>8 idiomas, lições de 50 minutos, provas por nível e certificado no final. Converse abertamente com um professor de IA em cada idioma — por voz ou digitando.</p>
-    <div class="hero-actions">
-      <button class="btn primary" id="cta-start">Começar agora</button>
-      <button class="btn outline" id="cta-prices">Ver preços</button>
+    <div class="hero-grid">
+      <div>
+        <h1>Aprenda um idioma <span class="hl">do zero ao avançado</span></h1>
+        <p class="hero-slogan">O mundo fala, você conquista.</p>
+        <p class="lead">8 idiomas, lições de 50 minutos, provas por nível e certificado no final. Converse abertamente com um professor de IA em cada idioma — por voz ou digitando.</p>
+        <div class="hero-actions">
+          <button class="btn primary" id="cta-start">Começar agora</button>
+          <button class="btn outline" id="cta-prices">Ver preços</button>
+        </div>
+        <div class="hero-stats">
+          <div><b>8</b><span>idiomas</span></div>
+          <div><b>15</b><span>módulos por curso</span></div>
+          <div><b>30</b><span>lições por curso</span></div>
+          <div><b>3</b><span>níveis: iniciante a avançado</span></div>
+        </div>
+      </div>
+      <figure style="margin:0">
+        <div class="hero-photo">
+          <img src="assets/hero.jpg" alt="Turma de alunos adultos sorrindo durante uma aula de idiomas">
+          <figcaption>Alunos de todas as idades aprendendo juntos — como você, um dia de cada vez.</figcaption>
+        </div>
+      </figure>
     </div>
   </section>
 
@@ -64,11 +83,59 @@
     </div>
   </section>
 
-  <section id="prices" class="card">
-    <h2>Preços</h2>
+  <section id="courses" class="block">
+    <div class="sec-head">
+      <h2>Nossos cursos</h2>
+      <p>Cada curso vai do zero ao avançado, em três níveis — Iniciante, Intermediário e Avançado — com 15 módulos e 30 lições. Toque em um curso para conhecer as lições e experimentar a primeira de graça.</p>
+    </div>
+    <div id="course-list" class="grid"></div>
+  </section>
+
+  <section class="block" id="como-funciona">
+    <div class="sec-head">
+      <h2>Como funciona</h2>
+      <p>Um caminho claro, do primeiro “olá” até o certificado.</p>
+    </div>
+    <div class="steps">
+      <div class="step"><div class="num">1</div><h3>Escolha o idioma</h3><p>Um curso por R$ 19,90 ou todos os 8 por R$ 29,90. Pagamento por Pix, com a chave da escola.</p></div>
+      <div class="step"><div class="num">2</div><h3>Estude as lições</h3><p>30 lições de 50 minutos com frases, tradução e áudio de pronúncia, módulo a módulo, nível a nível.</p></div>
+      <div class="step"><div class="num">3</div><h3>Converse e pratique</h3><p>Em cada idioma, um professor de IA com rosto conversa com você na língua que está estudando, com tradução e áudio — por voz ou digitando.</p></div>
+      <div class="step"><div class="num">4</div><h3>Provas e certificado</h3><p>Prova ao fim de cada nível. Aprovado no Avançado com 70% ou mais, você recebe o certificado do curso.</p></div>
+    </div>
+  </section>
+
+  <section id="prices" class="block">
+    <div class="sec-head">
+      <h2>Preços</h2>
+      <p>Sem mensalidade escondida: você paga uma vez e estuda o curso inteiro.</p>
+    </div>
     <div class="plans">
-      <div class="plan"><h3>Um curso</h3><p class="price">R$ 19,90<span>/mês</span></p><p>Acesso a um idioma à sua escolha.</p><button class="btn primary" data-plan="single">Assinar um curso</button></div>
-      <div class="plan highlight"><h3>Todos os cursos</h3><p class="price">R$ 29,90<span>/mês</span></p><p>Acesso a todos os idiomas e lições.</p><button class="btn primary" data-plan="all">Assinar todos</button></div>
+      <div class="plan">
+        <h3>Um curso</h3>
+        <div class="price">R$ 19,90<small>/mês</small></div>
+        <p class="muted">Acesso completo a 1 idioma à sua escolha</p>
+        <ul>
+          <li>15 módulos e 30 lições de 50 min</li>
+          <li>Níveis Iniciante, Intermediário e Avançado</li>
+          <li>Provas por nível</li>
+          <li>Conversa com o professor do idioma</li>
+          <li>Certificado ao concluir o Avançado</li>
+        </ul>
+        <button class="btn btn-teal" data-plan="single">Quero um curso</button>
+      </div>
+      <div class="plan highlight">
+        <span class="tag">Mais escolhido</span>
+        <h3>Todos os cursos</h3>
+        <div class="price">R$ 29,90<small>/mês</small></div>
+        <p class="muted">Acesso completo aos 8 idiomas</p>
+        <ul>
+          <li>Inglês, espanhol, português, francês, ucraniano, alemão, árabe e japonês</li>
+          <li>15 módulos e 30 lições em cada curso</li>
+          <li>Provas e certificados em todos os cursos</li>
+          <li>Conversa com os 8 professores</li>
+        </ul>
+        <button class="btn primary" data-plan="all">Quero todos os cursos</button>
+      </div>
     </div>
     <div id="payment-methods" class="payment-methods">
       <h3>Formas de pagamento</h3>
@@ -81,9 +148,9 @@
     </div>
     <div id="pix-box" class="pix-box">
       <h3>Pagamento por Pix</h3>
-      <p>Chave Pix (e-mail):</p>
+      <p>Escolha um plano acima e pague com a chave Pix da escola no aplicativo do seu banco:</p>
       <p class="pix-key" id="pix-key">Borgex.sualoja@gmail.com</p>
-      <button class="btn outline" id="copy-pix">Copiar chave Pix</button>
+      <p><button class="btn btn-teal" id="copy-pix">Copiar chave Pix</button></p>
       <p id="copy-msg" class="msg"></p>
       <p class="muted">O pagamento por Pix é manual e não tem confirmação automática. Pague com essa chave no aplicativo do seu banco. A escola confere o pagamento e libera o acesso.</p>
     </div>
@@ -93,11 +160,13 @@
       <p><strong>Não digite dados de cartão neste site:</strong> este site não pede nem guarda número de cartão, validade ou código de segurança. O pagamento com cartão será feito na página segura do Mercado Pago, quando a conta for ligada.</p>
       <p class="muted">Por enquanto, pague por Pix para liberar o acesso.</p>
     </div>
-  </section>
-
-  <section id="courses">
-    <h2>Nossos cursos</h2>
-    <div id="course-list" class="grid"></div>
+    <div class="appstrip">
+      <img src="assets/icon.png" alt="Ícone do aplicativo LINGOUP IDIOMAS">
+      <div>
+        <h2>Leve a escola no bolso</h2>
+        <p>Salve a LINGOUP IDIOMAS na tela inicial do seu celular: no navegador, abra o menu e toque em “Adicionar à tela inicial”. O ícone da escola aparece como um aplicativo, pronto para estudar em qualquer lugar. Acesse também pelo endereço <b>lingoupidiomas.com.br</b>.</p>
+      </div>
+    </div>
   </section>
 
   <section id="certificates" class="card">
@@ -111,8 +180,11 @@
 </main>
 
 <footer>
-  <p><strong>LINGOUP IDIOMAS</strong></p>
-  <p class="muted">lingoupidiomas.com.br (domínio a registrar)</p>
+  <div class="wrap">
+    <span><b>LINGOUP IDIOMAS</b> — lingoupidiomas.com.br</span>
+    <span>Inglês • Espanhol • Português • Francês • Ucraniano • Alemão • Árabe • Japonês</span>
+    <span>Pagamento por Pix: Borgex.sualoja@gmail.com</span>
+  </div>
 </footer>
 
 <button id="back-to-top" aria-label="Voltar ao topo" title="Voltar ao topo">↑</button>

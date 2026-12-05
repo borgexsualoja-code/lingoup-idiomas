@@ -44,7 +44,7 @@ function showAccount() {
   $('account').scrollIntoView();
 }
 function refreshUserArea() {
-  // Na barra azul do topo, o nome do aluno NÃO aparece: logado, só "Sair".
+  // Na barra do topo, o nome do aluno NÃO aparece: logado, só "Sair".
   // O nome continua nas boas-vindas dentro da seção da conta (showAccount).
   $('user-area').innerHTML = user
     ? '<button onclick="logout()">Sair</button>'
@@ -58,16 +58,20 @@ function logout() {
   showLogin();
 }
 
+const COURSE_IMAGES = { en: 'assets/ingles.webp', es: 'assets/espanhol.jpg', pt: 'assets/portugues.jpg', fr: 'assets/frances.jpg', uk: 'assets/ucraniano.jpg', de: 'assets/alemao.jpg', ar: 'assets/arabe.jpg' };
 async function loadCourses() {
   const courses = await api('/api/courses');
   $('course-list').innerHTML = courses.map(c => `
     <div class="course" onclick="openCourse('${c.code}')">
-      <div style="font-size:36px">${c.flag}</div>
-      <h3>${c.name}</h3>
-      <p class="muted">${c.city} • Personagem: ${c.character} (voz ${c.characterGender === 'male' ? 'masculina' : 'feminina'})</p>
-      <p>${c.modules} módulos • ${c.lessonCount} lições de 50 min • Iniciante, Intermediário e Avançado</p>
-      <p>📖 Leitura e 🎵 música do país incluídas</p>
-      <p><strong>Certificado ao concluir o Avançado</strong></p>
+      ${COURSE_IMAGES[c.code] ? `<img src="${COURSE_IMAGES[c.code]}" alt="Foto de ${c.city}" loading="lazy">` : `<div class="course-img-ph">${c.flag}</div>`}
+      <div class="course-body">
+        <h3>${c.flag} ${c.name} <span class="native">${c.priceNote || ''}</span></h3>
+        <p>${c.city} • Personagem: ${c.character} (voz ${c.characterGender === 'male' ? 'masculina' : 'feminina'})</p>
+        <p class="course-meta"><span><b>${c.modules}</b> módulos</span><span><b>${c.lessonCount}</b> lições</span><span>50 min cada</span></p>
+        <div class="levels"><span>Iniciante</span><span>Intermediário</span><span>Avançado</span></div>
+        <p>📖 Leitura e 🎵 música do país incluídas</p>
+        <p><strong>Certificado ao concluir o Avançado</strong></p>
+      </div>
     </div>`).join('');
 }
 
