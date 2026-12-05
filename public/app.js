@@ -36,6 +36,14 @@ function showLogin(message) {
 }
 function showAccount() {
   if (!user) { showLogin(); return; }
+  // Dentro do curso (modo focado), a conta não reaparece por cima do
+  // curso: o aluno continua estudando; a conta fica na aba anterior.
+  if (document.body.classList.contains('course-mode')) {
+    $('auth').classList.add('hidden');
+    $('account').classList.add('hidden');
+    refreshUserArea();
+    return;
+  }
   $('auth').classList.add('hidden');
   $('account').classList.remove('hidden');
   $('account-title').textContent = 'Bem-vindo(a), ' + user.name + '!';
@@ -95,6 +103,8 @@ async function loadCourses() {
 // para Diego, Hugo, Felix e Kenji — para o aluno treinar o ouvido no idioma.
 let currentCourse = null;
 let currentLesson = null; // lição exibida no momento (escolhida no seletor de lições)
+let courseAccess = false; // acesso pago ao curso aberto (assinatura ativa)
+let rerenderCurrentLesson = null; // reexibe a lição atual (após login/assinatura)
 let autoSpeak = localStorage.getItem('lingoup_autospeak') === '1';
 const FEMALE_VOICE_HINTS = ['female', 'feminina', 'samantha', 'zira', 'aria', 'jenny', 'susan', 'karen', 'moira', 'tessa', 'veena', 'fiona', 'serena', 'natasha', 'katya', 'maria', 'ana', 'lucia', 'paulina', 'monica', 'amélie', 'hortense', 'katja', 'conchita', 'kyoko', 'haruka', 'ayumi', 'mei-jia', 'google us english', 'google uk english female', 'microsoft zira', 'microsoft aria', 'microsoft elsa', 'microsoft heloise', 'microsoft ingrid', 'microsoft irina', 'microsoft katja', 'microsoft maria', 'microsoft monica', 'microsoft pauline', 'microsoft susan', 'google português do brasil', 'google 日本語'];
 const MALE_VOICE_HINTS = ['male', 'masculino', 'daniel', 'david', 'alex', 'fred', 'jorge', 'diego', 'thomas', 'mark', 'paul', 'guy', 'pablo', 'raul', 'google uk english male', 'microsoft david', 'microsoft guy', 'microsoft pablo', 'microsoft raul', 'microsoft jorge', 'microsoft mark', 'microsoft paul', 'microsoft stefan', 'microsoft haruka male'];
@@ -364,20 +374,93 @@ function toggleMic() {
   }
 }
 
+// ---------- Visão focada do curso + 1ª lição grátis ----------
+// Quando o aluno entra num curso, a página mostra SÓ o curso escolhido:
+// os outros idiomas e as informações gerais (cursos, preços, depoimentos,
+// certificados) somem enquanto ele estuda. A 1ª lição é grátis para
+// experimentar, sem assinatura; da Lição 2 em diante, as lições são
+// pagas e aparecem bloqueadas, com os preços e o Pix — exceto para quem
+// já tem assinatura ativa, que continua com acesso total.
+function enterCourseMode() {
+  document.body.classList.add('course-mode');
+  if (user) { $('auth').classList.add('hidden'); $('account').classList.add('hidden'); }
+}
+function exitCourseMode() {
+  document.body.classList.remove('course-mode');
+  currentCourse = null;
+  currentLesson = null;
+  courseAccess = false;
+  rerenderCurrentLesson = null;
+  $('course-detail').classList.add('hidden');
+  $('course-detail').innerHTML = '';
+  // Volta para a página inicial, sem o ?course= na URL.
+  history.replaceState(null, '', location.pathname);
+  if (user) showAccount();
+  else { $('account').classList.add('hidden'); $('auth').classList.remove('hidden'); showLogin(); }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+// Reconsulta o acesso pago ao curso aberto (depois de login/assinatura)
+// e reexibe a lição atual — sem recarregar a página nem perder o chat.
+async function refreshCourseAccess() {
+  if (!currentCourse) return;
+  courseAccess = false;
+  if (token) {
+    try { courseAccess = !!(await api('/api/access/' + currentCourse.code)).hasAccess; } catch { courseAccess = false; }
+  }
+  if (rerenderCurrentLesson) rerenderCurrentLesson();
+}
+// Assina o curso aberto (Pix, manual): um curso ou todos os cursos.
+// Depois de pagar por Pix, a escola confere e libera o acesso.
+async function subscribeCourse(plan) {
+  if (!currentCourse) return;
+  if (!token) { alert('Crie uma conta e faça login primeiro para assinar.'); document.getElementById('auth').scrollIntoView(); return; }
+  try {
+    const r = await api('/api/subscribe', { method: 'POST', body: JSON.stringify({ plan, courseCode: currentCourse.code, paymentMethod: 'pix' }) });
+    alert(r.message + ' ' + (r.note || '') + (r.pixKey ? ' Chave Pix: ' + r.pixKey : ''));
+    await refreshCourseAccess();
+  } catch (err) { alert(err.message); }
+}
+// Painel da lição paga (bloqueada): preços, Pix e botões de assinatura.
+function lockedLessonHTML(lesson) {
+  const pixKey = (document.getElementById('pix-key') || {}).textContent || 'Borgex.sualoja@gmail.com';
+  return `
+    <div class="locked-lesson">
+      <h3>🔒 ${lesson.title} — lição paga</h3>
+      <p><strong>A 1ª lição é grátis</strong> para experimentar. Para continuar estudando da Lição 2 em diante, assine um plano:</p>
+      <div class="locked-prices">
+        <div class="locked-plan"><strong>R$ 19,90<small>/mês</small></strong><span>Só este curso (${currentCourse.name})</span><button class="btn primary" onclick="subscribeCourse('single')">Assinar este curso</button></div>
+        <div class="locked-plan"><strong>R$ 29,90<small>/mês</small></strong><span>Todos os 8 cursos</span><button class="btn primary" onclick="subscribeCourse('all')">Assinar todos os cursos</button></div>
+      </div>
+      <p>Pague por <strong>Pix</strong> com a chave da escola:</p>
+      <p class="pix-key">${pixKey.trim()}</p>
+      <p class="muted">O pagamento por Pix é manual e não tem confirmação automática. Pague com essa chave no aplicativo do seu banco. A escola confere o pagamento e libera o acesso — aí as lições 2 a 30 abrem para você.</p>
+      ${!token ? '<p><strong>Faça login primeiro</strong> para assinar e salvar seu progresso.</p>' : ''}
+    </div>`;
+}
+
 async function openCourse(code) {
   const c = await api('/api/courses/' + code);
   currentCourse = c;
   chatMessages = [];
+  // Acesso pago a este curso (assinatura ativa). Sem login ou sem
+  // assinatura, courseAccess fica false: só a Lição 1 abre.
+  courseAccess = false;
+  if (token) {
+    try { courseAccess = !!(await api('/api/access/' + code)).hasAccess; } catch { courseAccess = false; }
+  }
+  enterCourseMode();
   const first = c.lessons[0];
   const genderLabel = c.characterGender === 'male' ? 'masculina' : 'feminina';
   $('course-detail').classList.remove('hidden');
   $('course-detail').innerHTML = `
+    <p><button class="btn outline" onclick="exitCourseMode()">← Voltar para todos os cursos</button></p>
     <h2>${c.flag} ${c.name} — com ${c.character}</h2>
     <p class="muted">${c.city} • ${c.modules} módulos • ${c.lessons.length} lições • 3 níveis</p>
+    ${courseAccess ? '' : `<p class="trial-banner">🎉 <strong>1ª lição grátis!</strong> Experimente a Lição 1 sem pagar. Para continuar da Lição 2 em diante, assine: <strong>R$ 19,90/mês</strong> só este curso ou <strong>R$ 29,90/mês</strong> todos os cursos, pagando por Pix.</p>`}
     <div id="level-panel"></div>
     <h3>📚 Lições do curso</h3>
-    <p class="muted">Escolha a lição e estude as frases. No nível Avançado, o treino da lição também pede para você <strong>DIGITAR</strong> a resposta no idioma.</p>
-    <label class="lesson-select-label">Lição: <select id="lesson-select">${c.lessons.map(l => `<option value="${l.number}">${l.title}</option>`).join('')}</select></label>
+    <p class="muted">Escolha a lição e estude as frases. A <strong>Lição 1 é grátis</strong> para experimentar${courseAccess ? '' : '; as lições 2 a 30 são pagas e aparecem com 🔒 até você assinar'}. No nível Avançado, o treino da lição também pede para você <strong>DIGITAR</strong> a resposta no idioma.</p>
+    <label class="lesson-select-label">Lição: <select id="lesson-select">${c.lessons.map(l => `<option value="${l.number}">${l.number > 1 && !courseAccess ? '🔒 ' : ''}${l.title}</option>`).join('')}</select></label>
     <div id="lesson-area"></div>
     <h3>💬 Converse com ${c.character}</h3>
     <p class="muted">É como uma <strong>videochamada</strong> com ${c.character}, seu professor${c.characterGender === 'male' ? '' : 'a'} de ${c.name}: ${c.characterGender === 'male' ? 'ele' : 'ela'} aparece na tela, como na foto, e conversa com você — responda <strong>falando no microfone</strong> ou <strong>digitando</strong>, como no WhatsApp. ${c.characterGender === 'male' ? 'Ele' : 'Ela'} responde falando em ${c.name}, corrige seus erros com carinho, faz perguntas para a conversa continuar e mostra a tradução em português abaixo.</p>
@@ -452,6 +535,12 @@ async function openCourse(code) {
     currentLesson = lesson;
     const area = document.getElementById('lesson-area');
     if (!area) return;
+    // Lição paga sem assinatura: mostra o bloqueio com preços e Pix,
+    // em vez do conteúdo da lição. A Lição 1 sempre abre, para todos.
+    if (lesson.number > 1 && !courseAccess) {
+      area.innerHTML = lockedLessonHTML(lesson);
+      return;
+    }
     area.innerHTML = `
       <h3>${lesson.title} (50 minutos)</h3>
       ${lesson.phrases.map((p, i) => `<div class="phrase"><div><strong>${p.text}</strong><br><span class="muted">${p.translation}</span></div><button onclick="speakPhrase(${i})">🔊 Ouvir</button></div>`).join('')}
@@ -465,6 +554,7 @@ async function openCourse(code) {
       <p id="lesson-msg" class="msg"></p>`;
   }
   document.getElementById('lesson-select').addEventListener('change', e => showLesson(Number(e.target.value)));
+  rerenderCurrentLesson = () => showLesson(currentLesson ? currentLesson.number : 1);
   showLesson(1);
   document.getElementById('autospeak-toggle').addEventListener('change', e => {
     autoSpeak = e.target.checked;
@@ -555,6 +645,7 @@ async function openCourse(code) {
 }
 async function completeLesson(courseCode, lessonId) {
   if (!token) { $('lesson-msg').textContent = 'Faça login primeiro para salvar o progresso.'; return; }
+  if (currentLesson && currentLesson.number > 1 && !courseAccess) { $('lesson-msg').textContent = 'Esta lição é paga. Assine para continuar estudando.'; return; }
   await api('/api/progress', { method: 'POST', body: JSON.stringify({ courseCode, lessonId, completed: true }) });
   $('lesson-msg').textContent = 'Progresso salvo no servidor! ✓';
   updateCertProgress();
@@ -820,6 +911,9 @@ $('login-form').addEventListener('submit', async e => {
     e.target.reset();
     // A tela de login some por completo e o aluno entra na conta.
     showAccount();
+    // Entrou logado dentro do curso: reconsulta o acesso pago e reexibe
+    // a lição (um assinante vê as lições pagas abrirem na hora).
+    if (document.body.classList.contains('course-mode')) refreshCourseAccess();
   } catch (err) { $('login-msg').textContent = err.message; }
 });
 
