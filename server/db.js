@@ -46,6 +46,7 @@ const SQLITE_SCHEMA = `
     course_code TEXT,
     price_cents INTEGER NOT NULL,
     status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','active','cancelled')),
+    payment_method TEXT NOT NULL DEFAULT 'pix' CHECK (payment_method IN ('pix','debit','credit')),
     pix_key TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     UNIQUE(user_id, plan, course_code)
@@ -109,6 +110,9 @@ async function initDb() {
       ssl: isLocal ? false : { rejectUnauthorized: false },
     });
     await pool.query(pgSchema());
+    // Bancos criados antes da coluna payment_method (cartão): adiciona a coluna.
+    await pool.query(`ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS payment_method
+      TEXT NOT NULL DEFAULT 'pix' CHECK (payment_method IN ('pix','debit','credit'))`);
     const { rows } = await pool.query('SELECT COUNT(*) AS c FROM courses');
     if (Number(rows[0].c) === 0) {
       for (const c of seedCourses()) {
@@ -127,6 +131,13 @@ async function initDb() {
   sqliteDb = new DatabaseSync(DB_PATH);
   sqliteDb.exec('PRAGMA foreign_keys = ON');
   sqliteDb.exec(SQLITE_SCHEMA);
+  // Bancos criados antes da coluna payment_method (cartão): adiciona a coluna.
+  try {
+    sqliteDb.exec(`ALTER TABLE subscriptions ADD COLUMN payment_method
+      TEXT NOT NULL DEFAULT 'pix' CHECK (payment_method IN ('pix','debit','credit'))`);
+  } catch (e) {
+    if (!String(e.message).includes('duplicate column')) throw e;
+  }
   const count = sqliteDb.prepare('SELECT COUNT(*) AS c FROM courses').get().c;
   if (Number(count) === 0) {
     const insert = sqliteDb.prepare(
