@@ -1,0 +1,34 @@
+# LINGOUP IDIOMAS — Blueprint do Render
+# Cria: 1 Web Service (Node.js) + 1 banco Postgres.
+#
+# ATENÇÃO — leia antes de usar: o código hoje usa SQLite (server/db.js,
+# banco local em ./data). O Postgres é criado por este arquivo e as tabelas
+# são criadas com migrations/postgres.sql, mas para o app USAR o Postgres
+# ainda falta trocar a camada de banco por `pg` (ver DEPLOY.md, seção
+# "Atenção: Postgres"). Até essa troca, o app roda com SQLite e, no plano
+# grátis, os dados se perdem a cada novo deploy. Não suba o plano grátis
+# esperando que os cadastros fiquem salvos para sempre.
+
+services:
+  - type: web
+    name: lingoup-idiomas
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PIX_KEY
+        value: Borgex.sualoja@gmail.com
+      - key: DATABASE_URL
+        fromDatabase:
+          name: lingoup-db
+          property: connectionString
+
+databases:
+  - name: lingoup-db
+    plan: free
