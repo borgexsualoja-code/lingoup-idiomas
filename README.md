@@ -79,7 +79,10 @@ curl -X POST http://localhost:3000/api/register \
   -H 'Content-Type: application/json' \
   -d '{"name":"Teste","email":"teste@exemplo.com","password":"123456"}'
 
-# login (a conta criada NÃO entra direto — é preciso logar)
+# login (a conta criada NÃO entra direto — é preciso logar; no site, o
+# cadastro some e aparece só o login, com "Conta criada com sucesso!" e o
+# e-mail já preenchido; depois do login, a tela de login some e o aluno
+# entra na conta — Sair volta para o login)
 curl -X POST http://localhost:3000/api/login \
   -H 'Content-Type: application/json' \
   -d '{"email":"teste@exemplo.com","password":"123456"}'
