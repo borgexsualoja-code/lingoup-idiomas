@@ -9,12 +9,52 @@ let token = localStorage.getItem('lingoup_token') || '';
 let user = JSON.parse(localStorage.getItem('lingoup_user') || 'null');
 const $ = id => document.getElementById(id);
 
+// ---------- Fluxo cadastro → login → conta ----------
+// Cadastro e login são telas separadas, uma de cada vez:
+// (1) criar a conta esconde o cadastro e mostra SÓ o login, com
+//     "Conta criada com sucesso!" e o e-mail já preenchido;
+// (2) entrar esconde a tela de login por completo e mostra a conta
+//     (boas-vindas, cursos, certificados); o cadastro não reaparece
+//     enquanto o aluno estiver logado. Sair volta para o login.
+function showRegister() {
+  if (user) { showAccount(); return; }
+  $('auth').classList.remove('hidden');
+  $('account').classList.add('hidden');
+  $('register-panel').classList.remove('hidden');
+  $('login-panel').classList.add('hidden');
+  $('auth').scrollIntoView();
+}
+function showLogin(message) {
+  if (user) { showAccount(); return; }
+  $('auth').classList.remove('hidden');
+  $('account').classList.add('hidden');
+  $('register-panel').classList.add('hidden');
+  $('login-panel').classList.remove('hidden');
+  $('login-success').textContent = message || '';
+  $('login-msg').textContent = '';
+  $('auth').scrollIntoView();
+}
+function showAccount() {
+  if (!user) { showLogin(); return; }
+  $('auth').classList.add('hidden');
+  $('account').classList.remove('hidden');
+  $('account-title').textContent = 'Bem-vindo(a), ' + user.name + '!';
+  refreshUserArea();
+  loadCertificates();
+  $('account').scrollIntoView();
+}
 function refreshUserArea() {
   $('user-area').innerHTML = user
     ? `Olá, ${user.name} — <button onclick="logout()">Sair</button>`
-    : '<button onclick="document.getElementById(\'auth\').scrollIntoView()">Entrar / Criar conta</button>';
+    : '<button onclick="showLogin()">Entrar / Criar conta</button>';
 }
-function logout() { token = ''; user = null; localStorage.removeItem('lingoup_token'); localStorage.removeItem('lingoup_user'); refreshUserArea(); loadCertificates(); }
+function logout() {
+  token = ''; user = null;
+  localStorage.removeItem('lingoup_token'); localStorage.removeItem('lingoup_user');
+  refreshUserArea();
+  loadCertificates();
+  showLogin();
+}
 
 async function loadCourses() {
   const courses = await api('/api/courses');
@@ -584,8 +624,13 @@ $('register-form').addEventListener('submit', async e => {
   const f = new FormData(e.target);
   try {
     const r = await api('/api/register', { method: 'POST', body: JSON.stringify({ name: f.get('name'), email: f.get('email'), password: f.get('password') }) });
-    $('register-msg').textContent = r.message + ' Faça login abaixo.';
-    $('login-form').email.value = f.get('email');
+    const email = f.get('email');
+    e.target.reset();
+    // Cadastro some por completo; aparece SÓ o login, com o e-mail
+    // já preenchido e a confirmação de conta criada.
+    showLogin('Conta criada com sucesso!');
+    $('login-form').email.value = email;
+    $('login-form').password.focus();
   } catch (err) { $('register-msg').textContent = err.message; }
 });
 $('login-form').addEventListener('submit', async e => {
@@ -595,9 +640,9 @@ $('login-form').addEventListener('submit', async e => {
     const r = await api('/api/login', { method: 'POST', body: JSON.stringify({ email: f.get('email'), password: f.get('password') }) });
     token = r.token; user = r.user;
     localStorage.setItem('lingoup_token', token); localStorage.setItem('lingoup_user', JSON.stringify(user));
-    $('login-msg').textContent = 'Login feito com sucesso! Bem-vindo(a), ' + user.name + '.';
-    refreshUserArea();
-    loadCertificates();
+    e.target.reset();
+    // A tela de login some por completo e o aluno entra na conta.
+    showAccount();
   } catch (err) { $('login-msg').textContent = err.message; }
 });
 
@@ -624,7 +669,7 @@ async function loadPaymentMethods() {
 }
 
 document.querySelectorAll('[data-plan]').forEach(b => b.addEventListener('click', async () => {
-  if (!token) { alert('Crie uma conta e faça login primeiro.'); $('auth').scrollIntoView(); return; }
+  if (!token) { alert('Crie uma conta e faça login primeiro.'); showLogin(); return; }
   try {
     const r = await api('/api/subscribe', { method: 'POST', body: JSON.stringify({ plan: b.dataset.plan, courseCode: 'en', paymentMethod }) });
     alert(r.message + ' ' + (r.note || '') + (r.pixKey ? ' Chave Pix: ' + r.pixKey : ''));
@@ -636,7 +681,7 @@ $('copy-pix').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(key); } catch { const t = document.createElement('textarea'); t.value = key; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
   $('copy-msg').textContent = 'Chave Pix copiada: ' + key;
 });
-$('cta-start').addEventListener('click', () => $('auth').scrollIntoView());
+$('cta-start').addEventListener('click', () => { if (user) $('courses').scrollIntoView(); else showRegister(); });
 $('cta-prices').addEventListener('click', () => $('prices').scrollIntoView());
 $('nav-courses').addEventListener('click', () => $('courses').scrollIntoView());
 $('nav-prices').addEventListener('click', () => $('prices').scrollIntoView());
@@ -646,7 +691,10 @@ const backBtn = $('back-to-top');
 window.addEventListener('scroll', () => backBtn.classList.toggle('visible', window.scrollY > 400), { passive: true });
 backBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 
+// Estado inicial: quem já está logado entra direto na conta (sem tela
+// de login nem de cadastro); quem não está vê o cadastro primeiro.
 refreshUserArea();
+if (user && token) showAccount(); else { $('account').classList.add('hidden'); $('auth').classList.remove('hidden'); }
 loadPaymentMethods();
 loadCertificates();
 loadCourses().catch(err => { $('course-list').innerHTML = '<p>' + err.message + '</p>'; });
