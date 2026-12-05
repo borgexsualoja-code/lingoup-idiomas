@@ -1,13 +1,13 @@
 # LINGOUP IDIOMAS — Blueprint do Render
 # Cria: 1 Web Service (Node.js) + 1 banco Postgres.
 #
-# ATENÇÃO — leia antes de usar: o código hoje usa SQLite (server/db.js,
-# banco local em ./data). O Postgres é criado por este arquivo e as tabelas
-# são criadas com migrations/postgres.sql, mas para o app USAR o Postgres
-# ainda falta trocar a camada de banco por `pg` (ver DEPLOY.md, seção
-# "Atenção: Postgres"). Até essa troca, o app roda com SQLite e, no plano
-# grátis, os dados se perdem a cada novo deploy. Não suba o plano grátis
-# esperando que os cadastros fiquem salvos para sempre.
+# O código já usa o Postgres quando DATABASE_URL está definida (ver
+# server/db.js): o Web Service recebe a DATABASE_URL deste banco e as
+# tabelas são criadas na primeira subida. Sem DATABASE_URL, o site usa
+# SQLite local — só para testar no computador, nunca em produção, porque
+# no plano grátis os dados do SQLite se perdem a cada novo deploy.
+# O plano grátis do Postgres do Render expira em 90 dias — para produção,
+# use um plano pago (a partir de ~US$ 6/mês) ou outro provedor.
 
 services:
   - type: web
