@@ -8,27 +8,41 @@ const express = require('express');
 const path = require('path');
 const db = require('./db');
 const { validatePassword, hashPassword, checkPassword, signToken, authMiddleware } = require('./auth');
+const { READINGS, MUSIC } = require('./seed');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 const PIX_KEY = process.env.PIX_KEY || 'Borgex.sualoja@gmail.com';
 const PLANS = { single: { priceCents: 1990, label: 'Um curso' }, all: { priceCents: 2990, label: 'Todos os cursos' } };
+// Voz do personagem: feminina para Emma, Ana, Olena e Layla; masculina para
+// Diego, Hugo, Felix e Kenji. Usado quando o curso no banco ainda não tem
+// characterGender gravado (seed antigo).
+const CHARACTER_GENDER = { Emma: 'female', Diego: 'male', Ana: 'female', Hugo: 'male', Olena: 'female', Felix: 'male', Layla: 'female', Kenji: 'male' };
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
 function publicCourse(row) {
   const data = typeof row.data_json === 'string' ? JSON.parse(row.data_json) : row.data_json;
+  // Bancos com seed antigo ainda não têm leitura/música gravadas: completa
+  // com o conteúdo atual do seed, sem precisar recriar o banco.
+  if (!data.reading) data.reading = READINGS[data.code];
+  if (!data.music) data.music = MUSIC[data.code];
   return {
     code: data.code, name: data.name, flag: data.flag, city: data.city,
-    character: data.character, lang: data.lang,
+    character: data.character, characterGender: data.characterGender || CHARACTER_GENDER[data.character] || 'female', lang: data.lang,
+    reading: data.reading, music: data.music,
     levels: data.levels, modules: data.modules, lessonCount: data.lessons.length,
   };
 }
 async function courseData(code) {
   const row = await db.get('SELECT * FROM courses WHERE code = ?', [code]);
   if (!row) return null;
-  return typeof row.data_json === 'string' ? JSON.parse(row.data_json) : row.data_json;
+  const data = typeof row.data_json === 'string' ? JSON.parse(row.data_json) : row.data_json;
+  if (!data.characterGender) data.characterGender = CHARACTER_GENDER[data.character] || 'female';
+  if (!data.reading) data.reading = READINGS[data.code];
+  if (!data.music) data.music = MUSIC[data.code];
+  return data;
 }
 async function hasAccess(userId, courseCode) {
   const subs = await db.all("SELECT * FROM subscriptions WHERE user_id = ? AND status = 'active'", [userId]);
@@ -87,19 +101,51 @@ app.get('/api/courses/:code', async (req, res) => {
   res.json(data);
 });
 
+// ---------- Formas de pagamento ----------
+// Pix funciona hoje (manual, com a chave abaixo). Cartão de débito e de
+// crédito aparecem como opção, mas ainda NÃO cobram: o provedor de pagamento
+// por cartão será o Mercado Pago, e a cobrança real por cartão só começa
+// depois de ligar a conta Mercado Pago do Miguel. Nenhuma conta Mercado Pago
+// foi criada aqui e nenhuma credencial foi pedida. O site NUNCA pede nem
+// guarda número de cartão — não digite dados de cartão aqui.
+//
+// Preparação para o Mercado Pago (quando a conta do Miguel for ligada):
+// definir MERCADO_PAGO_ACCESS_TOKEN nas variáveis de ambiente do Render e
+// ligar o checkout do Mercado Pago (Checkout Pro / API). Até lá, o cartão
+// continua como "em breve" e nada é cobrado por cartão.
+const CARD_PROVIDER = 'Mercado Pago';
+const MERCADO_PAGO_ACCESS_TOKEN = process.env.MERCADO_PAGO_ACCESS_TOKEN || '';
+const PAYMENT_METHODS = [
+  { id: 'pix', label: 'Pix', status: 'active', note: 'Pagamento manual com a chave Pix. A escola confere e libera o acesso.' },
+  { id: 'debit', label: 'Cartão de débito', status: 'coming_soon', provider: CARD_PROVIDER, note: 'Em breve: o pagamento por cartão de débito será feito pelo Mercado Pago e só será ativado depois de ligar a conta Mercado Pago do Miguel. Não digite dados de cartão neste site.' },
+  { id: 'credit', label: 'Cartão de crédito', status: 'coming_soon', provider: CARD_PROVIDER, note: 'Em breve: o pagamento por cartão de crédito será feito pelo Mercado Pago e só será ativado depois de ligar a conta Mercado Pago do Miguel. Não digite dados de cartão neste site.' },
+];
+
+app.get('/api/payment-methods', (req, res) => res.json(PAYMENT_METHODS));
+
 // ---------- Assinatura / Pix (manual: sem confirmação automática) ----------
 app.post('/api/subscribe', authMiddleware, async (req, res) => {
-  const { plan, courseCode } = req.body || {};
+  const { plan, courseCode, paymentMethod } = req.body || {};
+  const method = paymentMethod || 'pix';
+  if (!PAYMENT_METHODS.some(m => m.id === method)) return res.status(400).json({ error: 'Forma de pagamento inválida. Escolha Pix, cartão de débito ou cartão de crédito.' });
   if (!PLANS[plan]) return res.status(400).json({ error: 'Plano inválido.' });
   if (plan === 'single' && !(await courseData(courseCode))) return res.status(400).json({ error: 'Escolha um curso.' });
-  await db.run(`INSERT INTO subscriptions (user_id, plan, course_code, price_cents, status, pix_key)
-    VALUES (?, ?, ?, ?, 'pending', ?)
+  await db.run(`INSERT INTO subscriptions (user_id, plan, course_code, price_cents, status, payment_method, pix_key)
+    VALUES (?, ?, ?, ?, 'pending', ?, ?)
     ON CONFLICT(user_id, plan, course_code) DO NOTHING`,
-    [req.user.id, plan, plan === 'single' ? courseCode : null, PLANS[plan].priceCents, PIX_KEY]);
-  res.json({
-    message: 'Assinatura criada como pendente. Pague com a chave Pix e aguarde a liberação.',
-    plan, priceCents: PLANS[plan].priceCents, pixKey: PIX_KEY,
-    note: 'Pagamento por Pix é manual e não tem confirmação automática. A escola confere o pagamento e libera o acesso.',
+    [req.user.id, plan, plan === 'single' ? courseCode : null, PLANS[plan].priceCents, method, method === 'pix' ? PIX_KEY : null]);
+  if (method === 'pix') {
+    return res.json({
+      message: 'Assinatura criada como pendente. Pague com a chave Pix e aguarde a liberação.',
+      plan, priceCents: PLANS[plan].priceCents, paymentMethod: method, pixKey: PIX_KEY,
+      note: 'Pagamento por Pix é manual e não tem confirmação automática. A escola confere o pagamento e libera o acesso.',
+    });
+  }
+  const label = method === 'debit' ? 'cartão de débito' : 'cartão de crédito';
+  return res.json({
+    message: `Assinatura criada como pendente, com pagamento por ${label}.`,
+    plan, priceCents: PLANS[plan].priceCents, paymentMethod: method, pixKey: null,
+    note: `O pagamento por ${label} ainda não está ativo: ele será feito pelo Mercado Pago e só começará depois de ligar a conta Mercado Pago do Miguel. Nenhum dado de cartão é pedido nem guardado neste site — não digite dados de cartão aqui. Por enquanto, pague por Pix para liberar o acesso.`,
   });
 });
 
@@ -107,6 +153,165 @@ app.post('/api/subscribe', authMiddleware, async (req, res) => {
 app.post('/api/subscribe/:id/activate', authMiddleware, async (req, res) => {
   await db.run("UPDATE subscriptions SET status = 'active' WHERE id = ? AND user_id = ?", [req.params.id, req.user.id]);
   res.json({ message: 'Assinatura ativada.' });
+});
+
+// ---------- Conversa aberta com o professor (IA) ----------
+// O aluno dialoga abertamente com o professor no idioma estudado: o
+// professor responde livremente, corrige os erros com carinho e faz uma
+// pergunta para a conversa continuar.
+//
+// ⚠️ HONESTIDADE: não existe diálogo aberto grátis e sem chave. Nenhum
+// serviço de IA de verdade funciona sem uma chave de API (mesmo o plano
+// gratuito do Gemini exige criar uma chave na conta do Miguel). Por isso
+// este endpoint tem DOIS modos:
+//
+// 1) MODO ABERTO (quando LLM_API_KEY está definida): o servidor chama o
+//    modelo (OpenAI ou Gemini, conforme LLM_PROVIDER) com o prompt de
+//    professor de cada personagem, e devolve a resposta livre dele, com
+//    tradução e correção. É esse modo que faz o diálogo aberto de verdade.
+// 2) MODO GUIADO (sem chave — o modo atual): o servidor NÃO finge
+//    entender o texto livre. Ele responde com frases das lições do curso,
+//    faz uma pergunta do banco de frases para a conversa continuar e, só
+//    quando o erro é inequívoco (tabela abaixo, de erros comuns e certos),
+//    mostra uma correção. A resposta vem com mode: 'guided' e uma nota
+//    explicando que o diálogo aberto ainda não está ativado, para o aluno
+//    não achar que está falando com uma IA que entende tudo.
+//
+// Nada aqui cria conta, pede chave ou paga nada: a chave só existe se o
+// Miguel criar a conta dele no provedor e colocar a chave nas variáveis
+// de ambiente (ver README.md e .env.example).
+const LLM_PROVIDER = (process.env.LLM_PROVIDER || 'openai').toLowerCase();
+const LLM_API_KEY = process.env.LLM_API_KEY || '';
+const LLM_MODEL = process.env.LLM_MODEL || (LLM_PROVIDER === 'gemini' ? 'gemini-2.0-flash' : 'gpt-4o-mini');
+
+function teacherPrompt(course) {
+  const genderWord = course.characterGender === 'male' ? 'professor' : 'professora';
+  return `Você é ${course.character}, ${genderWord} de ${course.name} da escola LINGOUP IDIOMAS, de ${course.city}. ` +
+    `Converse com o aluno SOMENTE em ${course.name} (nunca em português, exceto no campo "translation"). ` +
+    `Seja caloroso(a) e natural, como uma aula frente a frente. Use frases curtas e vocabulário adequado a quem está aprendendo. ` +
+    `Se o aluno errar, corrija com carinho no campo "correction": mostre a forma certa e explique em uma frase curta. ` +
+    `Se não houver erro, deixe "correction" como null. Termine sempre com uma pergunta para a conversa continuar. ` +
+    `Responda SOMENTE com JSON neste formato exato: {"reply": "sua resposta em ${course.name}", "translation": "tradução da resposta em português", "correction": "correção ou null"}.`;
+}
+
+// Correções certas e inequívocas, de erros comuns — NÃO é "entendimento"
+// de texto livre: só dispara quando o padrão exato aparece na mensagem.
+const COMMON_CORRECTIONS = [
+  { lang: 'en', pattern: /\bme name is\b/i, correction: 'Diga "My name is ..." (meu nome é ...), e não "Me name is".' },
+  { lang: 'en', pattern: /\bi (am|have|like|live|want|love|work|study)\b/, correction: 'O pronome "I" (eu) é sempre com letra maiúscula em inglês: "I am", "I like".' },
+  { lang: 'es', pattern: /como estas\??$/i, correction: 'O certo é "¿Cómo estás?" — com acento no "ó" e ponto de interrogação no começo e no fim.' },
+  { lang: 'es', pattern: /\btengo .* anos\b/i, correction: 'Idade em espanhol é com "años": "Tengo 20 años".' },
+  { lang: 'pt', pattern: /\bvoce\b/i, correction: 'O certo é "você", com acento circunflexo.' },
+  { lang: 'pt', pattern: /\bnao\b/i, correction: 'O certo é "não", com til.' },
+  { lang: 'fr', pattern: /je mappelle/i, correction: 'O certo é "Je m\'appelle" — com apóstrofo e dois "p".' },
+  { lang: 'de', pattern: /ich heisse/i, correction: 'O certo é "Ich heiße" — com "ß" (eszett).' },
+];
+const GUIDED_NOTE = 'Modo guiado: o diálogo aberto com IA ainda não está ativado. Por enquanto, o professor responde com frases das lições e perguntas do curso. Para conversar livremente, a escola precisa ligar a IA (uma chave de API no nome do Miguel).';
+
+function normalizeForMatch(s) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[¿?¡!.,'"]/g, '').trim();
+}
+function guidedReply(course, message, history) {
+  const pool = course.lessons.flatMap(l => l.phrases);
+  const questions = pool.filter(p => /[?？]$/.test(p.text.trim()));
+  const normMsg = normalizeForMatch(message);
+  // Correção só quando o erro é certo (tabela acima).
+  const langCode = String(course.lang || '').slice(0, 2);
+  const hit = COMMON_CORRECTIONS.find(c => c.lang === langCode && c.pattern.test(message));
+  const correction = hit ? hit.correction : null;
+  // Se o aluno escreveu uma frase das lições, reconhece e continua.
+  let idx = pool.findIndex(p => normalizeForMatch(p.text) === normMsg);
+  if (idx < 0) idx = history.length + 1;
+  const next = pool[(idx + 1) % pool.length];
+  const question = questions.length ? questions[(history.length) % questions.length] : null;
+  const reply = question && next.text !== question.text ? `${next.text} ${question.text}` : next.text;
+  const translation = question && next.text !== question.text ? `${next.translation} ${question.translation}` : next.translation;
+  return { mode: 'guided', reply, translation, correction, note: GUIDED_NOTE };
+}
+
+async function callLlm(course, message, history) {
+  const system = teacherPrompt(course);
+  const past = (Array.isArray(history) ? history : []).slice(-10).map(m => ({
+    role: m.role === 'user' ? 'user' : 'assistant', text: String(m.text || '').slice(0, 1000),
+  }));
+  let raw;
+  if (LLM_PROVIDER === 'gemini') {
+    const contents = [
+      { role: 'user', parts: [{ text: system + '\n\nConversa até agora:\n' + past.map(m => `${m.role === 'user' ? 'Aluno' : course.character}: ${m.text}`).join('\n') + `\nAluno: ${message}\nResponda com o JSON pedido.` }] },
+    ];
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(LLM_MODEL)}:generateContent?key=${encodeURIComponent(LLM_API_KEY)}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents, generationConfig: { responseMimeType: 'application/json', temperature: 0.7, maxOutputTokens: 400 } }),
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!res.ok) throw new Error('Gemini respondeu ' + res.status);
+    const data = await res.json();
+    raw = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+  } else {
+    const messages = [{ role: 'system', content: system },
+      ...past.map(m => ({ role: m.role, content: m.text })),
+      { role: 'user', content: message }];
+    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + LLM_API_KEY },
+      body: JSON.stringify({ model: LLM_MODEL, messages, response_format: { type: 'json_object' }, temperature: 0.7, max_tokens: 400 }),
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!res.ok) throw new Error('OpenAI respondeu ' + res.status);
+    const data = await res.json();
+    raw = data?.choices?.[0]?.message?.content || '';
+  }
+  const jsonText = raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1);
+  const parsed = JSON.parse(jsonText);
+  if (!parsed.reply || typeof parsed.reply !== 'string') throw new Error('Resposta da IA sem texto.');
+  return {
+    mode: 'open', reply: parsed.reply.trim(),
+    translation: typeof parsed.translation === 'string' ? parsed.translation.trim() : '',
+    correction: typeof parsed.correction === 'string' && parsed.correction.trim() ? parsed.correction.trim() : null,
+    note: null,
+  };
+}
+
+// Quantas mensagens de chat por IP por minuto (evita abuso do endpoint).
+const chatHits = new Map();
+function chatRateLimited(ip) {
+  const now = Date.now();
+  const hits = (chatHits.get(ip) || []).filter(t => now - t < 60000);
+  if (hits.length >= 20) return true;
+  hits.push(now);
+  chatHits.set(ip, hits);
+  return false;
+}
+
+app.get('/api/chat/status', (req, res) => {
+  res.json({
+    openDialogue: !!LLM_API_KEY,
+    provider: LLM_API_KEY ? LLM_PROVIDER : null,
+    mode: LLM_API_KEY ? 'open' : 'guided',
+    note: LLM_API_KEY ? null : GUIDED_NOTE,
+  });
+});
+
+app.post('/api/chat', async (req, res) => {
+  const { courseCode, message, history } = req.body || {};
+  if (chatRateLimited(req.ip)) return res.status(429).json({ error: 'Muitas mensagens de uma vez. Espere um pouco e tente de novo.' });
+  if (!courseCode || typeof message !== 'string' || !message.trim()) return res.status(400).json({ error: 'Escreva ou fale uma mensagem para o professor.' });
+  if (message.length > 500) return res.status(400).json({ error: 'Mensagem muito longa. Escreva até 500 caracteres.' });
+  const course = await courseData(courseCode);
+  if (!course) return res.status(404).json({ error: 'Curso não encontrado.' });
+  const cleanHistory = Array.isArray(history) ? history.filter(m => m && typeof m.text === 'string').slice(-20) : [];
+  // Sem chave de IA: modo guiado honesto (frases das lições + pergunta).
+  if (!LLM_API_KEY) return res.json(guidedReply(course, message.trim(), cleanHistory));
+  try {
+    const out = await callLlm(course, message.trim(), cleanHistory);
+    return res.json(out);
+  } catch (e) {
+    // A IA falhou (chave inválida, sem crédito, fora do ar): não quebra o
+    // chat — volta ao modo guiado e avisa, sem expor o erro técnico.
+    console.error('Falha na IA do chat:', e.message);
+    const fallback = guidedReply(course, message.trim(), cleanHistory);
+    fallback.note = 'A IA do professor está indisponível agora. Respondendo com frases das lições por enquanto — tente de novo em alguns minutos.';
+    return res.json(fallback);
+  }
 });
 
 // ---------- Progresso ----------
@@ -143,26 +348,61 @@ app.post('/api/exam', authMiddleware, async (req, res) => {
   const passed = score >= 7;
   await db.run('INSERT INTO quiz_attempts (user_id, course_code, level, score, total, passed) VALUES (?, ?, ?, ?, ?, ?)',
     [req.user.id, courseCode, level, score, questions.length, passed]);
-  // Certificado: só após passar na prova do Avançado.
+  // Certificado: só após concluir TODO o curso — as 30 lições dos 15
+  // módulos (Iniciante, Intermediário e Avançado) — E passar na prova do
+  // Avançado. Passar só na prova, sem terminar as lições, NÃO emite.
   let certificate = null;
+  let certificateBlocked = null;
   if (passed && level === 'avancado') {
-    await db.run('INSERT INTO certificates (user_id, course_code) VALUES (?, ?) ON CONFLICT (user_id, course_code) DO NOTHING', [req.user.id, courseCode]);
-    certificate = await db.get('SELECT * FROM certificates WHERE user_id = ? AND course_code = ?', [req.user.id, courseCode]);
+    const doneRows = await db.all(
+      'SELECT lesson_id FROM progress WHERE user_id = ? AND course_code = ? AND completed = ?',
+      [req.user.id, courseCode, true]);
+    const doneIds = new Set(doneRows.map(r => r.lesson_id));
+    const lessonsCompleted = data.lessons.filter(l => doneIds.has(l.id)).length;
+    const lessonsTotal = data.lessons.length;
+    if (lessonsCompleted >= lessonsTotal) {
+      await db.run('INSERT INTO certificates (user_id, course_code) VALUES (?, ?) ON CONFLICT (user_id, course_code) DO NOTHING', [req.user.id, courseCode]);
+      certificate = await db.get('SELECT * FROM certificates WHERE user_id = ? AND course_code = ?', [req.user.id, courseCode]);
+    } else {
+      certificateBlocked = {
+        lessonsCompleted, lessonsTotal,
+        message: `Você passou na prova do Avançado, mas ainda faltam ${lessonsTotal - lessonsCompleted} de ${lessonsTotal} lições para o certificado. Conclua todas as lições do curso e faça a prova do Avançado de novo.`,
+      };
+    }
   }
-  res.json({ score, total: questions.length, passed, certificate });
+  res.json({ score, total: questions.length, passed, certificate, certificateBlocked });
 });
 
 app.get('/api/certificates', authMiddleware, async (req, res) => {
-  const rows = await db.all('SELECT * FROM certificates WHERE user_id = ?', [req.user.id]);
-  res.json(rows);
+  const rows = await db.all('SELECT * FROM certificates WHERE user_id = ? ORDER BY issued_at', [req.user.id]);
+  const user = await db.get('SELECT name FROM users WHERE id = ?', [req.user.id]);
+  // Enriquecido para o certificado único: nome do idioma, bandeira, data
+  // e código de verificação de cada curso concluído.
+  const enriched = [];
+  for (const row of rows) {
+    const course = await courseData(row.course_code);
+    enriched.push({
+      id: row.id, course_code: row.course_code,
+      course: course ? course.name : row.course_code, flag: course ? course.flag : '',
+      level: 'Avançado', issued_at: row.issued_at,
+      verificationCode: verificationCode(row),
+    });
+  }
+  res.json({ student: user ? user.name : '', school: 'LINGOUP IDIOMAS', count: enriched.length, certificates: enriched });
 });
+
+// Código de verificação do certificado: estável, derivado do registro no
+// banco (id + curso), para conferir a autenticidade do certificado.
+function verificationCode(cert) {
+  return `LGP-${String(cert.id).padStart(6, '0')}-${String(cert.course_code).toUpperCase()}`;
+}
 
 app.get('/api/certificates/:courseCode', authMiddleware, async (req, res) => {
   const user = await db.get('SELECT name FROM users WHERE id = ?', [req.user.id]);
   const cert = await db.get('SELECT * FROM certificates WHERE user_id = ? AND course_code = ?', [req.user.id, req.params.courseCode]);
   if (!cert) return res.status(404).json({ error: 'Certificado ainda não emitido. Conclua o nível Avançado.' });
   const course = await courseData(req.params.courseCode);
-  res.json({ student: user.name, course: course.name, issuedAt: cert.issued_at, school: 'LINGOUP IDIOMAS' });
+  res.json({ student: user.name, course: course.name, flag: course.flag, issuedAt: cert.issued_at, school: 'LINGOUP IDIOMAS', verificationCode: verificationCode(cert) });
 });
 
 // ---------- Erros ----------
