@@ -7,7 +7,7 @@
 const express = require('express');
 const path = require('path');
 const db = require('./db');
-const { validatePassword, hashPassword, checkPassword, signToken, authMiddleware } = require('./auth');
+const { validatePassword, hashPassword, checkPassword, signToken, authMiddleware, optionalAuthMiddleware } = require('./auth');
 const { READINGS, MUSIC, LEVELS } = require('./seed');
 
 const app = express();
@@ -95,10 +95,31 @@ app.get('/api/courses', async (req, res) => {
   res.json(rows.map(publicCourse));
 });
 
-app.get('/api/courses/:code', async (req, res) => {
+app.get('/api/courses/:code', optionalAuthMiddleware, async (req, res) => {
   const data = await courseData(req.params.code);
   if (!data) return res.status(404).json({ error: 'Curso não encontrado.' });
-  res.json(data);
+  // 1ª lição grátis: o conteúdo das lições 2–30 só vai para quem tem
+  // acesso pago ao curso (assinatura ativa). Sem acesso, o aluno vê só
+  // os títulos das lições pagas, com locked: true — o conteúdo (frases
+  // e treino) não vaza pela API. A Lição 1 vai completa para todo mundo.
+  const access = req.user ? await hasAccess(req.user.id, req.params.code) : false;
+  if (access) return res.json(data);
+  res.json({
+    ...data,
+    lessons: data.lessons.map(l => l.number === 1 ? l : {
+      ...l, phrases: [], quiz: [], locked: true,
+    }),
+  });
+});
+
+// ---------- Acesso pago ao curso ----------
+// Diz se o aluno logado tem acesso pago a um curso (assinatura ativa:
+// plano "all" ou plano "single" daquele curso). A 1ª lição é grátis e
+// não precisa de acesso; as lições 2–30 precisam.
+app.get('/api/access/:courseCode', authMiddleware, async (req, res) => {
+  const subs = await db.all("SELECT * FROM subscriptions WHERE user_id = ? AND status = 'active'", [req.user.id]);
+  const match = subs.find(s => s.plan === 'all' || (s.plan === 'single' && s.course_code === req.params.courseCode));
+  res.json({ courseCode: req.params.courseCode, hasAccess: !!match, plan: match ? match.plan : null });
 });
 
 // ---------- Formas de pagamento ----------
@@ -377,6 +398,16 @@ app.get('/api/progress/summary', authMiddleware, async (req, res) => {
 app.post('/api/progress', authMiddleware, async (req, res) => {
   const { courseCode, lessonId, completed, score } = req.body || {};
   if (!courseCode || !lessonId) return res.status(400).json({ error: 'Informe o curso e a lição.' });
+  // 1ª lição grátis, lições 2–30 pagas: sem assinatura ativa, o servidor
+  // recusa concluir qualquer lição além da 1ª (403) — o bloqueio não é
+  // só na tela. Quem já tem assinatura ativa continua com acesso total.
+  if (completed) {
+    const course = await courseData(courseCode);
+    const lesson = course ? course.lessons.find(l => l.id === lessonId) : null;
+    if (lesson && lesson.number > 1 && !(await hasAccess(req.user.id, courseCode))) {
+      return res.status(403).json({ error: 'Esta lição é paga. A 1ª lição é grátis para experimentar; para continuar da Lição 2 em diante, assine: R$ 19,90/mês só este curso ou R$ 29,90/mês todos os cursos, pagando por Pix (chave Borgex.sualoja@gmail.com).' });
+    }
+  }
   await db.run(`INSERT INTO progress (user_id, course_code, lesson_id, completed, score, updated_at)
     VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
     ON CONFLICT(user_id, course_code, lesson_id)

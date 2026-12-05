@@ -36,4 +36,17 @@ function authMiddleware(req, res, next) {
   }
 }
 
-module.exports = { validatePassword, hashPassword, checkPassword, signToken, authMiddleware };
+// Login opcional: quando há um token válido, preenche req.user; sem
+// token (ou com token inválido), segue como visitante, sem erro. Usado
+// para mostrar a 1ª lição grátis e esconder o conteúdo das lições pagas
+// de quem ainda não assinou.
+function optionalAuthMiddleware(req, res, next) {
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : null;
+  if (token) {
+    try { req.user = jwt.verify(token, JWT_SECRET); } catch { /* segue como visitante */ }
+  }
+  next();
+}
+
+module.exports = { validatePassword, hashPassword, checkPassword, signToken, authMiddleware, optionalAuthMiddleware };
