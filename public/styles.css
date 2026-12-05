@@ -17,9 +17,128 @@ input{display:block;width:100%;padding:12px;margin:8px 0;border:1px solid #ccc;b
 .plan.highlight{border-color:#f2a81d;background:#fff8e6}
 .price{font-size:28px;font-weight:800}
 .pix-box{margin-top:20px;background:#eef7ee;border-radius:12px;padding:16px}
+.payment-methods{margin-top:20px}
+.method-buttons{display:flex;gap:10px;flex-wrap:wrap}
+.method-btn.active{background:#1e3a8a;color:#fff;border-color:#1e3a8a}
+.card-box{margin-top:20px;background:#fff8e6;border:2px solid #f2a81d;border-radius:12px;padding:16px}
 .pix-key{font-size:20px;font-weight:800;word-break:break-all}
 .phrase{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #eee}
 .phrase button{flex-shrink:0}
+.chat-teacher{display:flex;align-items:center;gap:12px;background:#e3edff;border-radius:12px;padding:12px;margin:12px 0}
+.chat-avatar{font-size:36px;width:56px;height:56px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:50%;border:3px solid #2563eb}
+.chat-avatar.speaking{border-color:#f2a81d;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(242,168,29,.5)}50%{box-shadow:0 0 0 8px rgba(242,168,29,0)}}
+.chat-teacher-info{flex:1}
+.speaking{font-weight:700;color:#1e3a8a;background:#fff8e6;border:1px solid #f2a81d;border-radius:8px;padding:6px 10px;font-size:14px}
+.mic-btn{flex-shrink:0;border:2px solid #2563eb;background:#fff;color:#1e3a8a;border-radius:10px;padding:12px 14px;cursor:pointer;font-weight:700;font-size:15px;white-space:nowrap}
+.mic-btn.listening{background:#dc2626;border-color:#dc2626;color:#fff;animation:pulse 1s ease-in-out infinite}
+.mic-status{font-size:14px;margin:8px 0 0}
+.chat-box{max-height:320px;overflow-y:auto;border:1px solid #ddd;border-radius:12px;padding:12px;margin:12px 0;background:#f9fafc}
+.chat-msg{margin:10px 0;padding:10px 12px;border-radius:10px;max-width:90%}
+.chat-msg.chat-char{background:#e3edff;margin-right:auto}
+.chat-msg.chat-user{background:#fff3d6;margin-left:auto;text-align:right}
+.chat-translation{font-size:14px;margin-top:4px}
+.speak-btn{margin-top:6px;border:1px solid #2563eb;background:#fff;color:#2563eb;border-radius:8px;padding:6px 10px;cursor:pointer;font-weight:700}
+.voice-note{font-weight:600;color:#1e3a8a}
+.autospeak{display:block;margin:8px 0;font-weight:600}
+#chat-form{display:flex;gap:8px}
+#chat-form input{flex:1;margin:0}
+.chat-correction{margin-top:8px;background:#fff8e6;border:1px solid #f2a81d;border-radius:8px;padding:8px 10px;font-size:14px}
+.chat-typing{font-style:italic;color:#555}
+.chat-starters{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.chat-starter{border:1px solid #2563eb;background:#fff;color:#2563eb;border-radius:20px;padding:8px 14px;cursor:pointer;font-weight:600;font-size:14px}
+.chat-starter:hover{background:#e3edff}
+.chat-mode-note{background:#eef7ee;border:1px solid #86b886;border-radius:10px;padding:10px 12px;font-size:14px;font-weight:600}
+/* ---------- Videochamada com o professor (estilo WhatsApp) ----------
+   Painel de vídeo simulado: o professor é uma IA, sem câmera real e sem
+   API de vídeo paga. O "rosto" é arte em SVG/CSS feita no próprio site
+   (nunca foto ou vídeo de uma pessoa real, nem imagem externa). */
+.videocall{border:1px solid #ddd;border-radius:16px;overflow:hidden;margin:12px 0;background:#0b1220;box-shadow:0 4px 16px rgba(0,0,0,.18)}
+.vc-header{display:flex;align-items:center;gap:10px;background:#1e3a8a;color:#fff;padding:10px 14px}
+.vc-avatar-mini{width:40px;height:40px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:50%;font-size:22px}
+.vc-header-info{flex:1;min-width:0}
+.vc-header-info strong{display:block;font-size:16px}
+.vc-online{font-size:13px;color:#bbf7d0}
+.vc-online::before{content:"● ";color:#22c55e}
+.vc-icons{font-size:18px;letter-spacing:4px;white-space:nowrap}
+.vc-screen{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:28px 16px 20px;background:radial-gradient(circle at 50% 30%,#1e3a8a,#0b1220 75%);color:#fff;text-align:center;min-height:230px}
+.vc-avatar{width:140px;height:140px;border-radius:50%;background:linear-gradient(160deg,#dbeafe,#93c5fd);border:4px solid #f2a81d;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 8px rgba(242,168,29,.15)}
+.vc-avatar svg{width:110px;height:110px}
+.vc-avatar.speaking{animation:vc-pulse 1s ease-in-out infinite}
+@keyframes vc-pulse{0%,100%{box-shadow:0 0 0 8px rgba(242,168,29,.25),0 0 0 0 rgba(242,168,29,.4)}50%{box-shadow:0 0 0 14px rgba(242,168,29,.12),0 0 0 10px rgba(242,168,29,0)}}
+.vc-teacher-name{font-size:22px;font-weight:800}
+.vc-teacher-sub{font-size:14px;color:#c7d2fe}
+.vc-flag{font-size:26px}
+.vc-waves{display:flex;gap:4px;align-items:flex-end;height:22px;visibility:hidden}
+.vc-waves span{width:5px;background:#f2a81d;border-radius:3px;height:8px}
+.vc-screen.talking .vc-waves{visibility:visible}
+.vc-screen.talking .vc-waves span{animation:vc-wave .8s ease-in-out infinite}
+.vc-screen.talking .vc-waves span:nth-child(2){animation-delay:.15s}
+.vc-screen.talking .vc-waves span:nth-child(3){animation-delay:.3s}
+.vc-screen.talking .vc-waves span:nth-child(4){animation-delay:.45s}
+.vc-screen.talking .vc-waves span:nth-child(5){animation-delay:.6s}
+@keyframes vc-wave{0%,100%{height:8px}50%{height:22px}}
+.vc-screen .speaking{position:static}
+.vc-controls{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;background:#111827;padding:12px}
+.vc-control-btn{border:2px solid #f2a81d;background:#f2a81d;color:#111;border-radius:24px;padding:9px 16px;cursor:pointer;font-weight:700;font-size:14px}
+.vc-control-btn.off{background:transparent;color:#f2a81d}
+.vc-note{color:#9ca3af;font-size:13px}
+/* Fio de mensagens estilo WhatsApp: professor à esquerda, aluno à direita,
+   com horário em cada balão. */
+.chat-box{max-height:320px;overflow-y:auto;border:1px solid #ddd;border-radius:12px;padding:12px;margin:12px 0;background:#e5ddd5}
+.chat-msg{margin:10px 0;padding:10px 12px;border-radius:12px;max-width:85%;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.chat-msg.chat-char{background:#fff;margin-right:auto;border-top-left-radius:4px}
+.chat-msg.chat-user{background:#dcf8c6;margin-left:auto;text-align:right;border-top-right-radius:4px}
+.chat-msg.chat-user .chat-translation{text-align:right}
+.chat-time{display:block;font-size:11px;color:#667781;margin-top:6px;text-align:right}
+.chat-msg.chat-char .chat-time{text-align:left}
+/* ---------- Leitura e música do país ---------- */
+.reading-box{background:#eef7ee;border:1px solid #86b886;border-radius:12px;padding:16px;margin:12px 0}
+.reading-title{font-weight:800;font-size:18px;margin:0 0 8px}
+.reading-text{line-height:1.7;font-size:16px}
+.reading-translation{margin-top:14px;line-height:1.6;color:#444}
+.music-box{background:#fff8e6;border:2px solid #f2a81d;border-radius:12px;padding:16px;margin:12px 0}
+.music-title{font-weight:800;font-size:18px;margin:0 0 4px}
+.music-links{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 0}
+.music-links a{text-decoration:none}
+/* ---------- Certificado e prova do Avançado ---------- */
+/* ---------- Certificado e prova do Avançado ----------
+   Certificado único e mais profissional: moldura dupla dourada sobre azul,
+   selo, nome em destaque, tabela com TODOS os cursos concluídos, assinatura
+   à direita (Direção Pedagógica) e código de verificação. */
+.certificate-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #eee;flex-wrap:wrap}
+.certificate{position:relative;border:6px solid #f2a81d;outline:3px solid #1e3a8a;outline-offset:4px;border-radius:16px;padding:34px 26px 26px;text-align:center;background:linear-gradient(180deg,#fffdf5 0%,#fff 55%,#f8f3e3 100%);margin:20px 0;box-shadow:0 8px 30px rgba(30,58,138,.18)}
+.certificate::before{content:"";position:absolute;inset:8px;border:1px solid rgba(242,168,29,.6);border-radius:10px;pointer-events:none}
+.cert-seal{font-size:44px;line-height:1}
+.cert-school{font-weight:800;color:#1e3a8a;letter-spacing:3px;font-size:18px;margin-top:8px}
+.cert-school-sub{color:#555;font-size:13px;margin:2px 0 0;letter-spacing:1px}
+.cert-gold-rule{height:3px;width:120px;margin:14px auto;background:linear-gradient(90deg,#f2a81d,#1e3a8a,#f2a81d);border-radius:2px}
+.cert-title{font-family:Georgia,'Times New Roman',serif;font-size:26px;color:#1e3a8a;margin:14px 0;letter-spacing:2px}
+.cert-text{color:#444;margin:6px 0}
+.cert-name{font-family:Georgia,'Times New Roman',serif;font-size:34px;font-weight:800;color:#111;margin:12px 0;border-bottom:2px solid #f2a81d;display:inline-block;padding:0 18px 4px}
+.cert-course{font-size:24px;font-weight:800;color:#2563eb;margin:10px 0}
+.cert-courses{width:100%;border-collapse:collapse;margin:16px 0;text-align:left;font-size:15px}
+.cert-courses th{background:#1e3a8a;color:#fff;padding:10px 12px;font-size:13px;letter-spacing:1px;text-transform:uppercase}
+.cert-courses td{padding:10px 12px;border-bottom:1px solid #e5d9a8}
+.cert-courses tr:nth-child(even) td{background:#fffdf5}
+.cert-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;color:#1e3a8a;white-space:nowrap}
+.cert-code-line{margin-top:10px;font-size:14px}
+.cert-date{font-weight:700;margin-top:16px}
+.cert-signature{margin:26px 0 0 auto;max-width:320px;text-align:right}
+.cert-sign-script{font-family:'Brush Script MT','Segoe Script','Lucida Handwriting',cursive;font-size:32px;line-height:1.1;color:#1e3a8a}
+.cert-signature p{margin:0}
+.cert-sign-line{border-top:2px solid #333;margin:4px 0 6px}
+.cert-foot{color:#555;font-size:13px;margin-top:18px}
+.cert-actions{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.exam-q{padding:10px 0;border-bottom:1px solid #eee}
+.exam-opt{display:block;margin:6px 0;font-weight:400;cursor:pointer}
+.exam-opt input{width:auto;display:inline;margin:0 6px 0 0}
+@media print{
+  body *{visibility:hidden}
+  #certificate-card, #certificate-card *{visibility:visible}
+  #certificate-card{position:absolute;inset:0;border-width:3px}
+  .cert-actions{display:none}
+}
 .hidden{display:none}
 footer{text-align:center;padding:30px 20px;color:#333}
 #back-to-top{position:fixed;right:20px;bottom:20px;width:64px;height:64px;border-radius:50%;border:4px solid #fff;background:#f2a81d;color:#111;font-size:34px;font-weight:900;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.35);z-index:50;display:none;line-height:1}
