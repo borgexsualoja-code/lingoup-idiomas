@@ -1,87 +1,216 @@
-// Banco de dados SQLite (desenvolvimento local).
-// Em produção, trocar por Postgres — ver migrations/postgres.sql.
+// LINGOUP IDIOMAS — banco de dados.
+//
+// Produção: Postgres, via DATABASE_URL (Render / Railway / Supabase / Neon).
+// Local: SQLite (node:sqlite, nativo do Node) quando DATABASE_URL não está definida.
+// As tabelas e colunas são as mesmas nos dois bancos — ver migrations/postgres.sql
+// (users, subscriptions, progress, quiz_attempts, certificates, courses).
+//
+// Interface (assíncrona nos dois bancos, para o código de cima não mudar):
+//   initDb()            cria tabelas e faz o seed dos cursos, se a tabela estiver vazia
+//   get(sql, params)    uma linha ou undefined
+//   all(sql, params)    lista de linhas
+//   run(sql, params)    { id, lastInsertRowid, changes } — id é o id da linha inserida
+//   closeDb()           fecha o pool / o arquivo SQLite (usado ao encerrar)
+//   isPostgres          true quando DATABASE_URL está definida
+//
+// Regras de escrita (iguais nos dois bancos):
+//   * placeholders sempre "?" — a camada Postgres converte para $1, $2...
+//   * datas: CURRENT_TIMESTAMP (vale em SQLite e em Postgres)
+//   * conflito: ON CONFLICT (...) DO NOTHING / DO UPDATE (vale nos dois)
+//   * booleanos: passar true/false — no SQLite viram 1/0, no Postgres BOOLEAN
+//   * data_json: passar a string JSON — no Postgres é enviada com cast ::jsonb
+
 const fs = require('fs');
 const path = require('path');
 const { DatabaseSync } = require('node:sqlite');
 const { buildCourses } = require('./seed');
 
+const isPostgres = !!process.env.DATABASE_URL;
 const DB_PATH = process.env.DATABASE_PATH || path.join(__dirname, '..', 'data', 'lingoup.db');
-let db;
 
-function initDb() {
+let pool = null;
+let sqliteDb = null;
+
+const SQLITE_SCHEMA = `
+  CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE TABLE IF NOT EXISTS subscriptions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    plan TEXT NOT NULL CHECK (plan IN ('single','all')),
+    course_code TEXT,
+    price_cents INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','active','cancelled')),
+    pix_key TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(user_id, plan, course_code)
+  );
+  CREATE TABLE IF NOT EXISTS progress (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    course_code TEXT NOT NULL,
+    lesson_id TEXT NOT NULL,
+    completed INTEGER NOT NULL DEFAULT 0,
+    score INTEGER,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(user_id, course_code, lesson_id)
+  );
+  CREATE TABLE IF NOT EXISTS quiz_attempts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    course_code TEXT NOT NULL,
+    level TEXT NOT NULL,
+    score INTEGER NOT NULL,
+    total INTEGER NOT NULL,
+    passed INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE TABLE IF NOT EXISTS certificates (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    course_code TEXT NOT NULL,
+    issued_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(user_id, course_code)
+  );
+  CREATE TABLE IF NOT EXISTS courses (
+    code TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    flag TEXT,
+    city TEXT,
+    character_name TEXT,
+    lang TEXT,
+    data_json TEXT NOT NULL
+  );
+`;
+
+// O schema do Postgres é o próprio arquivo de migração — uma única fonte
+// de verdade, para as tabelas nunca divergirem entre código e migração.
+function pgSchema() {
+  return fs.readFileSync(path.join(__dirname, '..', 'migrations', 'postgres.sql'), 'utf8');
+}
+
+function seedCourses() {
+  return buildCourses();
+}
+
+async function initDb() {
+  if (isPostgres) {
+    const { Pool } = require('pg');
+    const url = process.env.DATABASE_URL;
+    // Render e a maioria das hospedagens exigem SSL; localhost, não.
+    const isLocal = /localhost|127\.0\.0\.1/.test(url);
+    pool = new Pool({
+      connectionString: url,
+      ssl: isLocal ? false : { rejectUnauthorized: false },
+    });
+    await pool.query(pgSchema());
+    const { rows } = await pool.query('SELECT COUNT(*) AS c FROM courses');
+    if (Number(rows[0].c) === 0) {
+      for (const c of seedCourses()) {
+        await pool.query(
+          `INSERT INTO courses (code, name, flag, city, character_name, lang, data_json)
+           VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)
+           ON CONFLICT (code) DO NOTHING`,
+          [c.code, c.name, c.flag, c.city, c.character, c.lang, JSON.stringify(c)],
+        );
+      }
+    }
+    return pool;
+  }
+
   fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
-  db = new DatabaseSync(DB_PATH);
-  db.exec('PRAGMA foreign_keys = ON');
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS users (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT NOT NULL,
-      email TEXT NOT NULL UNIQUE,
-      password_hash TEXT NOT NULL,
-      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  sqliteDb = new DatabaseSync(DB_PATH);
+  sqliteDb.exec('PRAGMA foreign_keys = ON');
+  sqliteDb.exec(SQLITE_SCHEMA);
+  const count = sqliteDb.prepare('SELECT COUNT(*) AS c FROM courses').get().c;
+  if (Number(count) === 0) {
+    const insert = sqliteDb.prepare(
+      'INSERT INTO courses (code, name, flag, city, character_name, lang, data_json) VALUES (?, ?, ?, ?, ?, ?, ?)',
     );
-    CREATE TABLE IF NOT EXISTS subscriptions (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      plan TEXT NOT NULL CHECK (plan IN ('single','all')),
-      course_code TEXT,
-      price_cents INTEGER NOT NULL,
-      status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','active','cancelled')),
-      pix_key TEXT,
-      created_at TEXT NOT NULL DEFAULT (datetime('now')),
-      UNIQUE(user_id, plan, course_code)
-    );
-    CREATE TABLE IF NOT EXISTS progress (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      course_code TEXT NOT NULL,
-      lesson_id TEXT NOT NULL,
-      completed INTEGER NOT NULL DEFAULT 0,
-      score INTEGER,
-      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
-      UNIQUE(user_id, course_code, lesson_id)
-    );
-    CREATE TABLE IF NOT EXISTS quiz_attempts (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      course_code TEXT NOT NULL,
-      level TEXT NOT NULL,
-      score INTEGER NOT NULL,
-      total INTEGER NOT NULL,
-      passed INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL DEFAULT (datetime('now'))
-    );
-    CREATE TABLE IF NOT EXISTS certificates (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      course_code TEXT NOT NULL,
-      issued_at TEXT NOT NULL DEFAULT (datetime('now')),
-      UNIQUE(user_id, course_code)
-    );
-    CREATE TABLE IF NOT EXISTS courses (
-      code TEXT PRIMARY KEY,
-      name TEXT NOT NULL,
-      flag TEXT,
-      city TEXT,
-      character_name TEXT,
-      lang TEXT,
-      data_json TEXT NOT NULL
-    );
-  `);
-  // Seed: só insere se a tabela estiver vazia.
-  const count = db.prepare('SELECT COUNT(*) AS c FROM courses').get().c;
-  if (count === 0) {
-    const insert = db.prepare('INSERT INTO courses (code, name, flag, city, character_name, lang, data_json) VALUES (?, ?, ?, ?, ?, ?, ?)');
-    for (const c of buildCourses()) {
+    for (const c of seedCourses()) {
       insert.run(c.code, c.name, c.flag, c.city, c.character, c.lang, JSON.stringify(c));
     }
   }
-  return db;
+  return sqliteDb;
 }
 
-function getDb() {
-  if (!db) return initDb();
-  return db;
+// Converte "?" em $1, $2... para o Postgres.
+function toPgParams(sql) {
+  let i = 0;
+  return sql.replace(/\?/g, () => `$${++i}`);
 }
 
-module.exports = { initDb, getDb };
+// Normaliza uma linha vinda do Postgres para o formato que a API já devolve:
+// created_at/updated_at/issued_at como string ISO (no SQLite já são texto),
+// completed/passed como 1/0 (no SQLite já são inteiros).
+function normalizeRow(row) {
+  if (!row || typeof row !== 'object') return row;
+  const out = { ...row };
+  for (const key of ['created_at', 'updated_at', 'issued_at']) {
+    if (out[key] instanceof Date) out[key] = out[key].toISOString();
+  }
+  for (const key of ['completed', 'passed']) {
+    if (typeof out[key] === 'boolean') out[key] = out[key] ? 1 : 0;
+  }
+  if (typeof out.count === 'string' && /^\d+$/.test(out.count)) out.count = Number(out.count);
+  return out;
+}
+
+async function get(sql, params = []) {
+  if (isPostgres) {
+    if (!pool) await initDb();
+    const res = await pool.query(toPgParams(sql), params);
+    return res.rows[0] ? normalizeRow(res.rows[0]) : undefined;
+  }
+  if (!sqliteDb) await initDb();
+  const row = sqliteDb.prepare(sql).get(...params);
+  return row ? normalizeRow(row) : undefined;
+}
+
+async function all(sql, params = []) {
+  if (isPostgres) {
+    if (!pool) await initDb();
+    const res = await pool.query(toPgParams(sql), params);
+    return res.rows.map(normalizeRow);
+  }
+  if (!sqliteDb) await initDb();
+  return sqliteDb.prepare(sql).all(...params).map(normalizeRow);
+}
+
+async function run(sql, params = []) {
+  if (isPostgres) {
+    if (!pool) await initDb();
+    let pgSql = toPgParams(sql);
+    let returningId = false;
+    // INSERT precisa devolver o id (no SQLite é lastInsertRowid).
+    if (/^\s*INSERT\b/i.test(sql) && !/RETURNING\b/i.test(sql)) {
+      pgSql += ' RETURNING id';
+      returningId = true;
+    }
+    const res = await pool.query(pgSql, params);
+    const id = returningId && res.rows[0] ? res.rows[0].id : undefined;
+    return { id, lastInsertRowid: id, changes: res.rowCount };
+  }
+  if (!sqliteDb) await initDb();
+  const info = sqliteDb.prepare(sql).run(...params);
+  return { id: info.lastInsertRowid, lastInsertRowid: info.lastInsertRowid, changes: info.changes };
+}
+
+async function closeDb() {
+  if (pool) {
+    const p = pool;
+    pool = null;
+    await p.end();
+  }
+  if (sqliteDb) {
+    sqliteDb.close();
+    sqliteDb = null;
+  }
+}
+
+module.exports = { initDb, getDb: initDb, get, all, run, closeDb, isPostgres };
