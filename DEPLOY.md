@@ -9,7 +9,7 @@ o domínio **lingoupidiomas.com.br** (já registrado, expira em 05/12/2027).
 ## O que já está pronto
 
 - Código do site em `~/workspace/lingoup-site/` (Node.js + Express)
-- 8 cursos, cadastro/login, progresso, provas, certificado e Pix
+- 8 cursos, cadastro/login, progresso, provas, certificado e Pix; checkout com Pix, cartão de débito e cartão de crédito (cartão em breve, via Mercado Pago)
 - `package.json` com `start` (`node server/index.js`) e Node `>= 22.5`
 - `.gitignore` (não envia `node_modules/`, `data/` nem `.env`)
 - `render.yaml` (cria o Web Service + o Postgres no Render)
@@ -63,6 +63,8 @@ ele não tem segredo nenhum.
    - `DATABASE_URL` = a Internal Database URL copiada
    - `JWT_SECRET` = clique em **Generate** (uma frase secreta longa; nunca use a do `.env.example`)
    - `PIX_KEY` = `Borgex.sualoja@gmail.com`
+   - `MERCADO_PAGO_ACCESS_TOKEN` = deixar sem preencher por enquanto; só definir quando a conta Mercado Pago do Miguel for ligada (a cobrança por cartão só começa depois disso)
+   - `LLM_PROVIDER` + `LLM_API_KEY` = deixar sem preencher por enquanto; só definir quando o Miguel criar a chave de IA dele (OpenAI ou Gemini) para ativar o diálogo aberto do chat — sem a chave, o chat funciona no modo guiado (ver README.md)
    - `PORT` = o Render já define sozinho, não precisa criar.
 5. Rode a migração para criar as tabelas (no **Shell** do Web Service, ou no
    seu computador com `psql`) — ou pule este passo: o servidor cria as tabelas
@@ -113,9 +115,12 @@ e não se perdem nos deploys.
 
 - **Nunca envie o `.env` para o GitHub** — ele tem o segredo do JWT.
 - O Pix continua **manual**: o aluno paga com a chave
-  `Borgex.sualoja@gmail.com` e a escola libera o acesso. Para cobrar e
-  liberar automaticamente, depois é preciso ligar uma conta de pagamento
-  (Mercado Pago, Asaas, Stripe) no nome do Miguel.
+  `Borgex.sualoja@gmail.com` e a escola libera o acesso. O pagamento com
+  cartão de débito e crédito será pelo **Mercado Pago**: a cobrança real por
+  cartão só começa depois de ligar a conta Mercado Pago do Miguel
+  (`MERCADO_PAGO_ACCESS_TOKEN` nas variáveis de ambiente + checkout do
+  Mercado Pago). Nenhuma conta Mercado Pago foi criada e nenhuma credencial
+  foi pedida. O site não pede nem guarda dados de cartão.
 - O plano grátis do Postgres do Render expira em 90 dias — para produção,
   use um plano pago (a partir de ~US$ 6/mês) ou outro provedor (Supabase,
   Neon).
