@@ -75,3 +75,17 @@ CREATE TABLE IF NOT EXISTS courses (
 CREATE INDEX IF NOT EXISTS idx_progress_user ON progress(user_id);
 CREATE INDEX IF NOT EXISTS idx_subscriptions_user ON subscriptions(user_id);
 CREATE INDEX IF NOT EXISTS idx_quiz_user ON quiz_attempts(user_id);
+
+-- Depoimentos enviados pelos alunos logados (POST /api/testimonials).
+-- Os 6 depoimentos ilustrativos da página continuam no HTML, não no banco.
+CREATE TABLE IF NOT EXISTS testimonials (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  course_code TEXT NOT NULL,
+  stars INTEGER NOT NULL CHECK (stars BETWEEN 1 AND 5),
+  text TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_testimonials_created ON testimonials(created_at DESC);
