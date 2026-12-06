@@ -58,6 +58,7 @@ function showAccount() {
   loadCertificates();
   loadLevelTracker();
   loadOwnerPanel();
+  loadMyAccess();
   $('account').scrollIntoView();
 }
 function refreshUserArea() {
@@ -77,6 +78,7 @@ function logout() {
   localStorage.removeItem('lingoup_token'); localStorage.removeItem('lingoup_user');
   refreshUserArea();
   loadCertificates();
+  loadMyAccess();
   showLogin();
 }
 
@@ -428,6 +430,8 @@ function exitCourseMode() {
 }
 // Reconsulta o acesso pago ao curso aberto (depois de login/assinatura)
 // e reexibe a lição atual — sem recarregar a página nem perder o chat.
+// Quando o acesso é liberado, a tela do curso muda na hora: o banner de
+// "assine" e os 🔒 do seletor somem e as 30 lições ficam abertas.
 async function refreshCourseAccess() {
   if (!currentCourse) return;
   courseAccess = false;
@@ -435,7 +439,28 @@ async function refreshCourseAccess() {
     try { courseAccess = !!(await api('/api/access/' + currentCourse.code)).hasAccess; } catch { courseAccess = false; }
   }
   if (courseAccess) pendingPlan = null;
+  syncCourseAccessUI();
   if (rerenderCurrentLesson) rerenderCurrentLesson();
+}
+// Sincroniza a tela do curso com o acesso pago: com acesso liberado, o
+// banner "1ª lição grátis / assine" some, o texto das lições vira
+// "todas liberadas" e o seletor perde os 🔒 das lições 2 a 30.
+function syncCourseAccessUI() {
+  if (!currentCourse) return;
+  const banner = document.getElementById('trial-banner');
+  if (banner) banner.classList.toggle('hidden', courseAccess);
+  const note = document.getElementById('lessons-note');
+  if (note) {
+    note.innerHTML = courseAccess
+      ? '✅ <strong>Acesso liberado!</strong> Todas as 30 lições estão abertas para você — escolha qualquer lição abaixo e estude. No nível Avançado, o treino da lição também pede para você <strong>DIGITAR</strong> a resposta no idioma.'
+      : 'Escolha a lição e estude as frases. A <strong>Lição 1 é grátis</strong> para experimentar; as lições 2 a 30 são pagas e aparecem com 🔒 até você assinar. No nível Avançado, o treino da lição também pede para você <strong>DIGITAR</strong> a resposta no idioma.';
+  }
+  const sel = document.getElementById('lesson-select');
+  if (sel) {
+    const cur = sel.value;
+    sel.innerHTML = currentCourse.lessons.map(l => `<option value="${l.number}">${l.number > 1 && !courseAccess ? '🔒 ' : ''}${l.title}</option>`).join('');
+    sel.value = cur;
+  }
 }
 // Assina o curso aberto (Pix, manual): um curso ou todos os cursos.
 // Sem nenhum alerta: depois de criar a assinatura pendente, o painel da
@@ -476,13 +501,23 @@ function copyLockedPixCode() {
   copyLockedText(PIX_CODES[plan], 'Código Pix copiado (' + (plan === 'all' ? 'R$ 29,90 — todos os cursos' : 'R$ 19,90 — um curso') + '). Cole no aplicativo do seu banco.');
 }
 // "Já paguei": confere se a escola já liberou o acesso. Se liberou, as
-// lições abrem; se ainda não, avisa na tela para tentar de novo depois.
+// lições abrem e o QR Code/pagamento some na hora — sem recarregar a
+// página; se ainda não, avisa na tela para tentar de novo depois.
 async function checkPaymentReleased() {
   if (!currentCourse) return;
   const btn = document.getElementById('locked-paid-btn');
   if (btn) btn.disabled = true;
+  const wasLocked = !courseAccess;
   await refreshCourseAccess();
-  if (courseAccess) return; // o acesso liberado já reexibiu a lição aberta
+  if (courseAccess) {
+    // Acesso liberado: confirma na tela, no topo da área da lição, que
+    // o pagamento sumiu e as 30 lições estão abertas.
+    if (wasLocked) {
+      const area = document.getElementById('lesson-area');
+      if (area) area.insertAdjacentHTML('afterbegin', '<p class="release-success">✅ <strong>Acesso liberado!</strong> O QR Code e o pagamento sumiram — todas as 30 lições de ' + esc(currentCourse.name) + ' estão abertas para você. Bom estudo! 🎉</p>');
+    }
+    return; // o acesso liberado já reexibiu a lição aberta
+  }
   const msg = document.getElementById('locked-pay-msg');
   if (msg) msg.textContent = 'Ainda não confirmado — a escola confere o pagamento e libera. Tente de novo em alguns minutos.';
   if (btn) btn.disabled = false;
@@ -556,10 +591,10 @@ async function openCourse(code) {
     <p><button class="btn outline" onclick="exitCourseMode()">← Voltar para todos os cursos</button></p>
     <h2>${c.flag} ${c.name} — com ${c.character}</h2>
     <p class="muted">${c.city} • ${c.modules} módulos • ${c.lessons.length} lições • 3 níveis</p>
-    ${courseAccess ? '' : `<p class="trial-banner">🎉 <strong>1ª lição grátis!</strong> Na Lição 1 você já aprende a se apresentar em ${c.name} — seu nome, de onde você é, e a dizer que está aprendendo o idioma. Para continuar da Lição 2 em diante, assine: <strong>R$ 19,90/mês</strong> só este curso ou <strong>R$ 29,90/mês</strong> todos os cursos, pagando por Pix.</p>`}
+    ${courseAccess ? '' : `<p class="trial-banner" id="trial-banner">🎉 <strong>1ª lição grátis!</strong> Na Lição 1 você já aprende a se apresentar em ${c.name} — seu nome, de onde você é, e a dizer que está aprendendo o idioma. Para continuar da Lição 2 em diante, assine: <strong>R$ 19,90/mês</strong> só este curso ou <strong>R$ 29,90/mês</strong> todos os cursos, pagando por Pix.</p>`}
     <div id="level-panel"></div>
     <h3>📚 Lições do curso</h3>
-    <p class="muted">Escolha a lição e estude as frases. A <strong>Lição 1 é grátis</strong> para experimentar${courseAccess ? '' : '; as lições 2 a 30 são pagas e aparecem com 🔒 até você assinar'}. No nível Avançado, o treino da lição também pede para você <strong>DIGITAR</strong> a resposta no idioma.</p>
+    <p class="muted" id="lessons-note">Escolha a lição e estude as frases. A <strong>Lição 1 é grátis</strong> para experimentar${courseAccess ? '' : '; as lições 2 a 30 são pagas e aparecem com 🔒 até você assinar'}. No nível Avançado, o treino da lição também pede para você <strong>DIGITAR</strong> a resposta no idioma.</p>
     <label class="lesson-select-label">Lição: <select id="lesson-select">${c.lessons.map(l => `<option value="${l.number}">${l.number > 1 && !courseAccess ? '🔒 ' : ''}${l.title}</option>`).join('')}</select></label>
     <div id="lesson-area"></div>
     <h3>💬 Converse com ${c.character}</h3>
@@ -1264,6 +1299,55 @@ async function loadPaymentMethods() {
   } catch { selectPaymentMethod('pix'); }
 }
 
+// ---------- Pagamento some para quem já pagou ----------
+// O que o aluno logado já tem liberado (GET /api/my-access): plano "all"
+// (todos os 8 cursos) e os cursos do plano "single". A página inicial
+// usa isso para NÃO mostrar o QR Code Pix de um curso/plano que o aluno
+// já pagou: depois de liberado, o pagamento some e as aulas abrem.
+let myAccess = { hasAll: false, courses: [] };
+async function loadMyAccess() {
+  myAccess = { hasAll: false, courses: [] };
+  if (token) {
+    try {
+      const d = await api('/api/my-access');
+      myAccess = { hasAll: !!d.hasAll, courses: Array.isArray(d.courses) ? d.courses : [] };
+    } catch { /* sem acesso carregado: mostra o pagamento normal */ }
+  }
+  syncPaymentSection();
+}
+// O plano/curso escolhido no momento já está liberado para o aluno?
+function accessCoversSelected() {
+  if (!token) return false;
+  if (myAccess.hasAll) return true;
+  if (selectedPlan === 'single' && selectedCourseCode) return myAccess.courses.includes(selectedCourseCode);
+  return false;
+}
+// Esconde o pagamento da página inicial para o que já foi pago: com o
+// plano "all", some o QR Code e o quadro do plano por completo; com um
+// curso só, some quando o curso escolhido é o que já foi pago. Visitante,
+// aluno sem login e curso ainda não pago continuam vendo o pagamento.
+function syncPaymentSection() {
+  const pixBox = $('pix-box');
+  const planBox = $('selected-plan-box');
+  const note = $('access-note');
+  const hideAllPay = !!(token && myAccess.hasAll);
+  const covered = accessCoversSelected();
+  if (pixBox) pixBox.classList.toggle('hidden', hideAllPay || covered);
+  if (planBox) planBox.classList.toggle('hidden', hideAllPay || covered || !selectedPlan);
+  if (note) {
+    if (hideAllPay) {
+      note.textContent = '✅ Você já tem acesso a todos os 8 cursos! É só escolher um curso e começar a estudar — sem pagar de novo.';
+      note.classList.remove('hidden');
+    } else if (covered) {
+      note.textContent = '✅ Você já tem acesso a ' + (selectedCourseName || 'este curso') + '! É só entrar no curso e estudar — sem pagar de novo.';
+      note.classList.remove('hidden');
+    } else {
+      note.textContent = '';
+      note.classList.add('hidden');
+    }
+  }
+}
+
 // ---------- Toque no curso → rola para o pagamento ----------
 // Quando o aluno toca num curso (ou em "todos os cursos"), a página
 // rola sozinha e suave até a área de pagamento (Pix), já com
@@ -1281,8 +1365,7 @@ function highlightPaymentArea() {
 }
 function updateSelectedPlanBox() {
   const box = $('selected-plan-box');
-  if (!box || !selectedPlan) return;
-  box.classList.remove('hidden');
+  if (!box || !selectedPlan) { syncPaymentSection(); return; }
   updatePixQr();
   const methodLabel = 'Pix';
   if (selectedPlan === 'all') {
@@ -1295,6 +1378,8 @@ function updateSelectedPlanBox() {
     $('enter-course-free').textContent = '▶ Entrar no curso — 1ª lição grátis';
   }
   $('confirm-subscribe').textContent = 'Assinar e pagar por Pix';
+  // Quem já pagou este plano/curso não vê o quadro nem o QR Code.
+  syncPaymentSection();
 }
 function scrollToPayment() {
   updateSelectedPlanBox();
@@ -1331,6 +1416,11 @@ $('confirm-subscribe').addEventListener('click', async () => {
   if (selectedPlan === 'single' && !selectedCourseCode) {
     msg.textContent = 'Toque em um curso acima para escolher qual idioma assinar.';
     $('courses').scrollIntoView({ behavior: 'smooth' });
+    return;
+  }
+  // Quem já pagou este plano/curso não cria outra assinatura pendente.
+  if (accessCoversSelected()) {
+    msg.textContent = 'Você já tem acesso a ' + (selectedPlan === 'all' ? 'todos os cursos' : (selectedCourseName || 'este curso')) + ' — é só entrar no curso e estudar.';
     return;
   }
   try {
@@ -1481,6 +1571,7 @@ backBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smo
 refreshUserArea();
 if (user && token) showAccount(); else { $('account').classList.add('hidden'); $('auth').classList.remove('hidden'); }
 loadPaymentMethods();
+loadMyAccess();
 loadCertificates();
 loadStudentTestimonials();
 setupTestimonialForm();
