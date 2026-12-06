@@ -545,7 +545,7 @@ async function openCourse(code) {
     }
     area.innerHTML = `
       <h3>${lesson.title} (50 minutos)</h3>
-      ${lesson.phrases.map((p, i) => `<div class="phrase"><div><strong>${p.text}</strong><br><span class="muted">${p.translation}</span></div><button onclick="speakPhrase(${i})">🔊 Ouvir</button></div>`).join('')}
+      ${lesson.phrases.map((p, i) => `<div class="phrase"><div><strong>${p.text}</strong><br><span class="muted">${p.translation}</span>${p.pronunciation ? `<br><span class="pron">🗣️ Pronúncia: ${p.pronunciation}</span>` : ''}</div><button onclick="speakPhrase(${i})">🔊 Ouvir</button></div>`).join('')}
       <h4>✏️ Treino da lição</h4>
       <p class="muted">Responda e toque em "Verificar respostas". ${lesson.level === 'avancado' ? 'No Avançado, uma pergunta pede para você DIGITAR a resposta no idioma — sem escolher opção.' : ''}</p>
       ${lesson.quiz.map((q, i) => q.type === 'typing'
@@ -1147,6 +1147,22 @@ async function setupTestimonialForm() {
   // Guarda a sincronização para ser chamada quando o login mudar.
   setupTestimonialForm.sync = syncFormVisibility;
 }
+
+// Contador de visitas: conta esta visita uma vez por sessão e mostra
+// o total no canto inferior esquerdo ("X pessoas já entraram no site").
+// Se o contador falhar, a página continua normal — só não mostra o número.
+async function recordVisit() {
+  try {
+    if (!sessionStorage.getItem('lingoup_visit_counted')) {
+      await api('/api/visit', { method: 'POST' });
+      sessionStorage.setItem('lingoup_visit_counted', '1');
+    }
+    const d = await api('/api/visits');
+    $('visit-count').textContent = Number(d.visits || 0).toLocaleString('pt-BR');
+    $('visit-counter').classList.remove('hidden');
+  } catch (e) { /* contador indisponível: não mostra o número */ }
+}
+recordVisit();
 
 // Botão voltar ao topo: aparece ao rolar para baixo.
 const backBtn = $('back-to-top');
