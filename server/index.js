@@ -571,11 +571,16 @@ app.post('/api/progress', authMiddleware, async (req, res) => {
     DO UPDATE SET completed = excluded.completed, score = excluded.score, updated_at = CURRENT_TIMESTAMP`,
     [req.user.id, courseCode, lessonId, completed ? true : false, score ?? null]);
   // Lição concluída: marca o dia de hoje (São Paulo) na sequência de
-  // estudo e devolve os pontos e a sequência atualizados.
+  // estudo e devolve os pontos e a sequência atualizados. Se gravar o dia
+  // falhar, o progresso da lição já foi salvo acima — não quebra a resposta.
   let studyStats = null;
   if (completed) {
-    await recordStudyDay(req.user.id, saoPauloDate());
-    studyStats = await computeStudyStats(req.user.id);
+    try {
+      await recordStudyDay(req.user.id, saoPauloDate());
+      studyStats = await computeStudyStats(req.user.id);
+    } catch (e) {
+      console.error('Pontos/sequência: não foi possível registrar o dia de estudo:', e.message);
+    }
   }
   res.json({ message: 'Progresso salvo.', ...(studyStats ? { studyStats } : {}) });
 });

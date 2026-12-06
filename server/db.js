@@ -108,9 +108,10 @@ const SQLITE_SCHEMA = `
   -- quando o aluno conclui uma lição (POST /api/progress com completed=1)
   -- e preenchida para o progresso antigo pelo backfill em server/index.js.
   CREATE TABLE IF NOT EXISTS study_days (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     study_date TEXT NOT NULL,
-    PRIMARY KEY (user_id, study_date)
+    UNIQUE(user_id, study_date)
   );
 `;
 
@@ -141,6 +142,12 @@ async function initDb() {
     // Bancos criados antes da cobrança por cartão (Mercado Pago): guarda o
     // id do pagamento aprovado, para ativar a assinatura e auditar depois.
     await pool.query(`ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS mercadopago_payment_id TEXT`);
+    // Bancos criados antes dos pontos/sequência: a tabela study_days nasceu
+    // sem coluna id, mas db.run() no Postgres devolve "RETURNING id" em todo
+    // INSERT — sem a coluna, gravar o dia de estudo falhava e quebrava até
+    // o salvamento da lição (POST /api/progress). SERIAL (e não IDENTITY)
+    // porque o ALTER de coluna identity exige NOT NULL prévio.
+    await pool.query(`ALTER TABLE study_days ADD COLUMN IF NOT EXISTS id SERIAL`);
     const { rows } = await pool.query('SELECT COUNT(*) AS c FROM courses');
     if (Number(rows[0].c) === 0) {
       for (const c of seedCourses()) {
@@ -170,6 +177,13 @@ async function initDb() {
   // id do pagamento aprovado, para ativar a assinatura e auditar depois.
   try {
     sqliteDb.exec('ALTER TABLE subscriptions ADD COLUMN mercadopago_payment_id TEXT');
+  } catch (e) {
+    if (!String(e.message).includes('duplicate column')) throw e;
+  }
+  // Bancos criados antes dos pontos/sequência: a tabela study_days nasceu
+  // sem coluna id (ver o ALTER do Postgres acima).
+  try {
+    sqliteDb.exec('ALTER TABLE study_days ADD COLUMN id INTEGER');
   } catch (e) {
     if (!String(e.message).includes('duplicate column')) throw e;
   }
