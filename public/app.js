@@ -923,6 +923,27 @@ $('login-form').addEventListener('submit', async e => {
 // (em breve — o provedor será o Mercado Pago; a cobrança real só começa
 // depois de ligar a conta Mercado Pago do Miguel). Nenhum dado de cartão é
 // pedido ou guardado neste site.
+// QR Codes Pix de verdade (BR Code / EMV), um por plano, gerados a partir
+// da chave Borgex.sualoja@gmail.com com o valor certo e CRC16 válido.
+// As imagens estão em assets/pix-1990.png e assets/pix-2990.png; o texto
+// abaixo é o código "copia e cola" completo de cada QR Code.
+const PIX_CODES = {
+  single: '00020126460014br.gov.bcb.pix0124Borgex.sualoja@gmail.com520400005303986540519.905802BR5915LINGOUP IDIOMAS6009SAO PAULO62150511LINGOUP1990630494D6',
+  all: '00020126460014br.gov.bcb.pix0124Borgex.sualoja@gmail.com520400005303986540529.905802BR5915LINGOUP IDIOMAS6009SAO PAULO62150511LINGOUP299063048902'
+};
+const PIX_QR = {
+  single: { img: 'assets/pix-1990.png', label: 'R$ 19,90', desc: 'um curso', alt: 'QR Code Pix da LINGOUP IDIOMAS — R$ 19,90' },
+  all: { img: 'assets/pix-2990.png', label: 'R$ 29,90', desc: 'todos os cursos', alt: 'QR Code Pix da LINGOUP IDIOMAS — R$ 29,90' }
+};
+// Mostra o QR Code do plano escolhido (o valor do QR muda com o plano).
+function updatePixQr() {
+  const plan = selectedPlan === 'all' ? 'all' : 'single';
+  const qr = PIX_QR[plan];
+  const img = $('pix-qr-img');
+  if (img) { img.src = qr.img; img.alt = qr.alt; }
+  const amt = $('pix-qr-amount');
+  if (amt) amt.innerHTML = '<strong>' + qr.label + '</strong> — ' + qr.desc;
+}
 let paymentMethod = 'pix';
 let paymentMethods = [];
 // Curso/plano escolhidos pelo aluno ao tocar num curso ou num plano:
@@ -966,6 +987,7 @@ function updateSelectedPlanBox() {
   const box = $('selected-plan-box');
   if (!box || !selectedPlan) return;
   box.classList.remove('hidden');
+  updatePixQr();
   const methodLabel = paymentMethod === 'pix' ? 'Pix' : (paymentMethod === 'debit' ? 'cartão de débito (Mercado Pago)' : 'cartão de crédito (Mercado Pago)');
   if (selectedPlan === 'all') {
     $('selected-plan-title').textContent = 'Você escolheu: Todos os cursos';
@@ -1032,6 +1054,13 @@ $('copy-pix').addEventListener('click', async () => {
   const key = $('pix-key').textContent.trim();
   try { await navigator.clipboard.writeText(key); } catch { const t = document.createElement('textarea'); t.value = key; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
   $('copy-msg').textContent = 'Chave Pix copiada: ' + key;
+});
+// Copia o código Pix completo (o mesmo do QR Code) para colar no banco.
+$('copy-pix-code').addEventListener('click', async () => {
+  const plan = selectedPlan === 'all' ? 'all' : 'single';
+  const code = PIX_CODES[plan];
+  try { await navigator.clipboard.writeText(code); } catch { const t = document.createElement('textarea'); t.value = code; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+  $('copy-msg').textContent = 'Código Pix copiado (' + (plan === 'all' ? 'R$ 29,90 — todos os cursos' : 'R$ 19,90 — um curso') + '). Cole no aplicativo do seu banco.';
 });
 $('cta-start').addEventListener('click', () => { if (user) $('courses').scrollIntoView(); else showRegister(); });
 $('cta-prices').addEventListener('click', () => $('prices').scrollIntoView());
