@@ -65,6 +65,8 @@ main{max-width:1120px;margin:0 auto;padding:0 20px 20px}
 .btn.outline:hover{border-color:var(--teal);color:var(--teal-dark)}
 .btn-teal{background:var(--teal);color:#fff}
 .btn-teal:hover{background:var(--teal-dark)}
+.btn.danger{background:var(--bad);color:#fff}
+.btn.danger:hover{filter:brightness(.9)}
 
 /* ---------- Seções e cartões ---------- */
 section{scroll-margin-top:84px}
@@ -378,6 +380,8 @@ body.course-mode #back-to-top{display:block}
 .owner-status{font-weight:700;font-size:.92rem}
 .owner-status.pending{color:var(--amber-dark)}
 .owner-status.active{color:var(--good)}
+.owner-status.cancelled{color:var(--bad)}
+.owner-confirm{font-weight:700;font-size:.92rem}
 .owner-released{font-weight:700;color:var(--good);font-size:.92rem}
 .owner-error{color:var(--bad);font-weight:600;margin:6px 0 0;width:100%}
 @media (max-width:640px){

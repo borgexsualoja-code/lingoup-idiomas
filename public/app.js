@@ -851,7 +851,7 @@ async function loadOwnerPanel() {
     const subs = data.subscriptions || [];
     const fmtBRL = v => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     const rowHTML = s => `
-      <div class="owner-row" data-sub-id="${s.id}">
+      <div class="owner-row" data-sub-id="${s.id}" data-status="${s.status}">
         <div class="owner-info">
           <strong>${esc(s.studentName)}</strong>
           <span class="muted">${esc(s.studentEmail)}</span>
@@ -859,16 +859,15 @@ async function loadOwnerPanel() {
           <span class="muted">📅 ${esc(s.createdAtSaoPaulo)} • Pix</span>
         </div>
         <div class="owner-action">
-          ${s.status === 'pending'
-            ? `<span class="owner-status pending">⏳ Aguardando pagamento</span><button class="btn primary" onclick="activateSubscription(${s.id}, this)">✅ Liberar acesso</button>`
-            : `<span class="owner-status active">✅ Ativo</span><span class="muted">Acesso liberado</span>`}
+          ${ownerActionHTML(s)}
         </div>
       </div>`;
     const pending = subs.filter(s => s.status === 'pending');
-    const active = subs.filter(s => s.status !== 'pending');
+    const active = subs.filter(s => s.status === 'active');
+    const cancelled = subs.filter(s => s.status === 'cancelled');
     box.innerHTML = `
       <h3>👑 Painel do dono</h3>
-      <p class="muted">Confira no aplicativo do Mercado Pago o Pix recebido (valor R$ 19,90 ou R$ 29,90) e a data/hora — o nome e o e-mail do aluno estão na lista abaixo. Depois de conferir, toque em Liberar acesso.</p>
+      <p class="muted">Confira no aplicativo do Mercado Pago o Pix recebido (valor R$ 19,90 ou R$ 29,90) e a data/hora — o nome e o e-mail do aluno estão na lista abaixo. Depois de conferir, toque em Liberar acesso. Para tirar o acesso de um aluno, toque em Cancelar.</p>
       <div id="owner-pending-wrap">
         <h4>⏳ Aguardando liberação (${pending.length})</h4>
         ${pending.length ? pending.map(rowHTML).join('') : '<p class="muted owner-empty">Ninguém aguardando liberação no momento.</p>'}
@@ -876,48 +875,114 @@ async function loadOwnerPanel() {
       <div id="owner-active-wrap">
         <h4>✅ Acessos liberados (${active.length})</h4>
         ${active.length ? active.map(rowHTML).join('') : '<p class="muted owner-empty">Nenhum acesso liberado ainda.</p>'}
+      </div>
+      <div id="owner-cancelled-wrap">
+        <h4>🚫 Cancelados (${cancelled.length})</h4>
+        ${cancelled.length ? cancelled.map(rowHTML).join('') : '<p class="muted owner-empty">Nenhum acesso cancelado.</p>'}
       </div>`;
   } catch { box.innerHTML = ''; }
 }
+// Botões de cada linha do painel do dono, conforme o status da assinatura.
+function ownerActionHTML(s) {
+  if (s.status === 'pending') return `<span class="owner-status pending">⏳ Aguardando pagamento</span><button class="btn primary" onclick="activateSubscription(${s.id}, this)">✅ Liberar acesso</button><button class="btn outline" onclick="askCancelSubscription(${s.id}, this)">❌ Cancelar</button>`;
+  if (s.status === 'cancelled') return `<span class="owner-status cancelled">🚫 Cancelado</span><button class="btn primary" onclick="activateSubscription(${s.id}, this)">✅ Liberar novamente</button>`;
+  return `<span class="owner-status active">✅ Ativo</span><button class="btn outline" onclick="askCancelSubscription(${s.id}, this)">❌ Cancelar acesso</button>`;
+}
+// Reconta as linhas dos três grupos do painel e mostra/esconde o texto
+// de "vazio" de cada um, sem recarregar a página.
+function refreshOwnerGroups() {
+  const groups = [
+    ['owner-pending-wrap', '⏳ Aguardando liberação', 'Ninguém aguardando liberação no momento.'],
+    ['owner-active-wrap', '✅ Acessos liberados', 'Nenhum acesso liberado ainda.'],
+    ['owner-cancelled-wrap', '🚫 Cancelados', 'Nenhum acesso cancelado.'],
+  ];
+  for (const [wrapId, title, emptyText] of groups) {
+    const w = document.getElementById(wrapId);
+    if (!w) continue;
+    const n = w.querySelectorAll('.owner-row').length;
+    const h = w.querySelector('h4');
+    if (h) h.textContent = `${title} (${n})`;
+    const empty = w.querySelector('.owner-empty');
+    if (n === 0 && !empty) w.insertAdjacentHTML('beforeend', `<p class="muted owner-empty">${emptyText}</p>`);
+    if (n > 0 && empty) empty.remove();
+  }
+}
+function moveOwnerRow(row, wrapId) {
+  const w = document.getElementById(wrapId);
+  if (!row || !w) return;
+  w.appendChild(row);
+  refreshOwnerGroups();
+}
 // Libera o acesso de um aluno (só o dono). Atualiza a linha na hora, sem
 // recarregar a página e sem alerta: o aluno vê a liberação ao tocar em
-// "Já paguei — verificar liberação" na lição.
+// "Já paguei — verificar liberação" na lição. Também serve para liberar
+// NOVAMENTE uma assinatura cancelada.
 async function activateSubscription(id, btn) {
   if (!btn) return;
+  const label = btn.textContent;
   btn.disabled = true;
   btn.textContent = 'Liberando...';
   try {
     await api('/api/admin/subscriptions/' + id + '/activate', { method: 'POST' });
     const row = btn.closest('.owner-row');
     const action = row ? row.querySelector('.owner-action') : null;
-    if (action) action.innerHTML = `<span class="owner-status active">✅ Ativo</span><span class="owner-released">Acesso liberado! O aluno já pode estudar.</span>`;
+    if (row) row.dataset.status = 'active';
+    if (action) action.innerHTML = `<span class="owner-status active">✅ Ativo</span><span class="owner-released">Acesso liberado! O aluno já pode estudar.</span><button class="btn outline" onclick="askCancelSubscription(${id}, this)">❌ Cancelar acesso</button>`;
     if (row) {
       row.classList.add('released');
       // Move a linha para a seção de liberados e atualiza as contagens,
       // sem recarregar a página e sem refazer a lista inteira.
-      const pendingWrap = document.getElementById('owner-pending-wrap');
-      const activeWrap = document.getElementById('owner-active-wrap');
-      if (pendingWrap && activeWrap) {
-        const emptyActive = activeWrap.querySelector('.owner-empty');
-        if (emptyActive) emptyActive.remove();
-        activeWrap.appendChild(row);
-        const countRows = w => w.querySelectorAll('.owner-row').length;
-        const ph = pendingWrap.querySelector('h4');
-        if (ph) ph.textContent = `⏳ Aguardando liberação (${countRows(pendingWrap)})`;
-        const ah = activeWrap.querySelector('h4');
-        if (ah) ah.textContent = `✅ Acessos liberados (${countRows(activeWrap)})`;
-        if (countRows(pendingWrap) === 0 && !pendingWrap.querySelector('.owner-empty')) {
-          pendingWrap.insertAdjacentHTML('beforeend', '<p class="muted owner-empty">Ninguém aguardando liberação no momento.</p>');
-        }
-      }
+      moveOwnerRow(row, 'owner-active-wrap');
     }
   } catch (e) {
     btn.disabled = false;
-    btn.textContent = '✅ Liberar acesso';
+    btn.textContent = label;
     const row = btn.closest('.owner-row');
     const msg = row ? row.querySelector('.owner-error') : null;
     if (msg) msg.remove();
     if (row) row.insertAdjacentHTML('beforeend', `<p class="owner-error">${esc(e.message || 'Não foi possível liberar. Tente de novo.')}</p>`);
+  }
+}
+// Pede confirmação NA LINHA antes de cancelar (nunca confirm/alert do
+// navegador): os botões viram "Tem certeza? Sim, cancelar / Voltar".
+function askCancelSubscription(id, btn) {
+  const row = btn.closest('.owner-row');
+  const action = row ? row.querySelector('.owner-action') : null;
+  if (!action) return;
+  action.innerHTML = `<span class="owner-confirm">Tem certeza?</span><button class="btn danger" onclick="cancelSubscription(${id}, this)">Sim, cancelar</button><button class="btn outline" onclick="restoreOwnerAction(${id}, this)">Voltar</button>`;
+}
+// Volta os botões originais da linha, conforme o status dela.
+function restoreOwnerAction(id, btn) {
+  const row = btn.closest('.owner-row');
+  const action = row ? row.querySelector('.owner-action') : null;
+  if (!action) return;
+  const status = row ? (row.dataset.status || 'pending') : 'pending';
+  action.innerHTML = ownerActionHTML({ id, status });
+}
+// Cancela o acesso de um aluno (só o dono): pendente ou ativo vira
+// cancelado e o aluno perde o acesso na hora. A linha vai para o grupo
+// "Cancelados", de onde pode ser liberada de novo.
+async function cancelSubscription(id, btn) {
+  if (!btn) return;
+  btn.disabled = true;
+  btn.textContent = 'Cancelando...';
+  try {
+    await api('/api/admin/subscriptions/' + id + '/cancel', { method: 'POST' });
+    const row = btn.closest('.owner-row');
+    if (row) {
+      row.dataset.status = 'cancelled';
+      row.classList.remove('released');
+      const action = row.querySelector('.owner-action');
+      if (action) action.innerHTML = ownerActionHTML({ id, status: 'cancelled' });
+      moveOwnerRow(row, 'owner-cancelled-wrap');
+    }
+  } catch (e) {
+    const row = btn.closest('.owner-row');
+    const action = row ? row.querySelector('.owner-action') : null;
+    if (action) action.innerHTML = ownerActionHTML({ id, status: row ? (row.dataset.status || 'pending') : 'pending' });
+    const msg = row ? row.querySelector('.owner-error') : null;
+    if (msg) msg.remove();
+    if (row) row.insertAdjacentHTML('beforeend', `<p class="owner-error">${esc(e.message || 'Não foi possível cancelar. Tente de novo.')}</p>`);
   }
 }
 // Painel de nível dentro da página do curso (aba do curso).
