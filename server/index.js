@@ -418,6 +418,68 @@ app.post('/api/admin/subscriptions/:id/cancel', authMiddleware, ownerOnly, async
   res.json({ message: 'Acesso cancelado. O aluno não consegue mais abrir as lições deste curso.', subscription: { id: updated.id, status: updated.status, plan: updated.plan, courseCode: updated.course_code } });
 });
 
+// ---------- Alunos do Painel do dono ----------
+// Quantos alunos há e quem está estudando: resumo + lista de alunos
+// (nunca a conta do dono), com cursos ativos, lições concluídas, pontos,
+// sequência e último dia de estudo. Reusa computeStudyStats — as mesmas
+// regras dos pontos/sequência do aluno (10 por lição + 50 por prova do
+// Avançado aprovada, sequência de dias seguidos no calendário de São
+// Paulo). Nenhum dia de estudo é inventado: só entram os dias gravados
+// em study_days. Nunca devolve hash de senha nem token.
+app.get('/api/admin/students', authMiddleware, ownerOnly, async (req, res) => {
+  const users = await db.all('SELECT id, name, email, created_at FROM users WHERE LOWER(email) != ? ORDER BY created_at DESC', [OWNER_EMAIL]);
+  const today = saoPauloDate();
+  const weekAgo = shiftDate(today, -6); // últimos 7 dias, incluindo hoje
+  const fmtDate = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric' });
+  // Formata uma data 'YYYY-MM-DD' sem deixar o fuso mudar o dia: meio-dia
+  // UTC é de manhã em São Paulo, então o dia formatado é o mesmo.
+  const fmtDay = (d) => {
+    if (!d) return null;
+    const [y, m, day] = String(d).slice(0, 10).split('-').map(Number);
+    if (!y || !m || !day) return null;
+    return fmtDate.format(new Date(Date.UTC(y, m - 1, day, 12)));
+  };
+  const students = [];
+  for (const u of users) {
+    const stats = await computeStudyStats(u.id);
+    const subs = await db.all(`SELECT s.plan, s.course_code, c.name AS course_name
+      FROM subscriptions s LEFT JOIN courses c ON c.code = s.course_code
+      WHERE s.user_id = ? AND s.status = 'active'`, [u.id]);
+    const hasAll = subs.some(s => s.plan === 'all');
+    const courses = hasAll ? [] : subs.filter(s => s.plan === 'single').map(s => ({ code: s.course_code, name: s.course_name || s.course_code }));
+    const last = stats.lastStudyDay;
+    const status = last === today ? 'today' : (last && last >= weekAgo ? 'week' : 'inactive');
+    const statusLabel = status === 'today' ? '🟢 Estudando hoje' : (status === 'week' ? '🟡 Estudou esta semana' : '⚪ Inativo');
+    students.push({
+      name: u.name, email: u.email,
+      registeredAt: fmtDay(studyDateFromTimestamp(u.created_at)),
+      hasAll, courses,
+      lessonsCompleted: stats.lessonsCompleted,
+      points: stats.points,
+      streakDays: stats.streakDays, bestStreak: stats.bestStreak,
+      lastStudyDay: last,
+      lastStudyDayFormatted: fmtDay(last) || 'nunca estudou',
+      status, statusLabel,
+    });
+  }
+  // Mais recentemente ativos primeiro; quem nunca estudou vai por último.
+  students.sort((a, b) => {
+    if (a.lastStudyDay && b.lastStudyDay) return a.lastStudyDay < b.lastStudyDay ? 1 : -1;
+    if (a.lastStudyDay) return -1;
+    if (b.lastStudyDay) return 1;
+    return 0;
+  });
+  res.json({
+    summary: {
+      totalStudents: students.length,
+      activeSubscribers: students.filter(s => s.hasAll || s.courses.length > 0).length,
+      studyingToday: students.filter(s => s.status === 'today').length,
+      studyingThisWeek: students.filter(s => s.status === 'today' || s.status === 'week').length,
+    },
+    students,
+  });
+});
+
 // ---------- Conversa aberta com o professor (IA) ----------
 // O aluno dialoga abertamente com o professor no idioma estudado: o
 // professor responde livremente, corrige os erros com carinho e faz uma
