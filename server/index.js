@@ -275,6 +275,18 @@ app.get('/api/access/:courseCode', authMiddleware, async (req, res) => {
   res.json({ courseCode: req.params.courseCode, hasAccess: !!match, plan: match ? match.plan : null });
 });
 
+// ---------- Meu acesso (para esconder o pagamento do que já foi pago) ----------
+// O aluno logado vê de uma vez tudo que já tem liberado: se tem o plano
+// "all" (todos os cursos) e a lista de cursos do plano "single". O site
+// usa isso para NÃO mostrar o QR Code Pix de um curso/plano que o aluno
+// já pagou — depois de liberado, o pagamento some e as aulas abrem.
+app.get('/api/my-access', authMiddleware, async (req, res) => {
+  const subs = await db.all("SELECT * FROM subscriptions WHERE user_id = ? AND status = 'active'", [req.user.id]);
+  const hasAll = subs.some(s => s.plan === 'all');
+  const courses = [...new Set(subs.filter(s => s.plan === 'single' && s.course_code).map(s => s.course_code))];
+  res.json({ hasAll, courses });
+});
+
 // ---------- Formas de pagamento ----------
 // Só Pix, por decisão do dono da escola: pagamento manual com a chave
 // abaixo. A escola confere o pagamento e libera o acesso. Não há
