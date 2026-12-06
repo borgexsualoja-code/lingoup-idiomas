@@ -14,6 +14,17 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const PIX_KEY = process.env.PIX_KEY || 'Borgex.sualoja@gmail.com';
 const PLANS = { single: { priceCents: 1990, label: 'Um curso' }, all: { priceCents: 2990, label: 'Todos os cursos' } };
+// Dono da escola (Painel do dono): a conta logada com este e-mail é a do
+// dono. Ele cria a conta com esse e-mail e o painel aparece para ele —
+// sem senha de administrador separada nem variável de ambiente.
+const OWNER_EMAIL = 'borgex.sualoja@gmail.com';
+function isOwner(req) {
+  return String((req.user && req.user.email) || '').toLowerCase() === OWNER_EMAIL;
+}
+function ownerOnly(req, res, next) {
+  if (!isOwner(req)) return res.status(403).json({ error: 'Só o dono da escola pode ver esta área.' });
+  next();
+}
 // Voz do personagem: feminina para Emma, Ana, Olena e Layla; masculina para
 // Diego, Hugo, Felix e Kenji. Usado quando o curso no banco ainda não tem
 // characterGender gravado (seed antigo).
@@ -328,9 +339,56 @@ app.get('/api/subscribe/:id', authMiddleware, async (req, res) => {
 });
 
 // Liberação manual (uso interno da escola — em produção, proteger com senha de administrador).
+// ATENÇÃO: a autoativação pelo próprio aluno foi REMOVIDA. Antes, qualquer
+// aluno logado ativava a própria assinatura pendente sem pagar (o UPDATE
+// casava user_id = req.user.id). Agora esta rota sempre devolve 403: só o
+// dono libera o acesso, pelo Painel do dono (POST /api/admin/...).
 app.post('/api/subscribe/:id/activate', authMiddleware, async (req, res) => {
-  await db.run("UPDATE subscriptions SET status = 'active' WHERE id = ? AND user_id = ?", [req.params.id, req.user.id]);
-  res.json({ message: 'Assinatura ativada.' });
+  return res.status(403).json({ error: 'Só a escola libera o acesso, depois de confirmar o pagamento por Pix. Pague com a chave Pix e toque em "Já paguei — verificar liberação" na lição.' });
+});
+
+// ---------- Painel do dono (só o dono, e-mail Borgex.sualoja@gmail.com) ----------
+// Lista todas as assinaturas (pendentes primeiro, mais recentes primeiro)
+// para o dono conferir o Pix recebido e liberar o acesso de cada aluno.
+app.get('/api/admin/subscriptions', authMiddleware, ownerOnly, async (req, res) => {
+  const rows = await db.all(`SELECT s.id, s.user_id, s.plan, s.course_code, s.price_cents, s.status,
+      s.payment_method, s.created_at, u.name AS student_name, u.email AS student_email,
+      c.name AS course_name
+    FROM subscriptions s
+    JOIN users u ON u.id = s.user_id
+    LEFT JOIN courses c ON c.code = s.course_code
+    ORDER BY CASE WHEN s.status = 'pending' THEN 0 ELSE 1 END, s.created_at DESC, s.id DESC`);
+  const fmt = new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit',
+  });
+  res.json({
+    subscriptions: rows.map(s => ({
+      id: s.id,
+      studentName: s.student_name,
+      studentEmail: s.student_email,
+      courseCode: s.course_code,
+      courseName: s.plan === 'all' ? 'Todos os cursos' : (s.course_name || s.course_code || ''),
+      plan: s.plan,
+      planLabel: PLANS[s.plan] ? PLANS[s.plan].label : s.plan,
+      priceCents: s.price_cents,
+      amountBRL: Number((s.price_cents / 100).toFixed(2)),
+      status: s.status,
+      paymentMethod: s.payment_method,
+      createdAt: s.created_at,
+      createdAtSaoPaulo: fmt.format(new Date(s.created_at)),
+    })),
+  });
+});
+
+// Liberar o acesso de um aluno (só o dono). A assinatura passa a ativa e
+// o aluno vê as lições abertas ao tocar em "Já paguei — verificar liberação".
+app.post('/api/admin/subscriptions/:id/activate', authMiddleware, ownerOnly, async (req, res) => {
+  const sub = await db.get('SELECT * FROM subscriptions WHERE id = ?', [req.params.id]);
+  if (!sub) return res.status(404).json({ error: 'Assinatura não encontrada.' });
+  await db.run("UPDATE subscriptions SET status = 'active' WHERE id = ?", [req.params.id]);
+  const updated = await db.get('SELECT * FROM subscriptions WHERE id = ?', [req.params.id]);
+  res.json({ message: 'Acesso liberado! O aluno já pode estudar.', subscription: { id: updated.id, status: updated.status, plan: updated.plan, courseCode: updated.course_code } });
 });
 
 // ---------- Conversa aberta com o professor (IA) ----------
