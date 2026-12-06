@@ -104,9 +104,10 @@ CREATE INDEX IF NOT EXISTS idx_testimonials_created ON testimonials(created_at D
 -- quando o aluno conclui uma lição (POST /api/progress com completed=1)
 -- e preenchida para o progresso antigo pelo backfill em server/index.js.
 CREATE TABLE IF NOT EXISTS study_days (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   study_date DATE NOT NULL,
-  PRIMARY KEY (user_id, study_date)
+  UNIQUE (user_id, study_date)
 );
 
 CREATE INDEX IF NOT EXISTS idx_study_days_user ON study_days(user_id);
