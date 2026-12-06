@@ -383,6 +383,193 @@ const BEGINNER_DIALOGUES = {
   ]
 };
 
+// ---------- Lição 1 — o gancho gratuito ----------
+// A Lição 1 é grátis para todos e precisa fisgar: 12 frases para o
+// aluno já se apresentar no idioma HOJE — dizer olá, o próprio nome,
+// de onde é, que está aprendendo o idioma — e uma frase de carinho
+// pelo idioma. O diálogo de estreia é a primeira conversa com o
+// professor-personagem do curso (o aluno se apresenta a ele). A
+// pronúncia segue o mesmo formato do guia existente (só fr/uk/de/ar/ja).
+const LESSON1_PHRASES = {
+  en: [
+    ["Hello!", "Olá!"],
+    ["My name is ...", "Meu nome é ..."],
+    ["I am from Brazil.", "Eu sou do Brasil."],
+    ["Nice to meet you!", "Prazer em conhecer você!"],
+    ["How are you?", "Como você está?"],
+    ["I am fine, thank you!", "Estou bem, obrigado(a)!"],
+    ["I speak a little English.", "Eu falo um pouco de inglês."],
+    ["I am learning English.", "Eu estou aprendendo inglês."],
+    ["Thank you very much!", "Muito obrigado(a)!"],
+    ["Please.", "Por favor."],
+    ["I love learning English!", "Eu amo aprender inglês!"],
+    ["See you soon!", "Até logo!"],
+  ],
+  es: [
+    ["¡Hola!", "Olá!"],
+    ["Me llamo ...", "Meu nome é ..."],
+    ["Soy de Brasil.", "Eu sou do Brasil."],
+    ["¡Mucho gusto!", "Prazer em conhecer você!"],
+    ["¿Cómo estás?", "Como você está?"],
+    ["Estoy muy bien, ¡gracias!", "Estou muito bem, obrigado(a)!"],
+    ["Hablo un poco de español.", "Eu falo um pouco de espanhol."],
+    ["Estoy aprendiendo español.", "Eu estou aprendendo espanhol."],
+    ["¡Muchas gracias!", "Muito obrigado(a)!"],
+    ["Por favor.", "Por favor."],
+    ["¡Me encanta aprender español!", "Eu amo aprender espanhol!"],
+    ["¡Hasta pronto!", "Até logo!"],
+  ],
+  pt: [
+    ["Olá!", "Olá!"],
+    ["Meu nome é ...", "Meu nome é ..."],
+    ["Eu sou do Brasil.", "Eu sou do Brasil."],
+    ["Prazer em conhecê-lo(a)!", "Prazer em conhecê-lo(a)!"],
+    ["Como você está?", "Como você está?"],
+    ["Estou muito bem, obrigado(a)!", "Estou muito bem, obrigado(a)!"],
+    ["Eu falo um pouco de português.", "Eu falo um pouco de português."],
+    ["Eu estou aprendendo português.", "Eu estou aprendendo português."],
+    ["Muito obrigado(a)!", "Muito obrigado(a)!"],
+    ["Por favor.", "Por favor."],
+    ["Eu amo aprender português!", "Eu amo aprender português!"],
+    ["Até logo!", "Até logo!"],
+  ],
+  fr: [
+    ["Bonjour !", "Olá!"],
+    ["Je m'appelle ...", "Meu nome é ..."],
+    ["Je viens du Brésil.", "Eu sou do Brasil."],
+    ["Enchanté(e) !", "Prazer em conhecer você!"],
+    ["Comment allez-vous ?", "Como você está?"],
+    ["Je vais très bien, merci !", "Estou muito bem, obrigado(a)!"],
+    ["Je parle un peu français.", "Eu falo um pouco de francês."],
+    ["J'apprends le français.", "Eu estou aprendendo francês."],
+    ["Merci beaucoup !", "Muito obrigado(a)!"],
+    ["S'il vous plaît.", "Por favor."],
+    ["J'adore apprendre le français !", "Eu amo aprender francês!"],
+    ["À bientôt !", "Até logo!"],
+  ],
+  uk: [
+    ["Привіт!", "Olá!"],
+    ["Мене звати ...", "Meu nome é ..."],
+    ["Я з Бразилії.", "Eu sou do Brasil."],
+    ["Приємно познайомитися!", "Prazer em conhecer você!"],
+    ["Як справи?", "Como você está?"],
+    ["У мене все добре, дякую!", "Estou muito bem, obrigado(a)!"],
+    ["Я трохи розмовляю українською.", "Eu falo um pouco de ucraniano."],
+    ["Я вивчаю українську мову.", "Eu estou aprendendo ucraniano."],
+    ["Дуже дякую!", "Muito obrigado(a)!"],
+    ["Будь ласка.", "Por favor."],
+    ["Я обожнюю вивчати українську!", "Eu amo aprender ucraniano!"],
+    ["До зустрічі!", "Até logo!"],
+  ],
+  de: [
+    ["Hallo!", "Olá!"],
+    ["Ich heiße ...", "Meu nome é ..."],
+    ["Ich komme aus Brasilien.", "Eu sou do Brasil."],
+    ["Freut mich!", "Prazer em conhecer você!"],
+    ["Wie geht es dir?", "Como você está?"],
+    ["Mir geht es sehr gut, danke!", "Estou muito bem, obrigado(a)!"],
+    ["Ich spreche ein bisschen Deutsch.", "Eu falo um pouco de alemão."],
+    ["Ich lerne Deutsch.", "Eu estou aprendendo alemão."],
+    ["Vielen Dank!", "Muito obrigado(a)!"],
+    ["Bitte.", "Por favor."],
+    ["Ich liebe es, Deutsch zu lernen!", "Eu amo aprender alemão!"],
+    ["Bis bald!", "Até logo!"],
+  ],
+  ar: [
+    ["مرحباً!", "Olá!"],
+    ["اسمي ...", "Meu nome é ..."],
+    ["أنا من البرازيل.", "Eu sou do Brasil."],
+    ["تشرفت بمعرفتك!", "Prazer em conhecer você!"],
+    ["كيف حالك؟", "Como você está?"],
+    ["أنا بخير جداً، شكراً!", "Estou muito bem, obrigado(a)!"],
+    ["أتحدث القليل من العربية.", "Eu falo um pouco de árabe."],
+    ["أنا أتعلم العربية.", "Eu estou aprendendo árabe."],
+    ["شكراً جزيلاً!", "Muito obrigado(a)!"],
+    ["من فضلك.", "Por favor."],
+    ["أحب تعلم العربية!", "Eu amo aprender árabe!"],
+    ["إلى اللقاء!", "Até logo!"],
+  ],
+  ja: [
+    ["こんにちは！", "Olá!"],
+    ["私の名前は…です。", "Meu nome é ..."],
+    ["私はブラジルから来ました。", "Eu sou do Brasil."],
+    ["はじめまして！", "Prazer em conhecer você!"],
+    ["お元気ですか？", "Como você está?"],
+    ["元気です、ありがとうございます！", "Estou muito bem, obrigado(a)!"],
+    ["日本語を少し話せます。", "Eu falo um pouco de japonês."],
+    ["私は日本語を勉強しています。", "Eu estou aprendendo japonês."],
+    ["ありがとうございます！", "Muito obrigado(a)!"],
+    ["お願いします。", "Por favor."],
+    ["日本語を勉強するのが大好きです！", "Eu amo aprender japonês!"],
+    ["またね！", "Até logo!"],
+  ],
+};
+
+// Pronúncia das 12 frases da Lição 1, no mesmo formato do guia
+// existente (só para os idiomas mais difíceis). Índices alinhados com
+// LESSON1_PHRASES.
+const LESSON1_PRONUNCIATION = {
+  fr: ["bon-júr", "je ma-pél ...", "je vi-ã du brê-zíl", "ãn-chan-tê", "com-mã ta-lê vú", "je vê trê bi-ã, mér-si", "je párl ã pêu frãn-sê", "ja-prã le frãn-sê", "mér-si bô-cú", "síl vu plê", "ja-dór a-prãn-dre le frãn-sê", "a bi-ãn-tô"],
+  uk: ["Pryvit! (lê-se: prí-vit)", "Mene zvaty ... (lê-se: mê-ne zvá-ti)", "Ya z Brazyliyi. (lê-se: iá z bra-zí-lii)", "Pryyemno poznayomytysya! (lê-se: pri-iêm-no poz-na-iô-mi-ti-sia)", "Yak spravy? (lê-se: iák sprá-vi)", "U mene vse dobre, dyakuyu! (lê-se: u mê-ne vsê dô-bre, di-a-kú-iu)", "Ya trokhy rozmovlyayu ukrayinskoyu. (lê-se: iá trô-rri roz-mov-liá-iu u-kra-ín-skoiu)", "Ya vyvchayu ukrayinsku movu. (lê-se: iá viv-tchá-iu u-kra-ín-sku mô-vu)", "Duzhe dyakuyu! (lê-se: dú-je di-a-kú-iu)", "Bud laska. (lê-se: bud lás-ka)", "Ya obozhnyuyu vyvchaty ukrayinsku! (lê-se: iá o-boj-niú-iu viv-tchá-ti u-kra-ín-sku)", "Do zustrichi! (lê-se: do zús-trit-chi)"],
+  de: ["rálô", "irr rái-se ...", "irr kôme aus bra-zílien", "fróit mir", "vi guêt es dir?", "mía guêt es zér gut, dánke", "irr chprérre áin bís-chen dóitch", "irr lérne dóitch", "fílen dank", "bíte", "irr líbe es, dóitch tsu lérnen", "bis balt"],
+  ar: ["Marhaban! (lê-se: mar-rá-bam)", "Ismi ... (lê-se: ís-mi)", "Ana min al-Brazil. (lê-se: ána min al-bra-zíl)", "Tasharraftu bima'rifatik! (lê-se: ta-char-ráf-tu bi-ma-ri-fá-tik)", "Kaifa haluk? (lê-se: kêifa rá-luk)", "Ana bikhair jiddan, shukran! (lê-se: ána bi-ráir djíd-dam, chuc-rán)", "Atahaddathu al-qalil min al-'arabiyya. (lê-se: a-ta-rád-da-tu al-ca-líl min al-a-ra-bí-ia)", "Ana ata'allamu al-'arabiyya. (lê-se: ána a-ta-á-la-mu al-a-ra-bí-ia)", "Shukran jazeelan! (lê-se: chuc-rán dja-zí-lam)", "Min fadlik. (lê-se: min fád-lik)", "Uhibbu ta'allum al-'arabiyya! (lê-se: u-ríb-bu ta-á-lum al-a-ra-bí-ia)", "Ila al-liqa! (lê-se: íla al-li-cá)"],
+  ja: ["Konnichiwa! (lê-se: con-níti-uá)", "Watashi no namae wa ... desu. (lê-se: uá-tá-chi nô na-máe uá ... dês)", "Watashi wa Burajiru kara kimashita. (lê-se: uá-tá-chi uá bu-rá-jí-ru ká-ra ki-má-chi-tá)", "Hajimemashite! (lê-se: rá-dji-mê-má-chi-tê)", "Ogenki desu ka? (lê-se: ô-guên-ki dês ká)", "Genki desu, arigatou gozaimasu! (lê-se: guên-ki dês, a-ri-gá-tô go-zái-más)", "Nihongo o sukoshi hanasemasu. (lê-se: ni-rôn-gô ô su-kô-chi ra-ná-sê-más)", "Watashi wa Nihongo o benkyou shiteimasu. (lê-se: uá-tá-chi uá ni-rôn-gô ô bên-kiô chi-têi-más)", "Arigatou gozaimasu! (lê-se: a-ri-gá-tô go-zái-más)", "Onegaishimasu. (lê-se: ô-nê-gái-chi-más)", "Nihongo o benkyou suru no ga daisuki desu! (lê-se: ni-rôn-gô ô bên-kiô sú-ru nô gá dai-sú-ki dês)", "Mata ne! (lê-se: má-tá nê)"],
+};
+
+// Diálogo de estreia da Lição 1: a primeira conversa do aluno com o
+// professor-personagem do curso — o aluno se apresenta a ele. O
+// formato é o mesmo dos outros diálogos (falas A/B com tradução).
+const LESSON1_DIALOGUES = {
+  en: [
+    ["A", "Hello! I am Emma, your teacher. Welcome to your first lesson!", "Olá! Eu sou a Emma, sua professora. Bem-vindo(a) à sua primeira lição!"],
+    ["B", "Hello, Emma! My name is ... . Nice to meet you!", "Olá, Emma! Meu nome é ... . Prazer em conhecê-lo(a)!"],
+    ["A", "Nice to meet you too! Where are you from?", "Prazer em conhecê-lo(a) também! De onde você é?"],
+    ["B", "I am from Brazil. I am learning English!", "Eu sou do Brasil. Eu estou aprendendo inglês!"],
+  ],
+  es: [
+    ["A", "¡Hola! Soy Diego, tu profesor. ¡Bienvenido(a) a tu primera clase!", "Olá! Eu sou o Diego, seu professor. Bem-vindo(a) à sua primeira aula!"],
+    ["B", "¡Hola, Diego! Me llamo ... . ¡Mucho gusto!", "Olá, Diego! Meu nome é ... . Prazer em conhecê-lo(a)!"],
+    ["A", "¡Mucho gusto! ¿De dónde eres?", "Prazer em conhecê-lo(a) também! De onde você é?"],
+    ["B", "Soy de Brasil. ¡Estoy aprendiendo español!", "Eu sou do Brasil. Eu estou aprendendo espanhol!"],
+  ],
+  pt: [
+    ["A", "Olá! Eu sou a Ana, sua professora. Bem-vindo(a) à sua primeira lição!", "Olá! Eu sou a Ana, sua professora. Bem-vindo(a) à sua primeira lição!"],
+    ["B", "Olá, Ana! Meu nome é ... . Prazer em conhecê-lo(a)!", "Olá, Ana! Meu nome é ... . Prazer em conhecê-lo(a)!"],
+    ["A", "Prazer em conhecê-lo(a) também! De onde você é?", "Prazer em conhecê-lo(a) também! De onde você é?"],
+    ["B", "Eu sou do Brasil. Eu estou aprendendo português!", "Eu sou do Brasil. Eu estou aprendendo português!"],
+  ],
+  fr: [
+    ["A", "Bonjour ! Je suis Hugo, ton professeur. Bienvenue dans ta première leçon !", "Olá! Eu sou o Hugo, seu professor. Bem-vindo(a) à sua primeira lição!"],
+    ["B", "Bonjour, Hugo ! Je m'appelle ... . Enchanté(e) !", "Olá, Hugo! Meu nome é ... . Prazer em conhecê-lo(a)!"],
+    ["A", "Enchanté(e) ! D'où viens-tu ?", "Prazer em conhecê-lo(a) também! De onde você é?"],
+    ["B", "Je viens du Brésil. J'apprends le français !", "Eu sou do Brasil. Eu estou aprendendo francês!"],
+  ],
+  uk: [
+    ["A", "Привіт! Я Олена, твоя вчителька. Ласкаво просимо на твій перший урок!", "Olá! Eu sou a Olena, sua professora. Bem-vindo(a) à sua primeira lição!"],
+    ["B", "Привіт, Олено! Мене звати ... . Приємно познайомитися!", "Olá, Olena! Meu nome é ... . Prazer em conhecê-lo(a)!"],
+    ["A", "Мені теж приємно! Звідки ти?", "Prazer em conhecê-lo(a) também! De onde você é?"],
+    ["B", "Я з Бразилії. Я вивчаю українську мову!", "Eu sou do Brasil. Eu estou aprendendo ucraniano!"],
+  ],
+  de: [
+    ["A", "Hallo! Ich bin Felix, dein Lehrer. Willkommen zu deiner ersten Lektion!", "Olá! Eu sou o Felix, seu professor. Bem-vindo(a) à sua primeira lição!"],
+    ["B", "Hallo, Felix! Ich heiße ... . Freut mich!", "Olá, Felix! Meu nome é ... . Prazer em conhecê-lo(a)!"],
+    ["A", "Freut mich auch! Woher kommst du?", "Prazer em conhecê-lo(a) também! De onde você é?"],
+    ["B", "Ich komme aus Brasilien. Ich lerne Deutsch!", "Eu sou do Brasil. Eu estou aprendendo alemão!"],
+  ],
+  ar: [
+    ["A", "مرحباً! أنا ليلى، معلمتك. أهلاً بك في درسك الأول!", "Olá! Eu sou a Layla, sua professora. Bem-vindo(a) à sua primeira lição!"],
+    ["B", "مرحباً يا ليلى! اسمي ... . تشرفت بمعرفتك!", "Olá, Layla! Meu nome é ... . Prazer em conhecê-lo(a)!"],
+    ["A", "تشرفت بمعرفتك أيضاً! من أين أنت؟", "Prazer em conhecê-lo(a) também! De onde você é?"],
+    ["B", "أنا من البرازيل. أنا أتعلم العربية!", "Eu sou do Brasil. Eu estou aprendendo árabe!"],
+  ],
+  ja: [
+    ["A", "こんにちは！私はケンジ、あなたの先生です。最初のレッスンへようこそ！", "Olá! Eu sou o Kenji, seu professor. Bem-vindo(a) à sua primeira lição!"],
+    ["B", "こんにちは、ケンジさん！私の名前は…です。はじめまして！", "Olá, Kenji! Meu nome é ... . Prazer em conhecê-lo(a)!"],
+    ["A", "はじめまして！どこから来ましたか？", "Prazer em conhecê-lo(a) também! De onde você é?"],
+    ["B", "私はブラジルから来ました。私は日本語を勉強しています！", "Eu sou do Brasil. Eu estou aprendendo japonês!"],
+  ],
+};
+
 // ---------- Intermediário ampliado ----------
 // 8 frases novas por idioma (nível B1–B2), somadas às 12 do banco
 // original: o Intermediário passa a ter 20 frases por idioma e cada
@@ -839,17 +1026,34 @@ function buildLessons(code) {
       for (let l = 0; l < 2; l++) {
         n++;
         if (level.id === 'iniciante') {
-          // 12 frases por lição, girando no banco de 20 (a Lição 1 traz
-          // as 12 primeiras, na ordem).
-          const start = ((n - 1) * 8) % beginnerPool.length;
-          const phrases = [];
-          for (let i = 0; i < 12; i++) {
-            const idx = (start + i) % beginnerPool.length;
-            const [text, translation] = beginnerPool[idx];
-            const pron = idx < pool.length
-              ? (PRONUNCIATION[code] && PRONUNCIATION[code][idx])
-              : (PRONUNCIATION_EXTRA[code] && PRONUNCIATION_EXTRA[code][idx - pool.length]);
-            phrases.push({ text, translation, ...(pron ? { pronunciation: pron } : {}) });
+          // Lição 1 é o "gancho" gratuito: frases para o aluno já se
+          // apresentar no idioma, diálogo de estreia com o professor e
+          // título próprio. A Lição 2 ganha um título que mostra o que
+          // vem pela frente. As lições 3–10 giram no banco de 20, como
+          // antes — nada muda nelas nem nos outros níveis.
+          let phrases;
+          let dialogue;
+          let title = `Lição ${n} — ${MODULE_NAMES[level.id][m]}`;
+          if (n === 1) {
+            phrases = LESSON1_PHRASES[code].map(([text, translation], i) => {
+              const pron = LESSON1_PRONUNCIATION[code] && LESSON1_PRONUNCIATION[code][i];
+              return { text, translation, ...(pron ? { pronunciation: pron } : {}) };
+            });
+            dialogue = LESSON1_DIALOGUES[code].map(([speaker, text, translation]) => ({ speaker, text, translation }));
+            title = `Lição 1 — Sua primeira conversa em ${lang.name}`;
+          } else {
+            if (n === 2) title = 'Lição 2 — Família, comida e sua primeira conversa completa';
+            const start = ((n - 1) * 8) % beginnerPool.length;
+            phrases = [];
+            for (let i = 0; i < 12; i++) {
+              const idx = (start + i) % beginnerPool.length;
+              const [text, translation] = beginnerPool[idx];
+              const pron = idx < pool.length
+                ? (PRONUNCIATION[code] && PRONUNCIATION[code][idx])
+                : (PRONUNCIATION_EXTRA[code] && PRONUNCIATION_EXTRA[code][idx - pool.length]);
+              phrases.push({ text, translation, ...(pron ? { pronunciation: pron } : {}) });
+            }
+            dialogue = BEGINNER_DIALOGUES[code][m].map(([speaker, text, translation]) => ({ speaker, text, translation }));
           }
           const mc = (question, options) => ({ question, options, answer: 0 });
           lessons.push({
@@ -857,10 +1061,10 @@ function buildLessons(code) {
             number: n,
             level: level.id,
             module: MODULE_NAMES[level.id][m],
-            title: `Lição ${n} — ${MODULE_NAMES[level.id][m]}`,
+            title,
             durationMinutes: 50,
             phrases,
-            dialogue: BEGINNER_DIALOGUES[code][m].map(([speaker, text, translation]) => ({ speaker, text, translation })),
+            dialogue,
             quiz: [
               mc(`Como se diz "${phrases[0].translation}" em ${lang.name}?`, [phrases[0].text, phrases[1].text, phrases[2].text, phrases[3].text]),
               mc(`O que significa "${phrases[1].text}"?`, [phrases[1].translation, phrases[2].translation, phrases[0].translation, phrases[3].translation]),
@@ -964,4 +1168,4 @@ function buildCourses() {
   }));
 }
 
-module.exports = { LANGUAGES, LEVELS, PHRASES, PRONUNCIATION, BEGINNER_EXTRA, PRONUNCIATION_EXTRA, BEGINNER_DIALOGUES, INTERMEDIATE_EXTRA, PRONUNCIATION_INTERMEDIATE_EXTRA, INTERMEDIATE_DIALOGUES, ADVANCED_EXTRA, PRONUNCIATION_ADVANCED_EXTRA, ADVANCED_DIALOGUES, READINGS, MUSIC, buildCourses };
+module.exports = { LANGUAGES, LEVELS, PHRASES, PRONUNCIATION, BEGINNER_EXTRA, PRONUNCIATION_EXTRA, BEGINNER_DIALOGUES, LESSON1_PHRASES, LESSON1_PRONUNCIATION, LESSON1_DIALOGUES, INTERMEDIATE_EXTRA, PRONUNCIATION_INTERMEDIATE_EXTRA, INTERMEDIATE_DIALOGUES, ADVANCED_EXTRA, PRONUNCIATION_ADVANCED_EXTRA, ADVANCED_DIALOGUES, READINGS, MUSIC, buildCourses };
