@@ -900,9 +900,43 @@ async function loadOwnerPanel() {
     const pending = subs.filter(s => s.status === 'pending');
     const active = subs.filter(s => s.status === 'active');
     const cancelled = subs.filter(s => s.status === 'cancelled');
+    // Quantos alunos há e quem está estudando (seção "Alunos"). Se a
+    // lista de alunos falhar, o painel continua com as assinaturas.
+    let studentsHTML = '';
+    try {
+      const studentsData = await api('/api/admin/students');
+      const summary = studentsData.summary || {};
+      const students = studentsData.students || [];
+      const studentRowHTML = st => {
+        const coursesText = st.hasAll ? 'Todos os cursos' : (st.courses.length ? st.courses.map(c => esc(c.name)).join(', ') : 'Sem assinatura ativa');
+        const statusClass = st.status === 'today' ? 'active' : (st.status === 'week' ? 'pending' : 'inactive');
+        return `
+      <div class="owner-row student-row">
+        <div class="owner-info">
+          <strong>${esc(st.name)}</strong>
+          <span class="muted">${esc(st.email)}</span>
+          <span><span class="owner-status ${statusClass}">${esc(st.statusLabel)}</span> • ${coursesText}</span>
+          <span class="muted">⭐ ${st.points} pontos • 🔥 ${st.streakDays} dias seguidos • 📚 ${st.lessonsCompleted} lições concluídas</span>
+          <span class="muted">📅 Último estudo: ${esc(st.lastStudyDayFormatted)} • Cadastrado em ${esc(st.registeredAt || '—')}</span>
+        </div>
+      </div>`;
+      };
+      studentsHTML = `
+      <div id="owner-students-wrap">
+        <h4>👥 Alunos (${summary.totalStudents || 0})</h4>
+        <div class="owner-stats">
+          <div class="owner-stat"><strong>${summary.totalStudents || 0}</strong><span>Total de alunos</span></div>
+          <div class="owner-stat"><strong>${summary.activeSubscribers || 0}</strong><span>Assinantes ativos</span></div>
+          <div class="owner-stat"><strong>${summary.studyingToday || 0}</strong><span>Estudando hoje</span></div>
+          <div class="owner-stat"><strong>${summary.studyingThisWeek || 0}</strong><span>Estudaram esta semana</span></div>
+        </div>
+        ${students.length ? students.map(studentRowHTML).join('') : '<p class="muted owner-empty">Nenhum aluno cadastrado ainda.</p>'}
+      </div>`;
+    } catch { studentsHTML = ''; }
     box.innerHTML = `
       <h3>👑 Painel do dono</h3>
       <p class="muted">Confira no aplicativo do Mercado Pago o Pix recebido (valor R$ 19,90 ou R$ 29,90) e a data/hora — o nome e o e-mail do aluno estão na lista abaixo. Depois de conferir, toque em Liberar acesso. Para tirar o acesso de um aluno, toque em Cancelar.</p>
+      ${studentsHTML}
       <div id="owner-pending-wrap">
         <h4>⏳ Aguardando liberação (${pending.length})</h4>
         ${pending.length ? pending.map(rowHTML).join('') : '<p class="muted owner-empty">Ninguém aguardando liberação no momento.</p>'}
