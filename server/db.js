@@ -113,6 +113,17 @@ const SQLITE_SCHEMA = `
     study_date TEXT NOT NULL,
     UNIQUE(user_id, study_date)
   );
+  -- "Acertou tudo" na Lição 1 (nota máxima no treino da 1ª lição):
+  -- só um selo de exibição na conta do aluno. NÃO abre lição paga —
+  -- o acesso continua dependendo só da assinatura ativa (hasAccess).
+  -- O servidor corrige as respostas com o gabarito dele antes de gravar.
+  CREATE TABLE IF NOT EXISTS quiz_perfect (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    course_code TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(user_id, course_code)
+  );
 `;
 
 // O schema do Postgres é o próprio arquivo de migração — uma única fonte
