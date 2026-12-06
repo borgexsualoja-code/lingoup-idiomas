@@ -19,10 +19,11 @@
     --shadow:0 10px 30px rgba(0,0,0,.45);
   }
 }
-html{scroll-behavior:smooth}
-body{margin:0;font-family:"Public Sans",system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+html{scroll-behavior:smooth;overflow-x:hidden;overflow-x:clip}
+body{margin:0;font-family:"Public Sans",system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;overflow-x:hidden;overflow-x:clip}
 h1,h2,h3{font-family:"Bricolage Grotesque","Public Sans",sans-serif;line-height:1.12;margin:0}
-img{max-width:100%;display:block}
+img,video{max-width:100%}
+img{display:block}
 a{color:var(--teal-dark)}
 .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
 main{max-width:1120px;margin:0 auto;padding:0 20px 20px}
@@ -424,3 +425,60 @@ footer a{color:var(--teal-dark);font-weight:700}
 .story p{font-size:1.05rem;margin:0 0 14px}
 .story p:last-child{margin-bottom:0}
 .story-quote{font-family:Georgia,'Times New Roman',serif;font-size:1.25rem;font-style:italic;font-weight:700;color:var(--amber-dark);text-align:center;margin-top:20px !important}
+
+/* ---------- Celular: o site se ajusta ao tamanho exato da tela ----------
+   Causa encontrada (medido com renderização real a 320/360/411px): o
+   seletor de lições (#lesson-select) tinha width:auto + min-width:260px,
+   então ele crescia até o texto da opção mais longa (544px) e alargava a
+   página inteira — o navegador do celular expandia a viewport (411px
+   viravam 593px) e tudo encolhia, com a faixa bege sobrando à direita.
+   A correção principal é o seletor com largura total no celular; o resto
+   é uma revisão completa para nada mais estourar a largura da tela.
+   Nada aqui muda o layout do computador. */
+.phrase > div{min-width:0;overflow-wrap:break-word}
+.phrase strong,.pron{overflow-wrap:break-word}
+.dlg-msg{overflow-wrap:break-word}
+.course-body h3{flex-wrap:wrap}
+#chat-form input{min-width:0}
+.cert-courses{display:block;overflow-x:auto}
+.cert-code{white-space:normal;word-break:break-all}
+.cert-name{overflow-wrap:break-word}
+@media (max-width:640px){
+  /* Conteúdo usa toda a largura do celular, com menos margem lateral. */
+  main{padding:0 12px 16px}
+  .wrap{padding:0 12px}
+  .card{padding:16px}
+  .hero{padding:28px 0 20px}
+  section.block{padding:30px 0 8px}
+  .appstrip{padding:20px}
+  .story{padding:20px}
+  /* CAUSA PRINCIPAL: o seletor de lições nunca pode ser mais largo que
+     a tela — no celular ele ocupa 100% da largura do cartão. */
+  .lesson-select-label{display:block}
+  .lesson-select-label select{width:100%;max-width:100%;min-width:0;margin-left:0}
+  /* Formulário do chat: o campo de texto vai sozinho na linha de cima e
+     os botões dividem a linha de baixo — nada estoura a tela. */
+  #chat-form{flex-wrap:wrap}
+  #chat-form input{flex:1 1 100%}
+  #chat-form .mic-btn,#chat-form .btn{flex:1;white-space:normal;text-align:center}
+  /* Videochamada menor no celular, sem cobrir o professor. */
+  .vc-avatar{width:140px;height:140px}
+  .vc-selfview{width:88px;height:66px}
+  .vc-screen{min-height:200px;padding:20px 12px 16px}
+  /* Certificado cabe no celular: menos preenchimento, letras menores. */
+  .certificate{padding:22px 12px 18px}
+  .cert-name{font-size:28px}
+  .cert-title{font-size:20px}
+  .cert-course{font-size:20px}
+  .cert-signature{max-width:100%}
+  /* Topo mais compacto em telas bem estreitas. */
+  .brand{font-size:1rem}
+  .brand img{width:34px;height:34px}
+  .topbar{padding:8px 12px}
+}
+@media (max-width:400px){
+  /* Grades com coluna mínima de 300px estouravam telas de 320px:
+     aqui tudo vira uma coluna só. */
+  .grid,.testimonials,.plans,.steps{grid-template-columns:1fr}
+  .locked-prices{grid-template-columns:1fr}
+}
