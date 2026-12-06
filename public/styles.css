@@ -136,6 +136,19 @@ input{display:block;width:100%;padding:10px 14px;margin:8px 0;border:1px solid v
 .phrase:last-of-type{border-bottom:none}
 .phrase button{flex-shrink:0}
 
+/* ---------- Mini-diálogo da lição ---------- */
+.dialogue{display:flex;flex-direction:column;gap:10px;margin:8px 0 16px}
+.dlg-msg{display:flex;gap:8px;align-items:flex-start;max-width:92%;padding:10px 12px;border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.dlg-msg.dlg-a{background:var(--surface);border:1px solid var(--line);margin-right:auto;border-top-left-radius:4px}
+.dlg-msg.dlg-b{background:var(--teal);color:#fff;margin-left:auto;border-top-right-radius:4px}
+.dlg-speaker{flex-shrink:0;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;background:var(--teal-soft);color:var(--teal-dark);border:2px solid var(--teal)}
+.dlg-b .dlg-speaker{background:var(--amber);color:var(--ink);border-color:#fff}
+.dlg-text{flex:1;min-width:0}
+.dlg-translation{font-size:14px;opacity:.85}
+.dlg-b .dlg-translation{color:rgba(255,255,255,.9)}
+.dlg-listen{flex-shrink:0;border:1px solid var(--teal);background:var(--surface);color:var(--teal-dark);border-radius:8px;padding:6px 8px;cursor:pointer;font-size:14px}
+.dlg-b .dlg-listen{border-color:#fff;background:rgba(255,255,255,.15);color:#fff}
+
 /* ---------- Conversa com o personagem ---------- */
 .chat-teacher{display:flex;align-items:center;gap:12px;background:var(--teal-soft);border-radius:12px;padding:12px;margin:12px 0}
 .chat-avatar{font-size:36px;width:56px;height:56px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:var(--surface);border-radius:50%;border:3px solid var(--teal)}

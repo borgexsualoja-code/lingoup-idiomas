@@ -53,6 +53,23 @@ function ensurePronunciation(data) {
   });
   return data;
 }
+// Bancos com seed antigo ainda têm as lições curtas (5 frases, quiz de 2):
+// completa com as lições atuais do seed (Iniciante com 12 frases, quiz de
+// 4 e mini-diálogo), sem recriar o banco — igual ao backfill de leitura,
+// música e pronúncia acima. Os IDs das lições não mudam, então o progresso
+// dos alunos e os certificados continuam válidos.
+function ensureFreshLessons(data) {
+  if (!data || !Array.isArray(data.lessons)) return data;
+  const fresh = buildCourses().find(c => c.code === data.code);
+  if (!fresh) return data;
+  const stored = data.lessons[0];
+  const freshFirst = fresh.lessons[0];
+  if (!stored || !freshFirst || stored.phrases.length !== freshFirst.phrases.length ||
+      JSON.stringify(stored.phrases) !== JSON.stringify(freshFirst.phrases)) {
+    data.lessons = fresh.lessons;
+  }
+  return data;
+}
 async function courseData(code) {
   const row = await db.get('SELECT * FROM courses WHERE code = ?', [code]);
   if (!row) return null;
@@ -60,7 +77,7 @@ async function courseData(code) {
   if (!data.characterGender) data.characterGender = CHARACTER_GENDER[data.character] || 'female';
   if (!data.reading) data.reading = READINGS[data.code];
   if (!data.music) data.music = MUSIC[data.code];
-  return ensurePronunciation(data);
+  return ensureFreshLessons(ensurePronunciation(data));
 }
 async function hasAccess(userId, courseCode) {
   const subs = await db.all("SELECT * FROM subscriptions WHERE user_id = ? AND status = 'active'", [userId]);
@@ -147,7 +164,7 @@ app.get('/api/courses/:code', optionalAuthMiddleware, async (req, res) => {
   res.json({
     ...data,
     lessons: data.lessons.map(l => l.number === 1 ? l : {
-      ...l, phrases: [], quiz: [], locked: true,
+      ...l, phrases: [], quiz: [], dialogue: [], locked: true,
     }),
   });
 });

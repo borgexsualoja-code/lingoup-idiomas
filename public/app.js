@@ -158,6 +158,12 @@ function speakPhrase(i) {
   const p = (currentLesson || currentCourse.lessons[0]).phrases[i];
   if (p) speak(p.text, currentCourse.lang, currentCourse.characterGender);
 }
+// Lê uma fala do mini-diálogo da lição em voz alta, com a voz do personagem.
+function speakDialogue(i) {
+  if (!currentCourse) return;
+  const d = (currentLesson || currentCourse.lessons[0]).dialogue || [];
+  if (d[i]) speak(d[i].text, currentCourse.lang, currentCourse.characterGender);
+}
 // Mesma tolerância do servidor para corrigir o que o aluno DIGITA:
 // ignora maiúsculas, acentos, espaços extras e pontuação.
 function normalizeClientAnswer(s) {
@@ -546,6 +552,7 @@ async function openCourse(code) {
     area.innerHTML = `
       <h3>${lesson.title} (50 minutos)</h3>
       ${lesson.phrases.map((p, i) => `<div class="phrase"><div><strong>${p.text}</strong><br><span class="muted">${p.translation}</span>${p.pronunciation ? `<br><span class="pron">🗣️ Pronúncia: ${p.pronunciation}</span>` : ''}</div><button onclick="speakPhrase(${i})">🔊 Ouvir</button></div>`).join('')}
+      ${(lesson.dialogue && lesson.dialogue.length) ? `<h4>💬 Diálogo</h4><p class="muted">Leia o diálogo em ${c.name} e ouça cada fala. A tradução está logo abaixo de cada fala.</p><div class="dialogue">${lesson.dialogue.map((d, i) => `<div class="dlg-msg ${d.speaker === 'B' ? 'dlg-b' : 'dlg-a'}"><span class="dlg-speaker">${d.speaker}</span><div class="dlg-text"><strong>${d.text}</strong><br><span class="dlg-translation">${d.translation}</span></div><button class="dlg-listen" onclick="speakDialogue(${i})" title="Ouvir esta fala">🔊</button></div>`).join('')}</div>` : ''}
       <h4>✏️ Treino da lição</h4>
       <p class="muted">Responda e toque em "Verificar respostas". ${lesson.level === 'avancado' ? 'No Avançado, uma pergunta pede para você DIGITAR a resposta no idioma — sem escolher opção.' : ''}</p>
       ${lesson.quiz.map((q, i) => q.type === 'typing'
