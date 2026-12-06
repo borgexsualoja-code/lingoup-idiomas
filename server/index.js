@@ -54,18 +54,24 @@ function ensurePronunciation(data) {
   return data;
 }
 // Bancos com seed antigo ainda têm as lições curtas (5 frases, quiz de 2):
-// completa com as lições atuais do seed (Iniciante com 12 frases, quiz de
-// 4 e mini-diálogo), sem recriar o banco — igual ao backfill de leitura,
-// música e pronúncia acima. Os IDs das lições não mudam, então o progresso
-// dos alunos e os certificados continuam válidos.
+// completa com as lições atuais do seed (12 frases, quiz de 4 e
+// mini-diálogo em todos os níveis), sem recriar o banco — igual ao
+// backfill de leitura, música e pronúncia acima. Os IDs das lições não
+// mudam, então o progresso dos alunos e os certificados continuam
+// válidos. A comparação usa as lições 1, 11 e 25 (uma por nível), para
+// que uma atualização em qualquer nível seja detectada.
 function ensureFreshLessons(data) {
   if (!data || !Array.isArray(data.lessons)) return data;
   const fresh = buildCourses().find(c => c.code === data.code);
   if (!fresh) return data;
-  const stored = data.lessons[0];
-  const freshFirst = fresh.lessons[0];
-  if (!stored || !freshFirst || stored.phrases.length !== freshFirst.phrases.length ||
-      JSON.stringify(stored.phrases) !== JSON.stringify(freshFirst.phrases)) {
+  const same = (idx) => {
+    const stored = data.lessons[idx];
+    const freshLesson = fresh.lessons[idx];
+    return stored && freshLesson &&
+      stored.phrases.length === freshLesson.phrases.length &&
+      JSON.stringify(stored.phrases) === JSON.stringify(freshLesson.phrases);
+  };
+  if (!same(0) || !same(10) || !same(24)) {
     data.lessons = fresh.lessons;
   }
   return data;

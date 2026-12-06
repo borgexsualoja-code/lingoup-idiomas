@@ -1,12 +1,11 @@
 // Dados-base da LINGOUP IDIOMAS.
 // Estrutura: 8 idiomas x 3 níveis (Iniciante, Intermediário, Avançado)
 // x 5 módulos por nível = 15 módulos, 30 lições por idioma.
-// Cada lição do Iniciante (1–10) tem 12 frases com tradução, quiz com
-// 4 perguntas e um mini-diálogo do módulo. As lições 11–30 continuam com
-// 5 frases. A Lição 1 de cada idioma tem
-// frases reais e cuidadas; as demais giram um banco de frases reais
-// do idioma, para o site funcionar de verdade sem conteúdo inventado
-// na hora.
+// Cada uma das 30 lições tem 12 frases com tradução, quiz com 4
+// perguntas e um mini-diálogo do módulo. O Avançado mantém o exercício
+// de digitação no quiz. A Lição 1 de cada idioma tem frases reais e
+// cuidadas; as demais giram um banco de frases reais do idioma, para o
+// site funcionar de verdade sem conteúdo inventado na hora.
 
 const LANGUAGES = [
   { code: 'en', name: 'Inglês',    flag: '🇺🇸', city: 'Nova York',    character: 'Emma',  characterGender: 'female', lang: 'en-US', priceNote: 'English' },
@@ -227,7 +226,6 @@ const PRONUNCIATION = {
 // 8 frases novas por idioma, somadas às 12 do banco original: o
 // Iniciante passa a ter 20 frases por idioma e cada lição 1–10 traz
 // 12 frases, quiz com 4 perguntas e um mini-diálogo do módulo.
-// As lições 11–30 continuam com o formato atual (5 frases).
 const BEGINNER_EXTRA = {
   en: [
     ["One, two, three.", "Um, dois, três."],
@@ -382,6 +380,336 @@ const BEGINNER_DIALOGUES = {
     [["A", "これは私の家族です。私たちはサンパウロに住んでいます。", "Esta é a minha família. Nós moramos em São Paulo."], ["B", "ご家族は何人ですか？", "Quantas pessoas há na sua família?"], ["A", "四人です。母と父と妹と私です。", "Quatro pessoas: minha mãe, meu pai, minha irmã e eu."], ["B", "すばらしいですね！あなたの家族が好きです。", "Que legal! Eu gosto da sua família."]],
     [["A", "コーヒーをください。", "Eu gostaria de um café, por favor."], ["B", "はい。パンとチーズもいかがですか？", "Claro. Você quer pão e queijo também?"], ["A", "はい、お願いします。いくらですか？", "Sim, por favor. Quanto custa?"], ["B", "五レアルです。ありがとうございます！", "Cinco reais. Muito obrigado(a)!"]],
     [["A", "すみません、駅はどこですか？", "Com licença, onde fica a estação?"], ["B", "駅はこの近く、右側です。", "A estação fica perto daqui, à direita."], ["A", "ありがとうございます！", "Muito obrigado(a)!"], ["B", "どういたしまして。よい一日を！", "Por nada. Tenha um bom dia!"]]
+  ]
+};
+
+// ---------- Intermediário ampliado ----------
+// 8 frases novas por idioma (nível B1–B2), somadas às 12 do banco
+// original: o Intermediário passa a ter 20 frases por idioma e cada
+// lição 11–20 traz 12 frases, quiz com 4 perguntas e um mini-diálogo
+// do módulo. Temas, na ordem: (1) rotina/trabalho, (2) passado e
+// experiências, (3) viagens e direções, (4) opiniões e preferências,
+// (5) planos futuros, (6) saúde e bem-estar, (7) compras e serviços,
+// (8) cultura e atualidades.
+const INTERMEDIATE_EXTRA = {
+  en: [
+    ["I usually start work at eight o'clock.", "Eu geralmente começo a trabalhar às oito horas."],
+    ["I have already visited three countries.", "Eu já visitei três países."],
+    ["Could you tell me how to get to the museum?", "Você poderia me dizer como chegar ao museu?"],
+    ["In my opinion, this book is better than the film.", "Na minha opinião, este livro é melhor que o filme."],
+    ["Next year, I will study abroad for six months.", "No ano que vem, vou estudar no exterior por seis meses."],
+    ["You should rest and drink plenty of water.", "Você deveria descansar e beber bastante água."],
+    ["I would like to return this shirt because it is too small.", "Eu gostaria de devolver esta camisa porque ela é muito pequena."],
+    ["The news says the festival starts this weekend.", "As notícias dizem que o festival começa neste fim de semana."]
+  ],
+  es: [
+    ["Normalmente empiezo a trabajar a las ocho.", "Eu geralmente começo a trabalhar às oito horas."],
+    ["Ya he visitado tres países.", "Eu já visitei três países."],
+    ["¿Podría decirme cómo llegar al museo?", "Você poderia me dizer como chegar ao museu?"],
+    ["En mi opinión, este libro es mejor que la película.", "Na minha opinião, este livro é melhor que o filme."],
+    ["El año que viene estudiaré en el extranjero durante seis meses.", "No ano que vem, vou estudar no exterior por seis meses."],
+    ["Deberías descansar y beber mucha agua.", "Você deveria descansar e beber bastante água."],
+    ["Quisiera devolver esta camisa porque es muy pequeña.", "Eu gostaria de devolver esta camisa porque ela é muito pequena."],
+    ["Las noticias dicen que el festival empieza este fin de semana.", "As notícias dizem que o festival começa neste fim de semana."]
+  ],
+  pt: [
+    ["Eu geralmente começo a trabalhar às oito horas.", "Eu geralmente começo a trabalhar às oito horas."],
+    ["Eu já visitei três países.", "Eu já visitei três países."],
+    ["Você poderia me dizer como chegar ao museu?", "Você poderia me dizer como chegar ao museu?"],
+    ["Na minha opinião, este livro é melhor que o filme.", "Na minha opinião, este livro é melhor que o filme."],
+    ["No ano que vem, vou estudar no exterior por seis meses.", "No ano que vem, vou estudar no exterior por seis meses."],
+    ["Você deveria descansar e beber bastante água.", "Você deveria descansar e beber bastante água."],
+    ["Eu gostaria de devolver esta camisa porque ela é muito pequena.", "Eu gostaria de devolver esta camisa porque ela é muito pequena."],
+    ["As notícias dizem que o festival começa neste fim de semana.", "As notícias dizem que o festival começa neste fim de semana."]
+  ],
+  fr: [
+    ["Je commence généralement le travail à huit heures.", "Eu geralmente começo a trabalhar às oito horas."],
+    ["J’ai déjà visité trois pays.", "Eu já visitei três países."],
+    ["Pourriez-vous me dire comment aller au musée ?", "Você poderia me dizer como chegar ao museu?"],
+    ["À mon avis, ce livre est meilleur que le film.", "Na minha opinião, este livro é melhor que o filme."],
+    ["L’année prochaine, j’étudierai à l’étranger pendant six mois.", "No ano que vem, vou estudar no exterior por seis meses."],
+    ["Vous devriez vous reposer et boire beaucoup d’eau.", "Você deveria descansar e beber bastante água."],
+    ["Je voudrais rendre cette chemise parce qu’elle est trop petite.", "Eu gostaria de devolver esta camisa porque ela é muito pequena."],
+    ["Les informations disent que le festival commence ce week-end.", "As notícias dizem que o festival começa neste fim de semana."]
+  ],
+  uk: [
+    ["Я зазвичай починаю роботу о восьмій годині.", "Eu geralmente começo a trabalhar às oito horas."],
+    ["Я вже відвідав три країни.", "Eu já visitei três países."],
+    ["Скажіть, будь ласка, як дістатися до музею?", "Você poderia me dizer como chegar ao museu?"],
+    ["На мою думку, ця книжка краща за фільм.", "Na minha opinião, este livro é melhor que o filme."],
+    ["Наступного року я буду навчатися за кордоном шість місяців.", "No ano que vem, vou estudar no exterior por seis meses."],
+    ["Тобі слід відпочити і пити багато води.", "Você deveria descansar e beber bastante água."],
+    ["Я хотів би повернути цю сорочку, бо вона занадто мала.", "Eu gostaria de devolver esta camisa porque ela é muito pequena."],
+    ["У новинах кажуть, що фестиваль починається цими вихідними.", "As notícias dizem que o festival começa neste fim de semana."]
+  ],
+  de: [
+    ["Ich fange normalerweise um acht Uhr mit der Arbeit an.", "Eu geralmente começo a trabalhar às oito horas."],
+    ["Ich habe schon drei Länder besucht.", "Eu já visitei três países."],
+    ["Könnten Sie mir sagen, wie ich zum Museum komme?", "Você poderia me dizer como chegar ao museu?"],
+    ["Meiner Meinung nach ist dieses Buch besser als der Film.", "Na minha opinião, este livro é melhor que o filme."],
+    ["Nächstes Jahr werde ich sechs Monate im Ausland studieren.", "No ano que vem, vou estudar no exterior por seis meses."],
+    ["Du solltest dich ausruhen und viel Wasser trinken.", "Você deveria descansar e beber bastante água."],
+    ["Ich möchte dieses Hemd zurückgeben, weil es zu klein ist.", "Eu gostaria de devolver esta camisa porque ela é muito pequena."],
+    ["In den Nachrichten steht, dass das Festival an diesem Wochenende beginnt.", "As notícias dizem que o festival começa neste fim de semana."]
+  ],
+  ar: [
+    ["أبدأ العمل عادةً في الساعة الثامنة.", "Eu geralmente começo a trabalhar às oito horas."],
+    ["لقد زرت ثلاثة بلدان حتى الآن.", "Eu já visitei três países."],
+    ["هل يمكنك أن تخبرني كيف أصل إلى المتحف؟", "Você poderia me dizer como chegar ao museu?"],
+    ["في رأيي، هذا الكتاب أفضل من الفيلم.", "Na minha opinião, este livro é melhor que o filme."],
+    ["في العام المقبل، سأدرس في الخارج لمدة ستة أشهر.", "No ano que vem, vou estudar no exterior por seis meses."],
+    ["يجب أن تستريح وأن تشرب الكثير من الماء.", "Você deveria descansar e beber bastante água."],
+    ["أريد أن أعيد هذا القميص لأنه صغير جداً.", "Eu gostaria de devolver esta camisa porque ela é muito pequena."],
+    ["تقول الأخبار إن المهرجان يبدأ في نهاية هذا الأسبوع.", "As notícias dizem que o festival começa neste fim de semana."]
+  ],
+  ja: [
+    ["私はたいてい八時に仕事を始めます。", "Eu geralmente começo a trabalhar às oito horas."],
+    ["私はもう三つの国に行ったことがあります。", "Eu já visitei três países."],
+    ["博物館への行き方を教えていただけますか。", "Você poderia me dizer como chegar ao museu?"],
+    ["私の意見では、この本は映画よりおもしろいです。", "Na minha opinião, este livro é melhor que o filme."],
+    ["来年、六か月間外国で勉強します。", "No ano que vem, vou estudar no exterior por seis meses."],
+    ["休んで、水をたくさん飲んだほうがいいですよ。", "Você deveria descansar e beber bastante água."],
+    ["このシャツは小さすぎるので、返品したいです。", "Eu gostaria de devolver esta camisa porque ela é muito pequena."],
+    ["ニュースによると、お祭りは今週末に始まります。", "As notícias dizem que o festival começa neste fim de semana."]
+  ]
+};
+
+// Pronúncia das 8 frases novas do Intermediário, no mesmo formato do
+// guia existente (só para os idiomas mais difíceis: francês, ucraniano,
+// alemão, árabe e japonês). Índices alinhados com INTERMEDIATE_EXTRA.
+const PRONUNCIATION_INTERMEDIATE_EXTRA = {
+  fr: ["je co-mãs jê-nê-ral-mã le tra-vái a uí-têr", "jê de-já vi-zi-tê truá pê-i", "pu-ri-ê vú me dír co-mã ta-lê ô mu-zê", "a mõ na-ví, se lí-vre ê mê-iêr ke le fílm", "la-nê pro-chên, jê-tu-di-ê-rê a lê-tran-jê pãn-dã sí muá", "vu de-vri-ê vu re-pô-zê ê buár bô-cú dô", "je vu-drê rãn-dre sêt che-míz pars kél ê trô pe-tít", "lê zãn-for-ma-si-õ díz ke le fês-ti-vál co-mãs se ui-kênd"],
+  uk: ["Ya zazvychay pochynayu robotu o vosmiy hodyni. (lê-se: iá za-zví-tchai po-tchi-ná-iu ro-bô-tu ô vôs-mi rô-dí-ni)", "Ya vzhe vidvidav try krayiny. (lê-se: iá vjé vid-ví-dav trí cra-í-ni)", "Skazhit, bud laska, yak distatysya do muzeyu? (lê-se: ska-jít, bud lás-ka, iák dis-tá-ti-sia do mu-zé-iu)", "Na moyu dumku, tsya knyzhka krashcha za film. (lê-se: na mô-iu dúm-ku, tsia kníj-ka crá-cha za fílm)", "Nastupnoho roku ya budu navchatysya za kordonom shist misyatsiv. (lê-se: nas-túp-no-ro rô-ku iá bú-du nav-tchá-ti-sia za cor-dô-nom chist mi-siá-tsiv)", "Tobi slid vidpochyty i pyty bahato vody. (lê-se: tô-bi slíd vid-po-tchí-ti i pí-ti ba-rá-to vô-di)", "Ya khotiv by povernuty tsyu sorochku, bo vona zanadto mala. (lê-se: iá ro-tív bi po-ver-nú-ti tsiu so-rôtch-ku, bo vô-na za-nád-to má-la)", "U novynakh kazhut, shcho festyval pochynayetsya tsymy vykhidnymy. (lê-se: u no-ví-narr ká-jut, chô fes-ti-vál po-tchi-ná-ie-tsia tsí-mi vi-ríd-ni-mi)"],
+  de: ["irr fángue nor-má-ler-vái-ze um árrt úr mit dér ár-báit an", "irr rábe chôn drái lên-der be-zúrtt", "kên-ten zi mir zá-guen, vi irr tsum mu-zê-um kôme?", "mái-ner mái-nung narr ist dí-zes burr bés-ser als dér film", "nêrrs-tes iár vêr-de irr zéks mô-na-te im áus-lant chtu-dí-ren", "du zól-test dirr áus-rú-en unt fil vá-ser trín-ken", "irr mêrr-te dí-zes rémt tsu-rúk-guê-ben, váil es tsu kláin ist", "in den narr-rírr-ten chtêt, das das fês-ti-vál an dí-zem vô-rren-ên-de be-guínt"],
+  ar: ["Abda'u al-'amal 'adatan fi as-sa'a ath-thamina. (lê-se: ab-dá-u al-á-mal a-dá-tan fi as-sá-a af-tâ-mi-na)", "Laqad zurtu thalathata buldan hatta al-an. (lê-se: la-cád zúr-tu ta-lá-ta-ta bul-dán rá-ta al-ân)", "Hal yumkinuka an tukhbirani kaifa asilu ila al-mathaf? (lê-se: ral ium-ki-nu-ka an tur-bí-ra-ni kêi-fa a-sí-lu íla al-mat-ráf)", "Fi ra'yi, hadha al-kitab afdal min al-film. (lê-se: fi rá-i, rá-dja al-ki-táb af-dál min al-fílm)", "Fi al-'am al-muqbil, sa'adrusu fi al-kharij li-muddat sittat ashhur. (lê-se: fi al-âm al-muc-bíl, sa-ád-ru-su fi al-rá-ridj li-múd-dat sí-ta-ta ách-rur)", "Yajib an tastariha wa an tashraba al-kathir min al-ma'. (lê-se: iá-djib an tas-ta-rí-ra ua an tach-rá-ba al-ka-tír min al-má)", "Uridu an u'ida hadha al-qamis li'annahu saghir jiddan. (lê-se: u-rí-du an u-í-da rá-dja al-ca-mís li-án-na-ru sa-rír djíd-dam)", "Taqulu al-akhbar inna al-mihrajan yabda'u fi nihayat hadha al-usbu'. (lê-se: ta-cú-lu al-ar-bár ín-na al-mir-rá-djam iab-dá-u fi ni-rá-iat rá-dja al-us-bú)"],
+  ja: ["Watashi wa taitei hachiji ni shigoto o hajimemasu. (lê-se: uá-tá-chi uá tái-têi rá-tchi-dji ni chi-gô-tô ô rá-dji-mê-más)", "Watashi wa mou mittsu no kuni ni itta koto ga arimasu. (lê-se: uá-tá-chi uá mô mit-tsu nô kú-ni ni ít-tá kô-tô gá a-ri-más)", "Hakubutsukan e no ikikata o oshiete itadakemasu ka. (lê-se: rá-ku-bu-tsu-kán ê nô i-ki-ká-tá ô ô-chi-ê-tê i-ta-dá-kê-más ká)", "Watashi no iken dewa, kono hon wa eiga yori omoshiroi desu. (lê-se: uá-tá-chi nô i-kên dê-uá, kô-nô rôn uá êi-gá iô-ri ô-mo-chi-rói dês)", "Rainen, rokkagetsukan gaikoku de benkyou shimasu. (lê-se: rái-nên, roc-ka-guê-tsu-kán gái-kô-ku dê bên-kiô chi-más)", "Yasunde, mizu o takusan nonda hou ga ii desu yo. (lê-se: iá-sun-dê, mí-zu ô ta-ku-sán nôn-da rô gá íi dês iô)", "Kono shatsu wa chiisasugiru node, henpin shitai desu. (lê-se: kô-nô chá-tsu uá tchii-sá-sú-gui-ru nô-dê, rên-pín chi-tái dês)", "Nyusu ni yoru to, omatsuri wa konshuumatsu ni hajimarimasu. (lê-se: niú-su ni iô-ru tô, ô-má-tsu-ri uá kon-chû-má-tsu ni rá-dji-má-ri-más)"]
+};
+
+// Mini-diálogos do Intermediário: um por módulo (Conversas do dia a
+// dia, Trabalho e estudos, Viagens, Opiniões e planos, Cultura e
+// notícias), com 4 falas (A/B) e tradução em português.
+const INTERMEDIATE_DIALOGUES = {
+  en: [
+    [["A", "Hi! Long time no see. How have you been?", "Oi! Quanto tempo! Como você tem estado?"], ["B", "I have been busy with work, but I am fine. And you?", "Estive muito ocupado(a) com o trabalho, mas estou bem. E você?"], ["A", "I am great. I started a new course last month.", "Estou ótimo(a). Comecei um curso novo no mês passado."], ["B", "That is wonderful! Tell me about it.", "Que maravilha! Me conta."]],
+    [["A", "What do you do for a living?", "Com o que você trabalha?"], ["B", "I work in a school. I teach children in the morning.", "Trabalho numa escola. Ensino crianças de manhã."], ["A", "Do you like your job?", "Você gosta do seu trabalho?"], ["B", "Yes, I love it, but sometimes it is very tiring.", "Sim, adoro, mas às vezes é muito cansativo."]],
+    [["A", "Have you ever travelled abroad?", "Você já viajou para o exterior?"], ["B", "Yes, I have been to Argentina and Chile.", "Sim, já fui para a Argentina e o Chile."], ["A", "What was your favourite place?", "Qual foi o seu lugar favorito?"], ["B", "Buenos Aires. The food and the music were amazing.", "Buenos Aires. A comida e a música eram incríveis."]],
+    [["A", "What do you think about learning a new language?", "O que você acha de aprender um idioma novo?"], ["B", "I think it is very useful, but it takes time.", "Acho muito útil, mas leva tempo."], ["A", "I agree. I plan to study every day.", "Concordo. Pretendo estudar todos os dias."], ["B", "Good idea! Let us study together.", "Boa ideia! Vamos estudar juntos."]],
+    [["A", "Did you hear the news about the festival?", "Você ouviu as notícias sobre o festival?"], ["B", "Yes! It starts this weekend in the city centre.", "Sim! Começa neste fim de semana no centro da cidade."], ["A", "I would love to go. Do you want to come with me?", "Eu adoraria ir. Você quer ir comigo?"], ["B", "Of course! Let us buy the tickets today.", "Claro! Vamos comprar os ingressos hoje."]]
+  ],
+  es: [
+    [["A", "¡Hola! ¡Cuánto tiempo! ¿Cómo has estado?", "Oi! Quanto tempo! Como você tem estado?"], ["B", "He estado muy ocupado con el trabajo, pero estoy bien. ¿Y tú?", "Estive muito ocupado(a) com o trabalho, mas estou bem. E você?"], ["A", "Estoy muy bien. Empecé un curso nuevo el mes pasado.", "Estou ótimo(a). Comecei um curso novo no mês passado."], ["B", "¡Qué maravilla! Cuéntame.", "Que maravilha! Me conta."]],
+    [["A", "¿A qué te dedicas?", "Com o que você trabalha?"], ["B", "Trabajo en una escuela. Enseño a los niños por la mañana.", "Trabalho numa escola. Ensino crianças de manhã."], ["A", "¿Te gusta tu trabajo?", "Você gosta do seu trabalho?"], ["B", "Sí, me encanta, pero a veces es muy cansado.", "Sim, adoro, mas às vezes é muito cansativo."]],
+    [["A", "¿Has viajado alguna vez al extranjero?", "Você já viajou para o exterior?"], ["B", "Sí, he estado en Argentina y en Chile.", "Sim, já fui para a Argentina e o Chile."], ["A", "¿Cuál fue tu lugar favorito?", "Qual foi o seu lugar favorito?"], ["B", "Buenos Aires. La comida y la música eran increíbles.", "Buenos Aires. A comida e a música eram incríveis."]],
+    [["A", "¿Qué opinas de aprender un idioma nuevo?", "O que você acha de aprender um idioma novo?"], ["B", "Creo que es muy útil, pero lleva tiempo.", "Acho muito útil, mas leva tempo."], ["A", "Estoy de acuerdo. Pienso estudiar todos los días.", "Concordo. Pretendo estudar todos os dias."], ["B", "¡Buena idea! Estudiemos juntos.", "Boa ideia! Vamos estudar juntos."]],
+    [["A", "¿Escuchaste las noticias sobre el festival?", "Você ouviu as notícias sobre o festival?"], ["B", "¡Sí! Empieza este fin de semana en el centro de la ciudad.", "Sim! Começa neste fim de semana no centro da cidade."], ["A", "Me encantaría ir. ¿Quieres venir conmigo?", "Eu adoraria ir. Você quer ir comigo?"], ["B", "¡Claro! Compremos las entradas hoy.", "Claro! Vamos comprar os ingressos hoje."]]
+  ],
+  pt: [
+    [["A", "Oi! Quanto tempo! Como você tem estado?", "Oi! Quanto tempo! Como você tem estado?"], ["B", "Estive muito ocupado com o trabalho, mas estou bem. E você?", "Estive muito ocupado com o trabalho, mas estou bem. E você?"], ["A", "Estou ótimo. Comecei um curso novo no mês passado.", "Estou ótimo. Comecei um curso novo no mês passado."], ["B", "Que maravilha! Me conta.", "Que maravilha! Me conta."]],
+    [["A", "Com o que você trabalha?", "Com o que você trabalha?"], ["B", "Trabalho numa escola. Ensino crianças de manhã.", "Trabalho numa escola. Ensino crianças de manhã."], ["A", "Você gosta do seu trabalho?", "Você gosta do seu trabalho?"], ["B", "Sim, adoro, mas às vezes é muito cansativo.", "Sim, adoro, mas às vezes é muito cansativo."]],
+    [["A", "Você já viajou para o exterior?", "Você já viajou para o exterior?"], ["B", "Sim, já fui para a Argentina e o Chile.", "Sim, já fui para a Argentina e o Chile."], ["A", "Qual foi o seu lugar favorito?", "Qual foi o seu lugar favorito?"], ["B", "Buenos Aires. A comida e a música eram incríveis.", "Buenos Aires. A comida e a música eram incríveis."]],
+    [["A", "O que você acha de aprender um idioma novo?", "O que você acha de aprender um idioma novo?"], ["B", "Acho muito útil, mas leva tempo.", "Acho muito útil, mas leva tempo."], ["A", "Concordo. Pretendo estudar todos os dias.", "Concordo. Pretendo estudar todos os dias."], ["B", "Boa ideia! Vamos estudar juntos.", "Boa ideia! Vamos estudar juntos."]],
+    [["A", "Você ouviu as notícias sobre o festival?", "Você ouviu as notícias sobre o festival?"], ["B", "Sim! Começa neste fim de semana no centro da cidade.", "Sim! Começa neste fim de semana no centro da cidade."], ["A", "Eu adoraria ir. Você quer ir comigo?", "Eu adoraria ir. Você quer ir comigo?"], ["B", "Claro! Vamos comprar os ingressos hoje.", "Claro! Vamos comprar os ingressos hoje."]]
+  ],
+  fr: [
+    [["A", "Salut ! Ça fait longtemps ! Comment vas-tu ?", "Oi! Quanto tempo! Como você tem estado?"], ["B", "J’ai été très occupé par le travail, mais ça va bien. Et toi ?", "Estive muito ocupado(a) com o trabalho, mas estou bem. E você?"], ["A", "Je vais très bien. J’ai commencé un nouveau cours le mois dernier.", "Estou ótimo(a). Comecei um curso novo no mês passado."], ["B", "C’est merveilleux ! Raconte-moi.", "Que maravilha! Me conta."]],
+    [["A", "Que fais-tu dans la vie ?", "Com o que você trabalha?"], ["B", "Je travaille dans une école. J’enseigne aux enfants le matin.", "Trabalho numa escola. Ensino crianças de manhã."], ["A", "Tu aimes ton travail ?", "Você gosta do seu trabalho?"], ["B", "Oui, je l’adore, mais parfois c’est très fatigant.", "Sim, adoro, mas às vezes é muito cansativo."]],
+    [["A", "As-tu déjà voyagé à l’étranger ?", "Você já viajou para o exterior?"], ["B", "Oui, je suis allé en Argentine et au Chili.", "Sim, já fui para a Argentina e o Chile."], ["A", "Quel était ton endroit préféré ?", "Qual foi o seu lugar favorito?"], ["B", "Buenos Aires. La nourriture et la musique étaient incroyables.", "Buenos Aires. A comida e a música eram incríveis."]],
+    [["A", "Que penses-tu d’apprendre une nouvelle langue ?", "O que você acha de aprender um idioma novo?"], ["B", "Je pense que c’est très utile, mais ça prend du temps.", "Acho muito útil, mas leva tempo."], ["A", "Je suis d’accord. Je vais étudier tous les jours.", "Concordo. Pretendo estudar todos os dias."], ["B", "Bonne idée ! Étudions ensemble.", "Boa ideia! Vamos estudar juntos."]],
+    [["A", "As-tu entendu les nouvelles au sujet du festival ?", "Você ouviu as notícias sobre o festival?"], ["B", "Oui ! Il commence ce week-end au centre-ville.", "Sim! Começa neste fim de semana no centro da cidade."], ["A", "J’adorerais y aller. Tu veux venir avec moi ?", "Eu adoraria ir. Você quer ir comigo?"], ["B", "Bien sûr ! Achetons les billets aujourd’hui.", "Claro! Vamos comprar os ingressos hoje."]]
+  ],
+  uk: [
+    [["A", "Привіт! Давно не бачилися! Як твої справи?", "Oi! Quanto tempo! Como você tem estado?"], ["B", "Я був дуже зайнятий роботою, але все добре. А в тебе?", "Estive muito ocupado(a) com o trabalho, mas estou bem. E você?"], ["A", "У мене все чудово. Минулого місяця я почав новий курс.", "Estou ótimo(a). Comecei um curso novo no mês passado."], ["B", "Це чудово! Розкажи мені.", "Que maravilha! Me conta."]],
+    [["A", "Ким ти працюєш?", "Com o que você trabalha?"], ["B", "Я працюю в школі. Вранці я навчаю дітей.", "Trabalho numa escola. Ensino crianças de manhã."], ["A", "Тобі подобається твоя робота?", "Você gosta do seu trabalho?"], ["B", "Так, я її дуже люблю, але іноді вона дуже втомлює.", "Sim, adoro, mas às vezes é muito cansativo."]],
+    [["A", "Ти коли-небудь подорожував за кордон?", "Você já viajou para o exterior?"], ["B", "Так, я був в Аргентині та Чилі.", "Sim, já fui para a Argentina e o Chile."], ["A", "Яке місце тобі сподобалося найбільше?", "Qual foi o seu lugar favorito?"], ["B", "Буенос-Айрес. Їжа і музика були неймовірні.", "Buenos Aires. A comida e a música eram incríveis."]],
+    [["A", "Що ти думаєш про вивчення нової мови?", "O que você acha de aprender um idioma novo?"], ["B", "Я думаю, що це дуже корисно, але це потребує часу.", "Acho muito útil, mas leva tempo."], ["A", "Я згоден. Я планую вчитися щодня.", "Concordo. Pretendo estudar todos os dias."], ["B", "Чудова ідея! Давай вчитися разом.", "Boa ideia! Vamos estudar juntos."]],
+    [["A", "Ти чув новини про фестиваль?", "Você ouviu as notícias sobre o festival?"], ["B", "Так! Він починається цими вихідними в центрі міста.", "Sim! Começa neste fim de semana no centro da cidade."], ["A", "Я б дуже хотів піти. Хочеш піти зі мною?", "Eu adoraria ir. Você quer ir comigo?"], ["B", "Звичайно! Давай купимо квитки сьогодні.", "Claro! Vamos comprar os ingressos hoje."]]
+  ],
+  de: [
+    [["A", "Hallo! Lange nicht gesehen! Wie geht es dir?", "Oi! Quanto tempo! Como você tem estado?"], ["B", "Ich war sehr beschäftigt mit der Arbeit, aber mir geht es gut. Und dir?", "Estive muito ocupado(a) com o trabalho, mas estou bem. E você?"], ["A", "Mir geht es sehr gut. Ich habe letzten Monat einen neuen Kurs begonnen.", "Estou ótimo(a). Comecei um curso novo no mês passado."], ["B", "Das ist wunderbar! Erzähl mir davon.", "Que maravilha! Me conta."]],
+    [["A", "Was machst du beruflich?", "Com o que você trabalha?"], ["B", "Ich arbeite in einer Schule. Morgens unterrichte ich Kinder.", "Trabalho numa escola. Ensino crianças de manhã."], ["A", "Gefällt dir deine Arbeit?", "Você gosta do seu trabalho?"], ["B", "Ja, ich liebe sie, aber manchmal ist sie sehr anstrengend.", "Sim, adoro, mas às vezes é muito cansativo."]],
+    [["A", "Bist du schon einmal ins Ausland gereist?", "Você já viajou para o exterior?"], ["B", "Ja, ich war schon in Argentinien und Chile.", "Sim, já fui para a Argentina e o Chile."], ["A", "Welcher Ort hat dir am besten gefallen?", "Qual foi o seu lugar favorito?"], ["B", "Buenos Aires. Das Essen und die Musik waren fantastisch.", "Buenos Aires. A comida e a música eram incríveis."]],
+    [["A", "Was hältst du davon, eine neue Sprache zu lernen?", "O que você acha de aprender um idioma novo?"], ["B", "Ich finde es sehr nützlich, aber es braucht Zeit.", "Acho muito útil, mas leva tempo."], ["A", "Ich stimme dir zu. Ich will jeden Tag lernen.", "Concordo. Pretendo estudar todos os dias."], ["B", "Gute Idee! Lass uns zusammen lernen.", "Boa ideia! Vamos estudar juntos."]],
+    [["A", "Hast du die Nachrichten über das Festival gehört?", "Você ouviu as notícias sobre o festival?"], ["B", "Ja! Es beginnt dieses Wochenende in der Innenstadt.", "Sim! Começa neste fim de semana no centro da cidade."], ["A", "Ich würde sehr gern hingehen. Möchtest du mitkommen?", "Eu adoraria ir. Você quer ir comigo?"], ["B", "Natürlich! Lass uns heute die Karten kaufen.", "Claro! Vamos comprar os ingressos hoje."]]
+  ],
+  ar: [
+    [["A", "مرحباً! منذ زمن طويل! كيف حالك؟", "Oi! Quanto tempo! Como você tem estado?"], ["B", "كنت مشغولاً جداً بالعمل، لكنني بخير. وأنت؟", "Estive muito ocupado(a) com o trabalho, mas estou bem. E você?"], ["A", "أنا بخير جداً. بدأت دورة جديدة الشهر الماضي.", "Estou ótimo(a). Comecei um curso novo no mês passado."], ["B", "هذا رائع! حدثني عنها.", "Que maravilha! Me conta."]],
+    [["A", "ماذا تعمل؟", "Com o que você trabalha?"], ["B", "أعمل في مدرسة. أدرّس الأطفال في الصباح.", "Trabalho numa escola. Ensino crianças de manhã."], ["A", "هل تحب عملك؟", "Você gosta do seu trabalho?"], ["B", "نعم، أحبه كثيراً، لكنه متعب أحياناً.", "Sim, adoro, mas às vezes é muito cansativo."]],
+    [["A", "هل سافرت إلى الخارج من قبل؟", "Você já viajou para o exterior?"], ["B", "نعم، زرت الأرجنتين وتشيلي.", "Sim, já fui para a Argentina e o Chile."], ["A", "ما هو مكانك المفضل؟", "Qual foi o seu lugar favorito?"], ["B", "بوينس آيرس. كان الطعام والموسيقى رائعين.", "Buenos Aires. A comida e a música eram incríveis."]],
+    [["A", "ما رأيك في تعلم لغة جديدة؟", "O que você acha de aprender um idioma novo?"], ["B", "أعتقد أنها مفيدة جداً، لكنها تحتاج إلى وقت.", "Acho muito útil, mas leva tempo."], ["A", "أوافقك. أخطط للدراسة كل يوم.", "Concordo. Pretendo estudar todos os dias."], ["B", "فكرة جيدة! لندرس معاً.", "Boa ideia! Vamos estudar juntos."]],
+    [["A", "هل سمعت الأخبار عن المهرجان؟", "Você ouviu as notícias sobre o festival?"], ["B", "نعم! يبدأ في نهاية هذا الأسبوع في وسط المدينة.", "Sim! Começa neste fim de semana no centro da cidade."], ["A", "أود الذهاب كثيراً. هل تريد أن تأتي معي؟", "Eu adoraria ir. Você quer ir comigo?"], ["B", "بالطبع! لنشترِ التذاكر اليوم.", "Claro! Vamos comprar os ingressos hoje."]]
+  ],
+  ja: [
+    [["A", "こんにちは！久しぶりですね。お元気でしたか。", "Oi! Quanto tempo! Como você tem estado?"], ["B", "仕事でとても忙しかったですが、元気です。あなたは？", "Estive muito ocupado(a) com o trabalho, mas estou bem. E você?"], ["A", "とても元気です。先月、新しいコースを始めました。", "Estou ótimo(a). Comecei um curso novo no mês passado."], ["B", "すばらしいですね！教えてください。", "Que maravilha! Me conta."]],
+    [["A", "お仕事は何をしていますか。", "Com o que você trabalha?"], ["B", "学校で働いています。朝、子どもたちに教えています。", "Trabalho numa escola. Ensino crianças de manhã."], ["A", "お仕事は好きですか。", "Você gosta do seu trabalho?"], ["B", "はい、大好きです。でも、ときどきとても疲れます。", "Sim, adoro, mas às vezes é muito cansativo."]],
+    [["A", "外国に行ったことがありますか。", "Você já viajou para o exterior?"], ["B", "はい、アルゼンチンとチリに行ったことがあります。", "Sim, já fui para a Argentina e o Chile."], ["A", "いちばん好きだった場所はどこですか。", "Qual foi o seu lugar favorito?"], ["B", "ブエノスアイレスです。食べ物も音楽もすばらしかったです。", "Buenos Aires. A comida e a música eram incríveis."]],
+    [["A", "新しい言語を学ぶことについてどう思いますか。", "O que você acha de aprender um idioma novo?"], ["B", "とても役に立つと思いますが、時間がかかります。", "Acho muito útil, mas leva tempo."], ["A", "そう思います。毎日勉強するつもりです。", "Concordo. Pretendo estudar todos os dias."], ["B", "いい考えですね！一緒に勉強しましょう。", "Boa ideia! Vamos estudar juntos."]],
+    [["A", "お祭りのニュースを聞きましたか。", "Você ouviu as notícias sobre o festival?"], ["B", "はい！今週末、町の中心で始まります。", "Sim! Começa neste fim de semana no centro da cidade."], ["A", "ぜひ行きたいです。一緒に来ませんか。", "Eu adoraria ir. Você quer ir comigo?"], ["B", "もちろんです！今日チケットを買いましょう。", "Claro! Vamos comprar os ingressos hoje."]]
+  ]
+};
+
+// ---------- Avançado ampliado ----------
+// 8 frases novas por idioma (nível C1), somadas às 12 do banco
+// original: o Avançado passa a ter 20 frases por idioma e cada
+// lição 21–30 traz 12 frases, quiz com 4 perguntas (3 de múltipla
+// escolha + 1 de digitação) e um mini-diálogo do módulo. Temas, na
+// ordem: (1) argumentação e debate, (2) linguagem formal e negócios,
+// (3) mídia e notícias, (4) expressões e nuances, (5) hipóteses e
+// condições, (6) cultura e sociedade, (7) persuasão e negociação,
+// (8) fluência e revisão geral.
+const ADVANCED_EXTRA = {
+  en: [
+    ["On the one hand, this policy protects workers; on the other hand, it may slow down the economy.", "Por um lado, esta política protege os trabalhadores; por outro lado, ela pode desacelerar a economia."],
+    ["I would like to kindly request a formal meeting to discuss the terms of the agreement.", "Gostaria de solicitar gentilmente uma reunião formal para discutir os termos do acordo."],
+    ["According to the latest reports, public opinion has shifted considerably in recent weeks.", "Segundo os últimos relatórios, a opinião pública mudou consideravelmente nas últimas semanas."],
+    ["It is easier said than done, but with practice, fluency will come naturally.", "É mais fácil falar do que fazer, mas com prática a fluência virá naturalmente."],
+    ["If I had known about the deadline, I would have finished the project much earlier.", "Se eu soubesse do prazo, teria terminado o projeto muito mais cedo."],
+    ["Cultural diversity enriches a society and broadens the way people see the world.", "A diversidade cultural enriquece uma sociedade e amplia a forma como as pessoas veem o mundo."],
+    ["We are prepared to make a concession, provided that both sides commit to the new deadline.", "Estamos dispostos a fazer uma concessão, desde que ambos os lados se comprometam com o novo prazo."],
+    ["After years of practice, she finally speaks the language with confidence and ease.", "Depois de anos de prática, ela finalmente fala o idioma com confiança e naturalidade."]
+  ],
+  es: [
+    ["Por un lado, esta política protege a los trabajadores; por otro lado, puede frenar la economía.", "Por um lado, esta política protege os trabalhadores; por outro lado, ela pode desacelerar a economia."],
+    ["Me gustaría solicitar amablemente una reunión formal para discutir los términos del acuerdo.", "Gostaria de solicitar gentilmente uma reunião formal para discutir os termos do acordo."],
+    ["Según los últimos informes, la opinión pública ha cambiado considerablemente en las últimas semanas.", "Segundo os últimos relatórios, a opinião pública mudou consideravelmente nas últimas semanas."],
+    ["Decirlo es más fácil que hacerlo, pero con práctica la fluidez llegará de forma natural.", "É mais fácil falar do que fazer, mas com prática a fluência virá naturalmente."],
+    ["Si hubiera sabido lo del plazo, habría terminado el proyecto mucho antes.", "Se eu soubesse do prazo, teria terminado o projeto muito mais cedo."],
+    ["La diversidad cultural enriquece una sociedad y amplía la forma en que la gente ve el mundo.", "A diversidade cultural enriquece uma sociedade e amplia a forma como as pessoas veem o mundo."],
+    ["Estamos dispuestos a hacer una concesión, siempre que ambas partes se comprometan con el nuevo plazo.", "Estamos dispostos a fazer uma concessão, desde que ambos os lados se comprometam com o novo prazo."],
+    ["Después de años de práctica, por fin habla el idioma con confianza y naturalidad.", "Depois de anos de prática, ela finalmente fala o idioma com confiança e naturalidade."]
+  ],
+  pt: [
+    ["Por um lado, esta política protege os trabalhadores; por outro lado, ela pode desacelerar a economia.", "Por um lado, esta política protege os trabalhadores; por outro lado, ela pode desacelerar a economia."],
+    ["Gostaria de solicitar gentilmente uma reunião formal para discutir os termos do acordo.", "Gostaria de solicitar gentilmente uma reunião formal para discutir os termos do acordo."],
+    ["Segundo os últimos relatórios, a opinião pública mudou consideravelmente nas últimas semanas.", "Segundo os últimos relatórios, a opinião pública mudou consideravelmente nas últimas semanas."],
+    ["É mais fácil falar do que fazer, mas com prática a fluência virá naturalmente.", "É mais fácil falar do que fazer, mas com prática a fluência virá naturalmente."],
+    ["Se eu soubesse do prazo, teria terminado o projeto muito mais cedo.", "Se eu soubesse do prazo, teria terminado o projeto muito mais cedo."],
+    ["A diversidade cultural enriquece uma sociedade e amplia a forma como as pessoas veem o mundo.", "A diversidade cultural enriquece uma sociedade e amplia a forma como as pessoas veem o mundo."],
+    ["Estamos dispostos a fazer uma concessão, desde que ambos os lados se comprometam com o novo prazo.", "Estamos dispostos a fazer uma concessão, desde que ambos os lados se comprometam com o novo prazo."],
+    ["Depois de anos de prática, ela finalmente fala o idioma com confiança e naturalidade.", "Depois de anos de prática, ela finalmente fala o idioma com confiança e naturalidade."]
+  ],
+  fr: [
+    ["D’un côté, cette politique protège les travailleurs ; de l’autre, elle risque de ralentir l’économie.", "Por um lado, esta política protege os trabalhadores; por outro lado, ela pode desacelerar a economia."],
+    ["Je souhaiterais solliciter aimablement une réunion formelle pour discuter des termes de l’accord.", "Gostaria de solicitar gentilmente uma reunião formal para discutir os termos do acordo."],
+    ["Selon les derniers rapports, l’opinion publique a beaucoup évolué ces dernières semaines.", "Segundo os últimos relatórios, a opinião pública mudou consideravelmente nas últimas semanas."],
+    ["C’est plus facile à dire qu’à faire, mais avec de la pratique, la fluidité viendra naturellement.", "É mais fácil falar do que fazer, mas com prática a fluência virá naturalmente."],
+    ["Si j’avais connu la date limite, j’aurais terminé le projet beaucoup plus tôt.", "Se eu soubesse do prazo, teria terminado o projeto muito mais cedo."],
+    ["La diversité culturelle enrichit une société et élargit la façon dont les gens voient le monde.", "A diversidade cultural enriquece uma sociedade e amplia a forma como as pessoas veem o mundo."],
+    ["Nous sommes prêts à faire une concession, à condition que les deux parties respectent le nouveau délai.", "Estamos dispostos a fazer uma concessão, desde que ambos os lados se comprometam com o novo prazo."],
+    ["Après des années de pratique, elle parle enfin la langue avec confiance et aisance.", "Depois de anos de prática, ela finalmente fala o idioma com confiança e naturalidade."]
+  ],
+  uk: [
+    ["З одного боку, ця політика захищає працівників, а з іншого — може сповільнити економіку.", "Por um lado, esta política protege os trabalhadores; por outro lado, ela pode desacelerar a economia."],
+    ["Я хотів би ввічливо попросити про офіційну зустріч, щоб обговорити умови угоди.", "Gostaria de solicitar gentilmente uma reunião formal para discutir os termos do acordo."],
+    ["За останніми звітами, громадська думка за останні тижні значно змінилася.", "Segundo os últimos relatórios, a opinião pública mudou consideravelmente nas últimas semanas."],
+    ["Легше сказати, ніж зробити, але з практикою вільне володіння мовою прийде само.", "É mais fácil falar do que fazer, mas com prática a fluência virá naturalmente."],
+    ["Якби я знав про крайній термін, я закінчив би проєкт набагато раніше.", "Se eu soubesse do prazo, teria terminado o projeto muito mais cedo."],
+    ["Культурне розмаїття збагачує суспільство і розширює погляд людей на світ.", "A diversidade cultural enriquece uma sociedade e amplia a forma como as pessoas veem o mundo."],
+    ["Ми готові піти на поступку, якщо обидві сторони дотримаються нового терміну.", "Estamos dispostos a fazer uma concessão, desde que ambos os lados se comprometam com o novo prazo."],
+    ["Після багатьох років практики вона нарешті говорить цією мовою впевнено і вільно.", "Depois de anos de prática, ela finalmente fala o idioma com confiança e naturalidade."]
+  ],
+  de: [
+    ["Einerseits schützt diese Politik die Arbeitnehmer, andererseits könnte sie die Wirtschaft bremsen.", "Por um lado, esta política protege os trabalhadores; por outro lado, ela pode desacelerar a economia."],
+    ["Ich möchte höflich um ein formelles Treffen bitten, um die Bedingungen der Vereinbarung zu besprechen.", "Gostaria de solicitar gentilmente uma reunião formal para discutir os termos do acordo."],
+    ["Den neuesten Berichten zufolge hat sich die öffentliche Meinung in den letzten Wochen deutlich verändert.", "Segundo os últimos relatórios, a opinião pública mudou consideravelmente nas últimas semanas."],
+    ["Es ist leichter gesagt als getan, aber mit Übung wird man von selbst fließend sprechen.", "É mais fácil falar do que fazer, mas com prática a fluência virá naturalmente."],
+    ["Wenn ich die Frist gekannt hätte, hätte ich das Projekt viel früher fertiggestellt.", "Se eu soubesse do prazo, teria terminado o projeto muito mais cedo."],
+    ["Kulturelle Vielfalt bereichert eine Gesellschaft und erweitert die Sicht der Menschen auf die Welt.", "A diversidade cultural enriquece uma sociedade e amplia a forma como as pessoas veem o mundo."],
+    ["Wir sind bereit, ein Zugeständnis zu machen, sofern sich beide Seiten an die neue Frist halten.", "Estamos dispostos a fazer uma concessão, desde que ambos os lados se comprometam com o novo prazo."],
+    ["Nach vielen Jahren Übung spricht sie die Sprache endlich mit Selbstvertrauen und Leichtigkeit.", "Depois de anos de prática, ela finalmente fala o idioma com confiança e naturalidade."]
+  ],
+  ar: [
+    ["من ناحية، هذه السياسة تحمي العمال، ومن ناحية أخرى قد تُبطئ الاقتصاد.", "Por um lado, esta política protege os trabalhadores; por outro lado, ela pode desacelerar a economia."],
+    ["أود أن أطلب بلطف عقد اجتماع رسمي لمناقشة شروط الاتفاق.", "Gostaria de solicitar gentilmente uma reunião formal para discutir os termos do acordo."],
+    ["وفقاً لأحدث التقارير، تغير الرأي العام كثيراً في الأسابيع الأخيرة.", "Segundo os últimos relatórios, a opinião pública mudou consideravelmente nas últimas semanas."],
+    ["من السهل قول ذلك أكثر من فعله، لكن مع الممارسة تأتي الطلاقة بشكل طبيعي.", "É mais fácil falar do que fazer, mas com prática a fluência virá naturalmente."],
+    ["لو كنت أعرف الموعد النهائي، لكنت أنهيت المشروع قبل ذلك بكثير.", "Se eu soubesse do prazo, teria terminado o projeto muito mais cedo."],
+    ["التنوع الثقافي يُغني المجتمع ويوسّع نظرة الناس إلى العالم.", "A diversidade cultural enriquece uma sociedade e amplia a forma como as pessoas veem o mundo."],
+    ["نحن مستعدون لتقديم تنازل، بشرط أن يلتزم الطرفان بالموعد الجديد.", "Estamos dispostos a fazer uma concessão, desde que ambos os lados se comprometam com o novo prazo."],
+    ["بعد سنوات من الممارسة، أصبحت أخيراً تتحدث اللغة بثقة وسهولة.", "Depois de anos de prática, ela finalmente fala o idioma com confiança e naturalidade."]
+  ],
+  ja: [
+    ["一方で、この政策は労働者を守りますが、他方で経済を遅らせるかもしれません。", "Por um lado, esta política protege os trabalhadores; por outro lado, ela pode desacelerar a economia."],
+    ["契約の条件について話し合うため、正式な会議をお願いしたいと思います。", "Gostaria de solicitar gentilmente uma reunião formal para discutir os termos do acordo."],
+    ["最新の報告によると、ここ数週間で世論は大きく変わりました。", "Segundo os últimos relatórios, a opinião pública mudou consideravelmente nas últimas semanas."],
+    ["言うは易く行うは難しですが、練習すれば自然に流暢に話せるようになります。", "É mais fácil falar do que fazer, mas com prática a fluência virá naturalmente."],
+    ["締め切りを知っていたら、もっと早くプロジェクトを終えていたでしょう。", "Se eu soubesse do prazo, teria terminado o projeto muito mais cedo."],
+    ["文化の多様性は社会を豊かにし、人々の世界の見方を広げます。", "A diversidade cultural enriquece uma sociedade e amplia a forma como as pessoas veem o mundo."],
+    ["両方が新しい締め切りを守るなら、私たちは譲歩する用意があります。", "Estamos dispostos a fazer uma concessão, desde que ambos os lados se comprometam com o novo prazo."],
+    ["何年もの練習のあと、彼女はついに自信を持って自然にその言語を話せるようになりました。", "Depois de anos de prática, ela finalmente fala o idioma com confiança e naturalidade."]
+  ]
+};
+
+// Pronúncia das 8 frases novas do Avançado, no mesmo formato do
+// guia existente (só para os idiomas mais difíceis: francês, ucraniano,
+// alemão, árabe e japonês). Índices alinhados com ADVANCED_EXTRA.
+const PRONUNCIATION_ADVANCED_EXTRA = {
+  fr: ["dã cô-tê, sêt po-li-tík pro-têj lê tra-vai-iêr ; de lôtre, êl risk de rã-lãn-tír lê-ko-no-mí", "je su-ê-te-rê so-li-si-tê ê-ma-ble-mã un rê-u-ni-õ for-mél pur dis-ku-tê dê térm de la-cór", "se-lõ lê dêr-ni-ê ra-pór, lo-pi-ni-õ pu-blík a bô-cú ê-vo-lu-ê sê dêr-ni-êr se-mên", "sê plu fa-síl a dír ka fêr, mê a-vék de la pra-tík, la flu-i-di-tê vi-ãn-drá na-tu-rél-mã", "si ja-vê co-nu la dát li-mít, jô-rê têr-mi-nê le pro-jê bô-cú plu tô", "la di-vêr-si-tê kul-tu-rél ã-ri-chí un so-si-ê-tê ê ê-lar-jí la fa-sõ dõ lê jã vuá le mõd", "nu sôm prê a fêr un kõ-sê-si-õ, a kõ-di-si-õ ke lê dêu par-tí res-pékt le nu-vô dê-lê", "a-prê dê za-nê de pra-tík, êl párl ã-fã la lãg a-vék kõ-fi-ãs ê ê-zãs"],
+  uk: ["Z odnoho boku, tsya polityka zakhyshchaye pratsivnykiv, a z inshoho — mozhe spovilnyty ekonomiku. (lê-se: z od-nô-rô bô-ku, tsia po-lí-ti-ka za-rri-chái-e pra-tsiv-ni-kív, a z ín-cho-rô — mô-je spo-víl-ni-ti ê-ko-nô-mi-ku)", "Ya khotiv by vvichlyvo poprosyty pro ofitsiynu zustrich, shchob obhovoryty umovy uhody. (lê-se: iá ro-tív bi vvítch-li-vo po-pro-sí-ti pro o-fi-tsíi-nu zús-tritch, chob ob-ro-vo-rí-ti u-mô-vi u-rô-di)", "Za ostannimy zvitamy, hromadska dumka za ostanni tyzhni znachno zminylasya. (lê-se: za os-tán-ni-mi zví-ta-mi, rro-mád-ska dúm-ka za os-tán-ni tíj-ni znátch-no zmi-ní-la-sia)", "Lehshe skazaty, nizh zrobyty, ale z praktykoyu vilne volodinnya movoyu pryyde samo. (lê-se: lér-che ska-zá-ti, nij zro-bí-ti, á-le z prac-tí-ko-iu víl-ne vo-lo-dín-nia mô-vo-iu príi-de sá-mo)", "Yakby ya znav pro krayniy termin, ya zakinchyv by proyekt nabahato ranishe. (lê-se: iák-bi iá znáv pro crái-nii tér-min, iá za-kin-tchív bi pro-iékt na-ba-rá-to rá-ni-che)", "Kulturne rozmayittya zbahachuye suspilstvo i rozshyryuye pohlyad lyudey na svit. (lê-se: cul-túr-ne roz-ma-í-tia zba-ra-tchú-ie sus-píl-stvo i roz-chi-ríu-ie pó-rliad liu-déi na svít)", "My hotovi pity na postupku, yakshcho obydvi storony dotrymayutsya novoho terminu. (lê-se: mí ro-tô-vi pí-ti na pos-túp-ku, iak-chô o-bíd-vi sto-rô-ni do-tri-má-iut-sia nô-vo-rô tér-mi-nu)", "Pislya bahatokh rokiv praktyky vona nareshti hovoryt tsiyeyu movoyu vpevneno i vilno. (lê-se: pís-lia ba-ra-tiórr rô-kív prac-tí-ki vo-ná na-réch-ti ro-vô-rít tsí-e-iu mô-vo-iu vpév-ne-no i víl-no)"],
+  de: ["ái-ner-záits chú-tst dí-ze po-li-tík di ár-báit-nê-mer, án-der-er-záits kên-te zi di vírt-chaft brém-zen", "irr mêrr-te rêf-lirr um áin for-mé-les tréf-fen bí-ten, um di be-díng-unguen dér fer-áin-ba-rung tsu be-chpré-rren", "den nói-es-ten be-rírr-ten tsu-fól-gue rat zirr di êf-fent-lirre mái-nung in den léts-ten vô-rren tói-tlirr fer-ên-dert", "es ist lái-rr-ter gue-zágt als gue-tán, á-ber mit ú-bung vírt man fon zélbst flí-send chpré-rren", "vén irr di frist gue-kánt réte, réte irr das pro-iékt fil frú-er fér-tirr-gue-chtélt", "cul-tu-ré-le fílfalt be-rái-rrert áine gue-zél-chaft unt er-vái-tert di zirrtt dér mén-chen áuf di vélt", "vír zint be-ráit, áin tsú-gue-chtênt-nis tsu márren, zo-férn zirr bái-de záiten an di nói-e frist rál-ten", "narr fí-len iá-ren ú-bung chprírrt zi di chprá-rre ént-lirr mit zélbst-fer-tráu-en unt lái-rr-tirr-káit"],
+  ar: ["Min nahiya, hadhihi as-siyasa tahmi al-'ummal, wa min nahiya ukhra qad tubti'u al-iqtisad. (lê-se: min na-rí-ia, rá-dji-ri as-si-iá-sa tar-mí al-um-mál, ua min na-rí-ia úr-ra cad tub-tí-u al-ic-ti-sád)", "Awaddu an atluba bi-lutf 'aqd ijtima' rasmi li-munaqashat shurut al-ittifaq. (lê-se: a-uád-du an at-lú-ba bi-lútf áqd idj-ti-má rás-mi li-mu-ná-ca-chat chu-rút al-it-ti-fác)", "Wafqan li-ahdath at-taqarir, taghayyara ar-ra'y al-'amm kathiran fi al-asabi' al-akhira. (lê-se: uaf-cán li-ár-dat at-ta-ca-rír, ta-rái-ia-ra ar-rái al-âmm ka-tí-ran fi al-a-sá-bi al-a-rí-ra)", "Min as-sahl qawl dhalik akthar min fi'lih, lakin ma'a al-mumarasa ta'ti at-talaqa bi-shakl tabi'i. (lê-se: min as-sárl cául dá-lik ák-tar min fí-li, lá-kin má-a al-mu-má-ra-sa tá-ti at-ta-lá-ca bi-chákl ta-bí-i)", "Law kuntu a'rifu al-maw'id an-niha'i, la-kuntu anhaytu al-mashru' qabla dhalik bi-kathir. (lê-se: láu kún-tu a-rí-fu al-máu-id an-ni-rá-i, la-kún-tu an-rái-tu al-mach-rú cáb-la dá-lik bi-ka-tír)", "At-tanawwu' ath-thaqafi yughni al-mujtama' wa yuwassi'u nazrat an-nas ila al-'alam. (lê-se: at-ta-náu-u at-ta-cá-fi iúr-ni al-mudj-tá-ma ua iu-uás-si-u náz-rat an-nás í-la al-á-lam)", "Nahnu musta'iddun li-taqdim tanazul, bi-shart an yaltazima at-tarafan bi-al-maw'id al-jadid. (lê-se: nár-nu mus-tá-id-dun li-tac-dím ta-ná-zul, bi-chárt an ial-tá-zi-ma at-ta-ra-fán bi-al-máu-id al-dja-díd)", "Ba'da sanawat min al-mumarasa, asbahat akhiraan tatahaddathu al-lugha bi-thiqa wa suhula. (lê-se: bá-da sa-na-uát min al-mu-má-ra-sa, as-bá-rat a-rí-ran ta-ta-rád-da-tu al-lú-ra bi-tí-ca ua su-rú-la)"],
+  ja: ["Ippou de, kono seisaku wa roudousha o mamorimasu ga, tahou de keizai o okuraseru kamoshiremasen. (lê-se: ip-pô dê, kô-nô sêi-sá-ku uá rô-dô-chá ô ma-mô-ri-más gá, tá-rô dê kêi-zái ô ô-ku-rá-sê-ru ká-mo-chi-rê-má-sên)", "Keiyaku no jouken ni tsuite hanashiau tame, seishiki na kaigi o onegai shitai to omoimasu. (lê-se: kêi-iá-ku nô djô-kên ni tsúi-tê rá-ná-chi-áu tá-mê, sêi-chi-ki na kái-gui ô ô-nê-gái chi-tái tô ô-môi-más)", "Saishin no houkoku ni yoru to, koko suushuukan de seron wa ookiku kawarimashita. (lê-se: sái-chín nô rô-kô-ku ni iô-ru tô, kô-ko sû-chû-kán dê sê-rôn uá ô-ki-ku ká-uá-ri-má-chi-tá)", "Iu wa yasuku okonau wa katashi desu ga, renshuu sureba shizen ni ryuuchou ni hanaseru you ni narimasu. (lê-se: íu uá iá-su-ku ô-kô-náu uá ka-tá-chi dês gá, rên-chû su-rê-bá chi-zên ni riú-tchô ni rá-ná-sê-ru iô ni ná-ri-más)", "Shimekiri o shitteitara, motto hayaku purojekuto o oeteita deshou. (lê-se: chi-mê-kí-ri ô chit-têi-tá-ra, mót-tô rá-iá-ku pu-rô-djê-ku-tô ô ô-ê-têi-tá dê-chô)", "Bunka no tayousei wa shakai o yutaka ni shi, hitobito no sekai no mikata o hirogemasu. (lê-se: bún-ká nô tá-iô-sêi uá chá-kái ô iu-tá-ká ni chi, ri-tô-bí-tô nô sê-kái nô mi-ká-tá ô ri-rô-guê-más)", "Ryouhou ga atarashii shimekiri o mamoru nara, watashitachi wa jouho suru youi ga arimasu. (lê-se: riô-rô gá a-tá-rá-chiii chi-mê-kí-ri ô ma-mô-ru ná-ra, uá-tá-chi-tá-tchi uá djô-rô sú-ru iôi gá a-ri-más)", "Nannen mo no renshuu no ato, kanojo wa tsuini jishin o motte shizen ni sono gengo o hanaseru you ni narimashita. (lê-se: nán-nên mô nô rên-chû nô á-tô, ká-nô-djo uá tsuí-ni djí-chín ô mót-tê chi-zên ni sô-nô guên-gô ô rá-ná-sê-ru iô ni ná-ri-má-chi-tá)"]
+};
+
+// Mini-diálogos do Avançado: um por módulo (Debates e argumentos,
+// Negócios e formalidade, Literatura e mídia, Nuances e expressões,
+// Fluência e revisão), com 4 falas (A/B) e tradução em português, em
+// registro mais formal e elaborado que os diálogos do Intermediário.
+const ADVANCED_DIALOGUES = {
+  en: [
+    [["A", "I must respectfully disagree with your point about taxes.", "Preciso discordar respeitosamente do seu ponto sobre os impostos."], ["B", "I understand your concern, but the data tells a different story.", "Entendo sua preocupação, mas os dados contam outra história."], ["A", "The data may be correct, yet the impact on families is real.", "Os dados podem estar certos, mas o impacto nas famílias é real."], ["B", "That is a fair point. Let us look for a solution that helps everyone.", "Esse é um ponto justo. Vamos buscar uma solução que ajude a todos."]],
+    [["A", "Good morning. Thank you for meeting with us today.", "Bom dia. Obrigado por se reunir conosco hoje."], ["B", "It is a pleasure. Shall we begin with the contract?", "É um prazer. Vamos começar pelo contrato?"], ["A", "Of course. We would like to discuss the delivery dates first.", "Claro. Gostaríamos de discutir as datas de entrega primeiro."], ["B", "Certainly. We can adjust the schedule if that helps.", "Certamente. Podemos ajustar o cronograma, se isso ajudar."]],
+    [["A", "Have you read the new novel by that famous author?", "Você leu o novo romance daquele autor famoso?"], ["B", "Yes, I finished it last week. The ending surprised me.", "Sim, terminei na semana passada. O final me surpreendeu."], ["A", "The newspapers say it is the book of the year.", "Os jornais dizem que é o livro do ano."], ["B", "I agree. The language is beautiful and the story is deep.", "Concordo. A linguagem é bela e a história é profunda."]],
+    [["A", "In English, 'actually' does not mean 'atualmente'.", "Em inglês, 'actually' não significa 'atualmente'."], ["B", "Really? What does it mean, then?", "Sério? O que significa, então?"], ["A", "It means 'na verdade'. A false friend, as we say.", "Significa 'na verdade'. Um falso cognato, como dizemos."], ["B", "That is tricky! I will remember that.", "Isso é complicado! Vou lembrar disso."]],
+    [["A", "You speak so fluently now! What changed?", "Você fala com tanta fluência agora! O que mudou?"], ["B", "I started speaking every day, even when I made mistakes.", "Comecei a falar todos os dias, mesmo cometendo erros."], ["A", "That takes courage. Do you still study grammar?", "Isso exige coragem. Você ainda estuda gramática?"], ["B", "Yes, but now I learn it through reading and talking.", "Sim, mas agora aprendo através da leitura e da conversa."]]
+  ],
+  es: [
+    [["A", "Debo discrepar respetuosamente de su punto sobre los impuestos.", "Preciso discordar respeitosamente do seu ponto sobre os impostos."], ["B", "Entiendo su preocupación, pero los datos cuentan otra historia.", "Entendo sua preocupação, mas os dados contam outra história."], ["A", "Los datos pueden ser correctos, pero el impacto en las familias es real.", "Os dados podem estar certos, mas o impacto nas famílias é real."], ["B", "Es un punto justo. Busquemos una solución que ayude a todos.", "Esse é um ponto justo. Vamos buscar uma solução que ajude a todos."]],
+    [["A", "Buenos días. Gracias por reunirse con nosotros hoy.", "Bom dia. Obrigado por se reunir conosco hoje."], ["B", "Es un placer. ¿Empezamos con el contrato?", "É um prazer. Vamos começar pelo contrato?"], ["A", "Por supuesto. Nos gustaría hablar primero de las fechas de entrega.", "Claro. Gostaríamos de discutir as datas de entrega primeiro."], ["B", "Claro. Podemos ajustar el calendario si eso ayuda.", "Certamente. Podemos ajustar o cronograma, se isso ajudar."]],
+    [["A", "¿Has leído la nueva novela de ese autor famoso?", "Você leu o novo romance daquele autor famoso?"], ["B", "Sí, la terminé la semana pasada. El final me sorprendió.", "Sim, terminei na semana passada. O final me surpreendeu."], ["A", "Los periódicos dicen que es el libro del año.", "Os jornais dizem que é o livro do ano."], ["B", "Estoy de acuerdo. El lenguaje es hermoso y la historia es profunda.", "Concordo. A linguagem é bela e a história é profunda."]],
+    [["A", "En español, 'embarazada' no significa 'embaraçada'.", "Em espanhol, 'embarazada' não significa 'embaraçada'."], ["B", "¿De verdad? ¿Qué significa, entonces?", "Sério? O que significa, então?"], ["A", "Significa 'grávida'. Es un falso amigo, como decimos.", "Significa 'grávida'. Um falso cognato, como dizemos."], ["B", "¡Qué difícil! Lo recordaré.", "Isso é complicado! Vou lembrar disso."]],
+    [["A", "¡Ahora hablas con tanta fluidez! ¿Qué cambió?", "Você fala com tanta fluência agora! O que mudou?"], ["B", "Empecé a hablar todos los días, aunque cometiera errores.", "Comecei a falar todos os dias, mesmo cometendo erros."], ["A", "Eso exige valor. ¿Sigues estudiando gramática?", "Isso exige coragem. Você ainda estuda gramática?"], ["B", "Sí, pero ahora la aprendo leyendo y conversando.", "Sim, mas agora aprendo através da leitura e da conversa."]]
+  ],
+  pt: [
+    [["A", "Preciso discordar respeitosamente do seu ponto sobre os impostos.", "Preciso discordar respeitosamente do seu ponto sobre os impostos."], ["B", "Entendo sua preocupação, mas os dados contam outra história.", "Entendo sua preocupação, mas os dados contam outra história."], ["A", "Os dados podem estar certos, mas o impacto nas famílias é real.", "Os dados podem estar certos, mas o impacto nas famílias é real."], ["B", "Esse é um ponto justo. Vamos buscar uma solução que ajude a todos.", "Esse é um ponto justo. Vamos buscar uma solução que ajude a todos."]],
+    [["A", "Bom dia. Obrigado por se reunir conosco hoje.", "Bom dia. Obrigado por se reunir conosco hoje."], ["B", "É um prazer. Vamos começar pelo contrato?", "É um prazer. Vamos começar pelo contrato?"], ["A", "Claro. Gostaríamos de discutir as datas de entrega primeiro.", "Claro. Gostaríamos de discutir as datas de entrega primeiro."], ["B", "Certamente. Podemos ajustar o cronograma, se isso ajudar.", "Certamente. Podemos ajustar o cronograma, se isso ajudar."]],
+    [["A", "Você leu o novo romance daquele autor famoso?", "Você leu o novo romance daquele autor famoso?"], ["B", "Sim, terminei na semana passada. O final me surpreendeu.", "Sim, terminei na semana passada. O final me surpreendeu."], ["A", "Os jornais dizem que é o livro do ano.", "Os jornais dizem que é o livro do ano."], ["B", "Concordo. A linguagem é bela e a história é profunda.", "Concordo. A linguagem é bela e a história é profunda."]],
+    [["A", "Em português, a palavra 'saudade' não tem tradução exata em outras línguas.", "Em português, a palavra 'saudade' não tem tradução exata em outras línguas."], ["B", "Sério? Como você explica esse sentimento?", "Sério? Como você explica esse sentimento?"], ["A", "É a falta de alguém ou de um lugar que amamos. É saudade e é amor ao mesmo tempo.", "É a falta de alguém ou de um lugar que amamos. É saudade e é amor ao mesmo tempo."], ["B", "Que bonito! Agora entendo por que os brasileiros falam tanto dela.", "Que bonito! Agora entendo por que os brasileiros falam tanto dela."]],
+    [["A", "Você fala com tanta fluência agora! O que mudou?", "Você fala com tanta fluência agora! O que mudou?"], ["B", "Comecei a falar todos os dias, mesmo cometendo erros.", "Comecei a falar todos os dias, mesmo cometendo erros."], ["A", "Isso exige coragem. Você ainda estuda gramática?", "Isso exige coragem. Você ainda estuda gramática?"], ["B", "Sim, mas agora aprendo através da leitura e da conversa.", "Sim, mas agora aprendo através da leitura e da conversa."]]
+  ],
+  fr: [
+    [["A", "Je dois respectueusement exprimer mon désaccord avec votre point sur les impôts.", "Preciso discordar respeitosamente do seu ponto sobre os impostos."], ["B", "Je comprends votre préoccupation, mais les chiffres racontent une autre histoire.", "Entendo sua preocupação, mas os dados contam outra história."], ["A", "Les chiffres sont peut-être exacts, mais l’impact sur les familles est réel.", "Os dados podem estar certos, mas o impacto nas famílias é real."], ["B", "C’est un point juste. Cherchons une solution qui aide tout le monde.", "Esse é um ponto justo. Vamos buscar uma solução que ajude a todos."]],
+    [["A", "Bonjour. Merci de nous recevoir aujourd’hui.", "Bom dia. Obrigado por se reunir conosco hoje."], ["B", "Avec plaisir. Commençons par le contrat ?", "É um prazer. Vamos começar pelo contrato?"], ["A", "Bien sûr. Nous aimerions d’abord discuter des dates de livraison.", "Claro. Gostaríamos de discutir as datas de entrega primeiro."], ["B", "Certainement. Nous pouvons adapter le calendrier si cela vous aide.", "Certamente. Podemos ajustar o cronograma, se isso ajudar."]],
+    [["A", "Avez-vous lu le nouveau roman de cet auteur célèbre ?", "Você leu o novo romance daquele autor famoso?"], ["B", "Oui, je l’ai terminé la semaine dernière. La fin m’a surpris(e).", "Sim, terminei na semana passada. O final me surpreendeu."], ["A", "Les journaux disent que c’est le livre de l’année.", "Os jornais dizem que é o livro do ano."], ["B", "Je suis d’accord. La langue est belle et l’histoire est profonde.", "Concordo. A linguagem é bela e a história é profunda."]],
+    [["A", "En français, « actuellement » ne veut pas dire « actually ».", "Em francês, 'actuellement' não significa 'actually'."], ["B", "Vraiment ? Qu’est-ce que cela veut dire, alors ?", "Sério? O que significa, então?"], ["A", "Cela veut dire « en ce moment ». C’est un faux ami, comme on dit.", "Significa 'neste momento'. Um falso cognato, como dizemos."], ["B", "C’est difficile ! Je vais m’en souvenir.", "Isso é complicado! Vou lembrar disso."]],
+    [["A", "Tu parles avec tellement d’aisance maintenant ! Qu’est-ce qui a changé ?", "Você fala com tanta fluência agora! O que mudou?"], ["B", "J’ai commencé à parler tous les jours, même quand je faisais des erreurs.", "Comecei a falar todos os dias, mesmo cometendo erros."], ["A", "Cela demande du courage. Tu étudies encore la grammaire ?", "Isso exige coragem. Você ainda estuda gramática?"], ["B", "Oui, mais maintenant je l’apprends en lisant et en parlant.", "Sim, mas agora aprendo através da leitura e da conversa."]]
+  ],
+  uk: [
+    [["A", "Я мушу з повагою не погодитися з вашою думкою про податки.", "Preciso discordar respeitosamente do seu ponto sobre os impostos."], ["B", "Я розумію ваше занепокоєння, але дані розповідають іншу історію.", "Entendo sua preocupação, mas os dados contam outra história."], ["A", "Дані можуть бути правильними, але вплив на родини реальний.", "Os dados podem estar certos, mas o impacto nas famílias é real."], ["B", "Це справедливе зауваження. Шукаймо рішення, яке допоможе всім.", "Esse é um ponto justo. Vamos buscar uma solução que ajude a todos."]],
+    [["A", "Доброго дня. Дякую, що зустрілися з нами сьогодні.", "Bom dia. Obrigado por se reunir conosco hoje."], ["B", "Із задоволенням. Почнемо з договору?", "É um prazer. Vamos começar pelo contrato?"], ["A", "Звичайно. Спочатку ми хотіли б обговорити дати доставки.", "Claro. Gostaríamos de discutir as datas de entrega primeiro."], ["B", "Безумовно. Ми можемо скоригувати графік, якщо це допоможе.", "Certamente. Podemos ajustar o cronograma, se isso ajudar."]],
+    [["A", "Ви читали новий роман того відомого автора?", "Você leu o novo romance daquele autor famoso?"], ["B", "Так, я закінчив його минулого тижня. Кінцівка мене здивувала.", "Sim, terminei na semana passada. O final me surpreendeu."], ["A", "Газети кажуть, що це книжка року.", "Os jornais dizem que é o livro do ano."], ["B", "Я згоден. Мова красива, а історія глибока.", "Concordo. A linguagem é bela e a história é profunda."]],
+    [["A", "В українській мові «будь ласка» означає і «por favor», і «de nada».", "Em ucraniano, 'будь ласка' significa tanto 'por favor' quanto 'de nada'."], ["B", "Справді? Як це можливо?", "Sério? Como isso é possível?"], ["A", "Це залежить від ситуації. Мова сповнена таких нюансів.", "Depende da situação. O idioma está cheio de nuances como essa."], ["B", "Це складно! Але я це запам’ятаю.", "Isso é complicado! Mas vou lembrar disso."]],
+    [["A", "Тепер ти говориш так вільно! Що змінилося?", "Você fala com tanta fluência agora! O que mudou?"], ["B", "Я почав говорити щодня, навіть коли робив помилки.", "Comecei a falar todos os dias, mesmo cometendo erros."], ["A", "Це потребує сміливості. Ти ще вивчаєш граматику?", "Isso exige coragem. Você ainda estuda gramática?"], ["B", "Так, але тепер я вчу її через читання і розмови.", "Sim, mas agora aprendo através da leitura e da conversa."]]
+  ],
+  de: [
+    [["A", "Ich muss Ihrem Punkt über Steuern respektvoll widersprechen.", "Preciso discordar respeitosamente do seu ponto sobre os impostos."], ["B", "Ich verstehe Ihre Sorge, aber die Daten erzählen eine andere Geschichte.", "Entendo sua preocupação, mas os dados contam outra história."], ["A", "Die Daten mögen stimmen, aber die Auswirkung auf Familien ist real.", "Os dados podem estar certos, mas o impacto nas famílias é real."], ["B", "Das ist ein fairer Punkt. Suchen wir eine Lösung, die allen hilft.", "Esse é um ponto justo. Vamos buscar uma solução que ajude a todos."]],
+    [["A", "Guten Morgen. Vielen Dank, dass Sie uns heute empfangen.", "Bom dia. Obrigado por se reunir conosco hoje."], ["B", "Gern geschehen. Sollen wir mit dem Vertrag beginnen?", "É um prazer. Vamos começar pelo contrato?"], ["A", "Natürlich. Wir möchten zuerst die Liefertermine besprechen.", "Claro. Gostaríamos de discutir as datas de entrega primeiro."], ["B", "Selbstverständlich. Wir können den Zeitplan anpassen, wenn das hilft.", "Certamente. Podemos ajustar o cronograma, se isso ajudar."]],
+    [["A", "Haben Sie den neuen Roman dieses berühmten Autors gelesen?", "Você leu o novo romance daquele autor famoso?"], ["B", "Ja, ich habe ihn letzte Woche beendet. Das Ende hat mich überrascht.", "Sim, terminei na semana passada. O final me surpreendeu."], ["A", "Die Zeitungen sagen, es sei das Buch des Jahres.", "Os jornais dizem que é o livro do ano."], ["B", "Ich stimme zu. Die Sprache ist schön und die Geschichte ist tief.", "Concordo. A linguagem é bela e a história é profunda."]],
+    [["A", "Auf Deutsch bedeutet 'aktuell' nicht 'actually' auf Englisch.", "Em alemão, 'aktuell' não significa 'actually' em inglês."], ["B", "Wirklich? Was bedeutet es dann?", "Sério? O que significa, então?"], ["A", "Es bedeutet 'im Moment'. Ein falscher Freund, wie man sagt.", "Significa 'neste momento'. Um falso cognato, como dizemos."], ["B", "Das ist schwierig! Ich werde es mir merken.", "Isso é complicado! Vou lembrar disso."]],
+    [["A", "Du sprichst jetzt so fließend! Was hat sich geändert?", "Você fala com tanta fluência agora! O que mudou?"], ["B", "Ich habe angefangen, jeden Tag zu sprechen, auch wenn ich Fehler gemacht habe.", "Comecei a falar todos os dias, mesmo cometendo erros."], ["A", "Das braucht Mut. Lernst du noch Grammatik?", "Isso exige coragem. Você ainda estuda gramática?"], ["B", "Ja, aber jetzt lerne ich sie durch Lesen und Sprechen.", "Sim, mas agora aprendo através da leitura e da conversa."]]
+  ],
+  ar: [
+    [["A", "يجب أن أختلف معك باحترام حول مسألة الضرائب.", "Preciso discordar respeitosamente do seu ponto sobre os impostos."], ["B", "أفهم قلقك، لكن البيانات تحكي قصة مختلفة.", "Entendo sua preocupação, mas os dados contam outra história."], ["A", "قد تكون البيانات صحيحة، لكن تأثيرها على العائلات حقيقي.", "Os dados podem estar certos, mas o impacto nas famílias é real."], ["B", "هذه نقطة عادلة. لنبحث عن حل يساعد الجميع.", "Esse é um ponto justo. Vamos buscar uma solução que ajude a todos."]],
+    [["A", "صباح الخير. شكراً لاجتماعكم معنا اليوم.", "Bom dia. Obrigado por se reunir conosco hoje."], ["B", "بكل سرور. هل نبدأ بالعقد؟", "É um prazer. Vamos começar pelo contrato?"], ["A", "بالطبع. نود أن نناقش أولاً مواعيد التسليم.", "Claro. Gostaríamos de discutir as datas de entrega primeiro."], ["B", "بالتأكيد. يمكننا تعديل الجدول إذا كان ذلك يساعد.", "Certamente. Podemos ajustar o cronograma, se isso ajudar."]],
+    [["A", "هل قرأت الرواية الجديدة لذلك الكاتب المشهور؟", "Você leu o novo romance daquele autor famoso?"], ["B", "نعم، أنهيتها الأسبوع الماضي. النهاية فاجأتني.", "Sim, terminei na semana passada. O final me surpreendeu."], ["A", "تقول الصحف إنها كتاب العام.", "Os jornais dizem que é o livro do ano."], ["B", "أوافق. اللغة جميلة والقصة عميقة.", "Concordo. A linguagem é bela e a história é profunda."]],
+    [["A", "في العربية، كلمة 'سلام' تعني 'paz' وأيضاً 'olá'.", "Em árabe, a palavra 'salam' significa 'paz' e também 'olá'."], ["B", "حقاً؟ كيف ذلك؟", "Sério? Como isso é possível?"], ["A", "يعتمد ذلك على السياق. اللغة مليئة بهذه الفروق الدقيقة.", "Depende do contexto. O idioma está cheio de nuances como essa."], ["B", "هذا صعب! لكنني سأتذكر ذلك.", "Isso é complicado! Mas vou lembrar disso."]],
+    [["A", "أنت تتحدث بطلاقة الآن! ما الذي تغير؟", "Você fala com tanta fluência agora! O que mudou?"], ["B", "بدأت أتحدث كل يوم، حتى عندما كنت أرتكب الأخطاء.", "Comecei a falar todos os dias, mesmo cometendo erros."], ["A", "هذا يتطلب شجاعة. هل ما زلت تدرس النحو؟", "Isso exige coragem. Você ainda estuda gramática?"], ["B", "نعم، لكنني الآن أتعلمه من خلال القراءة والمحادثة.", "Sim, mas agora aprendo através da leitura e da conversa."]]
+  ],
+  ja: [
+    [["A", "税金についてのあなたの意見には、敬意を持って反対しなければなりません。", "Preciso discordar respeitosamente do seu ponto sobre os impostos."], ["B", "ご心配は分かりますが、データは違う話をしています。", "Entendo sua preocupação, mas os dados contam outra história."], ["A", "データは正しいかもしれませんが、家族への影響は現実です。", "Os dados podem estar certos, mas o impacto nas famílias é real."], ["B", "それは公平な意見ですね。みんなを助ける解決策を探しましょう。", "Esse é um ponto justo. Vamos buscar uma solução que ajude a todos."]],
+    [["A", "おはようございます。今日はお会いいただき、ありがとうございます。", "Bom dia. Obrigado por se reunir conosco hoje."], ["B", "こちらこそ。契約から始めましょうか。", "É um prazer. Vamos começar pelo contrato?"], ["A", "はい。まず納期について話し合いたいです。", "Claro. Gostaríamos de discutir as datas de entrega primeiro."], ["B", "もちろんです。お役に立つなら、スケジュールを調整できます。", "Certamente. Podemos ajustar o cronograma, se isso ajudar."]],
+    [["A", "あの有名な作家の新しい小説を読みましたか。", "Você leu o novo romance daquele autor famoso?"], ["B", "はい、先週読み終えました。結末に驚きました。", "Sim, terminei na semana passada. O final me surpreendeu."], ["A", "新聞によると、今年の本だそうです。", "Os jornais dizem que é o livro do ano."], ["B", "そう思います。言葉が美しく、物語も深いです。", "Concordo. A linguagem é bela e a história é profunda."]],
+    [["A", "日本語では、「すみません」は「desculpe」と「obrigado」の両方の意味があります。", "Em japonês, 'sumimasen' significa tanto 'desculpe' quanto 'obrigado'."], ["B", "本当ですか。どうしてですか。", "Sério? Como isso é possível?"], ["A", "文脈によります。日本語にはこういうニュアンスがたくさんあります。", "Depende do contexto. O japonês está cheio de nuances como essa."], ["B", "難しいですね！でも、覚えておきます。", "Isso é complicado! Mas vou lembrar disso."]],
+    [["A", "今はとても流暢に話せますね！何が変わりましたか。", "Você fala com tanta fluência agora! O que mudou?"], ["B", "間違えても、毎日話すようになりました。", "Comecei a falar todos os dias, mesmo cometendo erros."], ["A", "勇気がいりますね。文法はまだ勉強していますか。", "Isso exige coragem. Você ainda estuda gramática?"], ["B", "はい、でも今は読書と会話を通して学んでいます。", "Sim, mas agora aprendo através da leitura e da conversa."]]
   ]
 };
 
@@ -542,12 +870,54 @@ function buildLessons(code) {
           });
           continue;
         }
-        const phrases = [];
-        for (let i = 0; i < 5; i++) {
-          const idx = (n * 5 + i) % pool.length;
-          const [text, translation] = pool[idx];
-          phrases.push({ text, translation, ...(PRONUNCIATION[code] && PRONUNCIATION[code][idx] ? { pronunciation: PRONUNCIATION[code][idx] } : {}) });
+        if (level.id === 'intermediario') {
+          // 12 frases por lição, girando no banco intermediário de 20
+          // (12 originais + 8 novas), no mesmo padrão do Iniciante.
+          const intermediatePool = [...pool, ...INTERMEDIATE_EXTRA[code]];
+          const start = ((n - 1) * 8) % intermediatePool.length;
+          const phrases = [];
+          for (let i = 0; i < 12; i++) {
+            const idx = (start + i) % intermediatePool.length;
+            const [text, translation] = intermediatePool[idx];
+            const pron = idx < pool.length
+              ? (PRONUNCIATION[code] && PRONUNCIATION[code][idx])
+              : (PRONUNCIATION_INTERMEDIATE_EXTRA[code] && PRONUNCIATION_INTERMEDIATE_EXTRA[code][idx - pool.length]);
+            phrases.push({ text, translation, ...(pron ? { pronunciation: pron } : {}) });
+          }
+          const mc = (question, options) => ({ question, options, answer: 0 });
+          lessons.push({
+            id: `${code}-l${n}`,
+            number: n,
+            level: level.id,
+            module: MODULE_NAMES[level.id][m],
+            title: `Lição ${n} — ${MODULE_NAMES[level.id][m]}`,
+            durationMinutes: 50,
+            phrases,
+            dialogue: INTERMEDIATE_DIALOGUES[code][m].map(([speaker, text, translation]) => ({ speaker, text, translation })),
+            quiz: [
+              mc(`Como se diz "${phrases[0].translation}" em ${lang.name}?`, [phrases[0].text, phrases[1].text, phrases[2].text, phrases[3].text]),
+              mc(`O que significa "${phrases[1].text}"?`, [phrases[1].translation, phrases[2].translation, phrases[0].translation, phrases[3].translation]),
+              mc(`Como se diz "${phrases[4].translation}" em ${lang.name}?`, [phrases[4].text, phrases[5].text, phrases[6].text, phrases[7].text]),
+              mc(`O que significa "${phrases[6].text}"?`, [phrases[6].translation, phrases[7].translation, phrases[5].translation, phrases[8].translation]),
+            ],
+          });
+          continue;
         }
+        // Avançado: 12 frases por lição, girando no banco avançado de 20
+        // (12 originais + 8 novas), no mesmo padrão dos outros níveis,
+        // mantendo o exercício de digitação no quiz de 4 perguntas.
+        const advancedPool = [...pool, ...ADVANCED_EXTRA[code]];
+        const start = ((n - 1) * 8) % advancedPool.length;
+        const phrases = [];
+        for (let i = 0; i < 12; i++) {
+          const idx = (start + i) % advancedPool.length;
+          const [text, translation] = advancedPool[idx];
+          const pron = idx < pool.length
+            ? (PRONUNCIATION[code] && PRONUNCIATION[code][idx])
+            : (PRONUNCIATION_ADVANCED_EXTRA[code] && PRONUNCIATION_ADVANCED_EXTRA[code][idx - pool.length]);
+          phrases.push({ text, translation, ...(pron ? { pronunciation: pron } : {}) });
+        }
+        const mc = (question, options) => ({ question, options, answer: 0 });
         lessons.push({
           id: `${code}-l${n}`,
           number: n,
@@ -556,19 +926,19 @@ function buildLessons(code) {
           title: `Lição ${n} — ${MODULE_NAMES[level.id][m]}`,
           durationMinutes: 50,
           phrases,
+          dialogue: ADVANCED_DIALOGUES[code][m].map(([speaker, text, translation]) => ({ speaker, text, translation })),
           quiz: [
-            { question: `Como se diz "${phrases[0].translation}" em ${lang.name}?`, options: [phrases[0].text, phrases[1].text, phrases[2].text, phrases[3].text], answer: 0 },
-            { question: `O que significa "${phrases[1].text}"?`, options: [phrases[1].translation, phrases[2].translation, phrases[0].translation, phrases[3].translation], answer: 0 },
+            mc(`Como se diz "${phrases[0].translation}" em ${lang.name}?`, [phrases[0].text, phrases[1].text, phrases[2].text, phrases[3].text]),
+            mc(`O que significa "${phrases[1].text}"?`, [phrases[1].translation, phrases[2].translation, phrases[0].translation, phrases[3].translation]),
+            mc(`Como se diz "${phrases[4].translation}" em ${lang.name}?`, [phrases[4].text, phrases[5].text, phrases[6].text, phrases[7].text]),
             // Nível Avançado: o aluno tem que DIGITAR a resposta (escrever
             // a frase no idioma estudado), em vez de só escolher uma opção.
-            // Só nas lições 21–30; os outros níveis continuam só com as
-            // duas questões de múltipla escolha acima.
-            ...(level.id === 'avancado' ? [{
+            {
               type: 'typing',
               question: `✍️ Digite em ${lang.name}: "${phrases[2].translation}"`,
               prompt: phrases[2].translation,
               answerText: phrases[2].text,
-            }] : []),
+            },
           ],
         });
       }
@@ -594,4 +964,4 @@ function buildCourses() {
   }));
 }
 
-module.exports = { LANGUAGES, LEVELS, PHRASES, PRONUNCIATION, BEGINNER_EXTRA, PRONUNCIATION_EXTRA, BEGINNER_DIALOGUES, READINGS, MUSIC, buildCourses };
+module.exports = { LANGUAGES, LEVELS, PHRASES, PRONUNCIATION, BEGINNER_EXTRA, PRONUNCIATION_EXTRA, BEGINNER_DIALOGUES, INTERMEDIATE_EXTRA, PRONUNCIATION_INTERMEDIATE_EXTRA, INTERMEDIATE_DIALOGUES, ADVANCED_EXTRA, PRONUNCIATION_ADVANCED_EXTRA, ADVANCED_DIALOGUES, READINGS, MUSIC, buildCourses };
