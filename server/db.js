@@ -48,6 +48,7 @@ const SQLITE_SCHEMA = `
     status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','active','cancelled')),
     payment_method TEXT NOT NULL DEFAULT 'pix' CHECK (payment_method IN ('pix','debit','credit')),
     pix_key TEXT,
+    mercadopago_payment_id TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     UNIQUE(user_id, plan, course_code)
   );
@@ -102,6 +103,15 @@ const SQLITE_SCHEMA = `
     text TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
+  -- Dias em que o aluno estudou (um por dia, no calendário de São Paulo):
+  -- alimenta os pontos e a sequência de dias estudando. A data é gravada
+  -- quando o aluno conclui uma lição (POST /api/progress com completed=1)
+  -- e preenchida para o progresso antigo pelo backfill em server/index.js.
+  CREATE TABLE IF NOT EXISTS study_days (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    study_date TEXT NOT NULL,
+    PRIMARY KEY (user_id, study_date)
+  );
 `;
 
 // O schema do Postgres é o próprio arquivo de migração — uma única fonte
@@ -128,6 +138,9 @@ async function initDb() {
     // Bancos criados antes da coluna payment_method (cartão): adiciona a coluna.
     await pool.query(`ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS payment_method
       TEXT NOT NULL DEFAULT 'pix' CHECK (payment_method IN ('pix','debit','credit'))`);
+    // Bancos criados antes da cobrança por cartão (Mercado Pago): guarda o
+    // id do pagamento aprovado, para ativar a assinatura e auditar depois.
+    await pool.query(`ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS mercadopago_payment_id TEXT`);
     const { rows } = await pool.query('SELECT COUNT(*) AS c FROM courses');
     if (Number(rows[0].c) === 0) {
       for (const c of seedCourses()) {
@@ -150,6 +163,13 @@ async function initDb() {
   try {
     sqliteDb.exec(`ALTER TABLE subscriptions ADD COLUMN payment_method
       TEXT NOT NULL DEFAULT 'pix' CHECK (payment_method IN ('pix','debit','credit'))`);
+  } catch (e) {
+    if (!String(e.message).includes('duplicate column')) throw e;
+  }
+  // Bancos criados antes da cobrança por cartão (Mercado Pago): guarda o
+  // id do pagamento aprovado, para ativar a assinatura e auditar depois.
+  try {
+    sqliteDb.exec('ALTER TABLE subscriptions ADD COLUMN mercadopago_payment_id TEXT');
   } catch (e) {
     if (!String(e.message).includes('duplicate column')) throw e;
   }

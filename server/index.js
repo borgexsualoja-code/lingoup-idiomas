@@ -90,6 +90,85 @@ async function hasAccess(userId, courseCode) {
   return subs.some(s => s.plan === 'all' || (s.plan === 'single' && s.course_code === courseCode));
 }
 
+// ---------- Pontos e sequência de dias estudando ----------
+// Pontos: 10 por lição concluída + 50 de bônus por prova do Avançado
+// aprovada (uma vez por curso). Sequência: dias seguidos (calendário de
+// São Paulo) com pelo menos uma lição concluída. Os dias ficam na tabela
+// study_days (um por dia), gravados quando o aluno conclui uma lição.
+// Se o aluno ainda não estudou hoje, a sequência mostra a corrida que
+// terminou ontem — ela só quebra depois de um dia inteiro sem estudar.
+const SP_TIMEZONE = 'America/Sao_Paulo';
+const spDateFormatter = new Intl.DateTimeFormat('en-CA', { timeZone: SP_TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
+function saoPauloDate(d = new Date()) { return spDateFormatter.format(d); }
+function shiftDate(dateStr, days) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+// Converte o updated_at do progresso (UTC: 'YYYY-MM-DD HH:MM:SS' no SQLite
+// ou ISO no Postgres) para a data de São Paulo em que a lição foi feita.
+function studyDateFromTimestamp(value) {
+  if (!value) return null;
+  let d;
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/.test(value)) {
+    d = new Date(value.replace(' ', 'T') + 'Z'); // SQLite: sem fuso, é UTC
+  } else {
+    d = new Date(value);
+  }
+  if (Number.isNaN(d.getTime())) return null;
+  return saoPauloDate(d);
+}
+async function recordStudyDay(userId, dateStr) {
+  await db.run('INSERT INTO study_days (user_id, study_date) VALUES (?, ?) ON CONFLICT (user_id, study_date) DO NOTHING', [userId, dateStr]);
+}
+// Backfill (idempotente, roda na subida do servidor): preenche study_days
+// com os dias das lições já concluídas, usando o updated_at de cada
+// progresso. Nenhum dia é inventado: só entram dias com lição concluída
+// e data registrada.
+async function backfillStudyDays() {
+  const rows = await db.all('SELECT user_id, updated_at FROM progress WHERE completed = ?', [true]);
+  let count = 0;
+  for (const row of rows) {
+    const dateStr = studyDateFromTimestamp(row.updated_at);
+    if (!dateStr) continue;
+    await recordStudyDay(row.user_id, dateStr);
+    count++;
+  }
+  if (count) console.log(`Pontos/sequência: ${count} dias de estudo recuperados do progresso antigo.`);
+}
+async function computeStudyStats(userId) {
+  const lessons = await db.get('SELECT COUNT(*) AS c FROM progress WHERE user_id = ? AND completed = ?', [userId, true]);
+  const lessonsCompleted = Number(lessons ? lessons.c : 0);
+  const exams = await db.get("SELECT COUNT(DISTINCT course_code) AS c FROM quiz_attempts WHERE user_id = ? AND passed = ? AND level = 'avancado'", [userId, true]);
+  const passedExams = Number(exams ? exams.c : 0);
+  const points = lessonsCompleted * 10 + passedExams * 50;
+  const dayRows = await db.all('SELECT study_date FROM study_days WHERE user_id = ? ORDER BY study_date', [userId]);
+  const days = dayRows.map(r => String(r.study_date).slice(0, 10)).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d));
+  const daySet = new Set(days);
+  // Melhor sequência de todos os tempos.
+  let bestStreak = 0;
+  let run = 0;
+  let prev = null;
+  for (const d of days) {
+    run = (prev && shiftDate(prev, 1) === d) ? run + 1 : 1;
+    if (run > bestStreak) bestStreak = run;
+    prev = d;
+  }
+  // Sequência atual: começa hoje se estudou hoje; senão, começa ontem.
+  // Só é zero quando não estudou nem hoje nem ontem.
+  let streakDays = 0;
+  let cursor = saoPauloDate();
+  if (!daySet.has(cursor)) cursor = shiftDate(cursor, -1);
+  while (daySet.has(cursor)) { streakDays++; cursor = shiftDate(cursor, -1); }
+  return {
+    points, lessonsCompleted, streakDays, bestStreak,
+    daysStudied: days.length, lastStudyDay: days.length ? days[days.length - 1] : null,
+  };
+}
+// Pontos e sequência do aluno logado, calculados do progresso real.
+app.get('/api/study-stats', authMiddleware, async (req, res) => {
+  res.json(await computeStudyStats(req.user.id));
+});
+
 // ---------- Saúde ----------
 app.get('/api/health', (req, res) => res.json({ ok: true, school: 'LINGOUP IDIOMAS' }));
 
@@ -186,50 +265,65 @@ app.get('/api/access/:courseCode', authMiddleware, async (req, res) => {
 });
 
 // ---------- Formas de pagamento ----------
-// Pix funciona hoje (manual, com a chave abaixo). Cartão de débito e de
-// crédito aparecem como opção, mas ainda NÃO cobram: o provedor de pagamento
-// por cartão será o Mercado Pago, e a cobrança real por cartão só começa
-// depois de ligar a conta Mercado Pago do Miguel. Nenhuma conta Mercado Pago
-// foi criada aqui e nenhuma credencial foi pedida. O site NUNCA pede nem
-// guarda número de cartão — não digite dados de cartão aqui.
-//
-// Preparação para o Mercado Pago (quando a conta do Miguel for ligada):
-// definir MERCADO_PAGO_ACCESS_TOKEN nas variáveis de ambiente do Render e
-// ligar o checkout do Mercado Pago (Checkout Pro / API). Até lá, o cartão
-// continua como "em breve" e nada é cobrado por cartão.
-const CARD_PROVIDER = 'Mercado Pago';
-const MERCADO_PAGO_ACCESS_TOKEN = process.env.MERCADO_PAGO_ACCESS_TOKEN || '';
-const PAYMENT_METHODS = [
-  { id: 'pix', label: 'Pix', status: 'active', note: 'Pagamento manual com a chave Pix. A escola confere e libera o acesso.' },
-  { id: 'debit', label: 'Cartão de débito', status: 'coming_soon', provider: CARD_PROVIDER, note: 'Em breve: o pagamento por cartão de débito será feito pelo Mercado Pago e só será ativado depois de ligar a conta Mercado Pago do Miguel. Não digite dados de cartão neste site.' },
-  { id: 'credit', label: 'Cartão de crédito', status: 'coming_soon', provider: CARD_PROVIDER, note: 'Em breve: o pagamento por cartão de crédito será feito pelo Mercado Pago e só será ativado depois de ligar a conta Mercado Pago do Miguel. Não digite dados de cartão neste site.' },
-];
+// Só Pix, por decisão do dono da escola: pagamento manual com a chave
+// abaixo. A escola confere o pagamento e libera o acesso. Não há
+// pagamento com cartão neste site — o aluno nunca deve digitar dados
+// de cartão aqui.
+function paymentMethodsList() {
+  return [
+    { id: 'pix', label: 'Pix', status: 'active', note: 'Pagamento manual com a chave Pix. A escola confere e libera o acesso.' },
+  ];
+}
 
-app.get('/api/payment-methods', (req, res) => res.json(PAYMENT_METHODS));
+app.get('/api/payment-methods', (req, res) => res.json(paymentMethodsList()));
+
+// Assinatura pendente já existente do aluno para o mesmo plano/curso
+// (reutilizada em vez de criar outra). Isso também corrige o bug antigo
+// do plano "all": inserir 2 vezes criava 2 linhas pendentes, porque o
+// ON CONFLICT não casa course_code NULL — aqui a comparação é feita em
+// JavaScript, com NULL tratado como null dos dois lados.
+async function findPendingSubscription(userId, plan, courseCode) {
+  const rows = await db.all("SELECT * FROM subscriptions WHERE user_id = ? AND status = 'pending'", [userId]);
+  const want = plan === 'single' ? courseCode : null;
+  return rows.find(s => s.plan === plan && (s.course_code || null) === (want || null));
+}
+async function findOrCreatePendingSubscription(userId, plan, courseCode, method) {
+  const existing = await findPendingSubscription(userId, plan, courseCode);
+  if (existing) return existing;
+  const info = await db.run(`INSERT INTO subscriptions (user_id, plan, course_code, price_cents, status, payment_method, pix_key)
+    VALUES (?, ?, ?, ?, 'pending', ?, ?)`,
+    [userId, plan, plan === 'single' ? courseCode : null, PLANS[plan].priceCents, method, PIX_KEY]);
+  return db.get('SELECT * FROM subscriptions WHERE id = ?', [info.lastInsertRowid]);
+}
 
 // ---------- Assinatura / Pix (manual: sem confirmação automática) ----------
+// ---------- Assinatura / Pix (manual: sem confirmação automática) ----------
+// Só Pix, por decisão do dono da escola: qualquer outra forma de
+// pagamento é recusada com 400. O aluno paga com a chave Pix (ou o QR
+// Code) e a escola confere o pagamento e libera o acesso à mão.
 app.post('/api/subscribe', authMiddleware, async (req, res) => {
   const { plan, courseCode, paymentMethod } = req.body || {};
   const method = paymentMethod || 'pix';
-  if (!PAYMENT_METHODS.some(m => m.id === method)) return res.status(400).json({ error: 'Forma de pagamento inválida. Escolha Pix, cartão de débito ou cartão de crédito.' });
+  if (method !== 'pix') return res.status(400).json({ error: 'A única forma de pagamento é o Pix. Pague com a chave Pix Borgex.sualoja@gmail.com para liberar o acesso.' });
   if (!PLANS[plan]) return res.status(400).json({ error: 'Plano inválido.' });
   if (plan === 'single' && !(await courseData(courseCode))) return res.status(400).json({ error: 'Escolha um curso.' });
-  await db.run(`INSERT INTO subscriptions (user_id, plan, course_code, price_cents, status, payment_method, pix_key)
-    VALUES (?, ?, ?, ?, 'pending', ?, ?)
-    ON CONFLICT(user_id, plan, course_code) DO NOTHING`,
-    [req.user.id, plan, plan === 'single' ? courseCode : null, PLANS[plan].priceCents, method, method === 'pix' ? PIX_KEY : null]);
-  if (method === 'pix') {
-    return res.json({
-      message: 'Assinatura criada como pendente. Pague com a chave Pix e aguarde a liberação.',
-      plan, priceCents: PLANS[plan].priceCents, paymentMethod: method, pixKey: PIX_KEY,
-      note: 'Pagamento por Pix é manual e não tem confirmação automática. A escola confere o pagamento e libera o acesso.',
-    });
-  }
-  const label = method === 'debit' ? 'cartão de débito' : 'cartão de crédito';
+  await findOrCreatePendingSubscription(req.user.id, plan, courseCode, 'pix');
   return res.json({
-    message: `Assinatura criada como pendente, com pagamento por ${label}.`,
-    plan, priceCents: PLANS[plan].priceCents, paymentMethod: method, pixKey: null,
-    note: `O pagamento por ${label} ainda não está ativo: ele será feito pelo Mercado Pago e só começará depois de ligar a conta Mercado Pago do Miguel. Nenhum dado de cartão é pedido nem guardado neste site — não digite dados de cartão aqui. Por enquanto, pague por Pix para liberar o acesso.`,
+    message: 'Assinatura criada como pendente. Pague com a chave Pix e aguarde a liberação.',
+    plan, priceCents: PLANS[plan].priceCents, paymentMethod: 'pix', pixKey: PIX_KEY,
+    note: 'Pagamento por Pix é manual e não tem confirmação automática. A escola confere o pagamento e libera o acesso.',
+  });
+});
+
+
+// Estado de uma assinatura (do próprio aluno logado).
+app.get('/api/subscribe/:id', authMiddleware, async (req, res) => {
+  const sub = await db.get('SELECT * FROM subscriptions WHERE id = ? AND user_id = ?', [req.params.id, req.user.id]);
+  if (!sub) return res.status(404).json({ error: 'Assinatura não encontrada.' });
+  res.json({
+    id: sub.id, plan: sub.plan, courseCode: sub.course_code,
+    priceCents: sub.price_cents, status: sub.status,
+    paymentMethod: sub.payment_method,
   });
 });
 
@@ -476,7 +570,14 @@ app.post('/api/progress', authMiddleware, async (req, res) => {
     ON CONFLICT(user_id, course_code, lesson_id)
     DO UPDATE SET completed = excluded.completed, score = excluded.score, updated_at = CURRENT_TIMESTAMP`,
     [req.user.id, courseCode, lessonId, completed ? true : false, score ?? null]);
-  res.json({ message: 'Progresso salvo.' });
+  // Lição concluída: marca o dia de hoje (São Paulo) na sequência de
+  // estudo e devolve os pontos e a sequência atualizados.
+  let studyStats = null;
+  if (completed) {
+    await recordStudyDay(req.user.id, saoPauloDate());
+    studyStats = await computeStudyStats(req.user.id);
+  }
+  res.json({ message: 'Progresso salvo.', ...(studyStats ? { studyStats } : {}) });
 });
 
 // ---------- Prova do Avançado (20 questões, precisa de 14 acertos) ----------
@@ -689,7 +790,10 @@ app.use((err, req, res, next) => { console.error(err); res.status(500).json({ er
 // O banco precisa estar pronto antes de aceitar requisições: cria as tabelas
 // (Postgres ou SQLite) e faz o seed dos cursos, e só então escuta a porta.
 db.initDb()
-  .then(() => {
+  .then(async () => {
+    // Recupera os dias de estudo do progresso antigo (idempotente; se
+    // falhar, pontos e sequência seguem funcionando com os dias novos).
+    try { await backfillStudyDays(); } catch (e) { console.error('Backfill de dias de estudo falhou:', e.message); }
     app.listen(PORT, () => console.log(`LINGOUP IDIOMAS rodando em http://localhost:${PORT} (banco: ${db.isPostgres ? 'Postgres' : 'SQLite'})`));
   })
   .catch((err) => {
