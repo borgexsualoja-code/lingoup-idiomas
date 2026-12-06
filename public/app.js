@@ -8,6 +8,13 @@ const api = async (path, opts = {}) => {
 let token = localStorage.getItem('lingoup_token') || '';
 let user = JSON.parse(localStorage.getItem('lingoup_user') || 'null');
 const $ = id => document.getElementById(id);
+// Dono da escola (Painel do dono): a conta com este e-mail vê o painel
+// com as assinaturas para liberar. O servidor confere de novo (403 para
+// qualquer outro e-mail) — isto aqui só esconde/mostra a tela.
+const OWNER_EMAIL = 'borgex.sualoja@gmail.com';
+function isOwner() {
+  return !!(user && user.email && String(user.email).toLowerCase() === OWNER_EMAIL);
+}
 
 // ---------- Fluxo cadastro → login → conta ----------
 // Cadastro e login são telas separadas, uma de cada vez:
@@ -50,6 +57,7 @@ function showAccount() {
   refreshUserArea();
   loadCertificates();
   loadLevelTracker();
+  loadOwnerPanel();
   $('account').scrollIntoView();
 }
 function refreshUserArea() {
@@ -58,6 +66,9 @@ function refreshUserArea() {
   $('user-area').innerHTML = user
     ? '<button onclick="logout()">Sair</button>'
     : '<button onclick="showLogin()">Entrar / Criar conta</button>';
+  // O item "Painel do dono" só aparece no menu para o dono.
+  const navOwner = $('nav-owner');
+  if (navOwner) navOwner.classList.toggle('hidden', !isOwner());
   // O formulário de depoimento só aparece para quem está logado.
   if (typeof setupTestimonialForm === 'function' && setupTestimonialForm.sync) setupTestimonialForm.sync();
 }
@@ -827,6 +838,88 @@ async function loadLevelTracker() {
     box.innerHTML = '<h3>📊 Meu nível de estudo</h3>' + statsHTML + started.map(s => `<h4>${s.flag} ${s.course}</h4>` + levelBarHTML(s)).join('');
   } catch { box.innerHTML = ''; }
 }
+// ---------- Painel do dono ----------
+// Só aparece para o dono (e-mail Borgex.sualoja@gmail.com): lista quem
+// pagou e aguarda liberação, com um botão "Liberar acesso" por aluno. O
+// servidor confere o e-mail de novo — sem ele, a lista vem vazia (403).
+async function loadOwnerPanel() {
+  const box = $('owner-panel');
+  if (!box) return;
+  if (!isOwner()) { box.innerHTML = ''; return; }
+  try {
+    const data = await api('/api/admin/subscriptions');
+    const subs = data.subscriptions || [];
+    const fmtBRL = v => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const rowHTML = s => `
+      <div class="owner-row" data-sub-id="${s.id}">
+        <div class="owner-info">
+          <strong>${esc(s.studentName)}</strong>
+          <span class="muted">${esc(s.studentEmail)}</span>
+          <span>${s.plan === 'all' ? esc(s.planLabel) : esc(s.courseName) + ' • ' + esc(s.planLabel)} — <strong>${fmtBRL(s.amountBRL)}</strong></span>
+          <span class="muted">📅 ${esc(s.createdAtSaoPaulo)} • Pix</span>
+        </div>
+        <div class="owner-action">
+          ${s.status === 'pending'
+            ? `<span class="owner-status pending">⏳ Aguardando pagamento</span><button class="btn primary" onclick="activateSubscription(${s.id}, this)">✅ Liberar acesso</button>`
+            : `<span class="owner-status active">✅ Ativo</span><span class="muted">Acesso liberado</span>`}
+        </div>
+      </div>`;
+    const pending = subs.filter(s => s.status === 'pending');
+    const active = subs.filter(s => s.status !== 'pending');
+    box.innerHTML = `
+      <h3>👑 Painel do dono</h3>
+      <p class="muted">Confira no aplicativo do Mercado Pago o Pix recebido (valor R$ 19,90 ou R$ 29,90) e a data/hora — o nome e o e-mail do aluno estão na lista abaixo. Depois de conferir, toque em Liberar acesso.</p>
+      <div id="owner-pending-wrap">
+        <h4>⏳ Aguardando liberação (${pending.length})</h4>
+        ${pending.length ? pending.map(rowHTML).join('') : '<p class="muted owner-empty">Ninguém aguardando liberação no momento.</p>'}
+      </div>
+      <div id="owner-active-wrap">
+        <h4>✅ Acessos liberados (${active.length})</h4>
+        ${active.length ? active.map(rowHTML).join('') : '<p class="muted owner-empty">Nenhum acesso liberado ainda.</p>'}
+      </div>`;
+  } catch { box.innerHTML = ''; }
+}
+// Libera o acesso de um aluno (só o dono). Atualiza a linha na hora, sem
+// recarregar a página e sem alerta: o aluno vê a liberação ao tocar em
+// "Já paguei — verificar liberação" na lição.
+async function activateSubscription(id, btn) {
+  if (!btn) return;
+  btn.disabled = true;
+  btn.textContent = 'Liberando...';
+  try {
+    await api('/api/admin/subscriptions/' + id + '/activate', { method: 'POST' });
+    const row = btn.closest('.owner-row');
+    const action = row ? row.querySelector('.owner-action') : null;
+    if (action) action.innerHTML = `<span class="owner-status active">✅ Ativo</span><span class="owner-released">Acesso liberado! O aluno já pode estudar.</span>`;
+    if (row) {
+      row.classList.add('released');
+      // Move a linha para a seção de liberados e atualiza as contagens,
+      // sem recarregar a página e sem refazer a lista inteira.
+      const pendingWrap = document.getElementById('owner-pending-wrap');
+      const activeWrap = document.getElementById('owner-active-wrap');
+      if (pendingWrap && activeWrap) {
+        const emptyActive = activeWrap.querySelector('.owner-empty');
+        if (emptyActive) emptyActive.remove();
+        activeWrap.appendChild(row);
+        const countRows = w => w.querySelectorAll('.owner-row').length;
+        const ph = pendingWrap.querySelector('h4');
+        if (ph) ph.textContent = `⏳ Aguardando liberação (${countRows(pendingWrap)})`;
+        const ah = activeWrap.querySelector('h4');
+        if (ah) ah.textContent = `✅ Acessos liberados (${countRows(activeWrap)})`;
+        if (countRows(pendingWrap) === 0 && !pendingWrap.querySelector('.owner-empty')) {
+          pendingWrap.insertAdjacentHTML('beforeend', '<p class="muted owner-empty">Ninguém aguardando liberação no momento.</p>');
+        }
+      }
+    }
+  } catch (e) {
+    btn.disabled = false;
+    btn.textContent = '✅ Liberar acesso';
+    const row = btn.closest('.owner-row');
+    const msg = row ? row.querySelector('.owner-error') : null;
+    if (msg) msg.remove();
+    if (row) row.insertAdjacentHTML('beforeend', `<p class="owner-error">${esc(e.message || 'Não foi possível liberar. Tente de novo.')}</p>`);
+  }
+}
 // Painel de nível dentro da página do curso (aba do curso).
 async function updateLevelPanel() {
   const el = document.getElementById('level-panel');
@@ -1223,6 +1316,13 @@ $('nav-testimonials').addEventListener('click', () => { closeNavMenu(); $('depoi
 $('nav-prices').addEventListener('click', () => { closeNavMenu(); $('prices').scrollIntoView(); });
 $('nav-instagram').addEventListener('click', () => { closeNavMenu(); $('instagram').scrollIntoView(); });
 $('nav-account').addEventListener('click', () => { closeNavMenu(); if (user) showAccount(); else showLogin(); });
+$('nav-owner').addEventListener('click', () => {
+  closeNavMenu();
+  if (!user) { showLogin(); return; }
+  showAccount();
+  const panel = $('owner-panel');
+  if (panel) panel.scrollIntoView();
+});
 
 // ---------- Depoimentos enviados pelos alunos ----------
 // Os 6 depoimentos ilustrativos ficam no HTML, marcados "Ilustrativo".
