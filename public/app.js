@@ -1083,6 +1083,7 @@ $('nav-courses').addEventListener('click', () => { closeNavMenu(); $('courses').
 $('nav-story').addEventListener('click', () => { closeNavMenu(); $('nossa-historia').scrollIntoView(); });
 $('nav-testimonials').addEventListener('click', () => { closeNavMenu(); $('depoimentos').scrollIntoView(); });
 $('nav-prices').addEventListener('click', () => { closeNavMenu(); $('prices').scrollIntoView(); });
+$('nav-instagram').addEventListener('click', () => { closeNavMenu(); $('instagram').scrollIntoView(); });
 $('nav-account').addEventListener('click', () => { closeNavMenu(); if (user) showAccount(); else showLogin(); });
 
 // ---------- Depoimentos enviados pelos alunos ----------
