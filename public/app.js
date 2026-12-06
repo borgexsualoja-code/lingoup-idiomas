@@ -194,7 +194,13 @@ function checkLessonQuiz() {
     }
   });
   const msg = document.getElementById('lesson-msg');
-  if (msg) msg.textContent = 'Você acertou ' + correct + ' de ' + currentLesson.quiz.length + ' no treino desta lição.';
+  if (msg) {
+    msg.textContent = 'Você acertou ' + correct + ' de ' + currentLesson.quiz.length + ' no treino desta lição.';
+    // Lição 1 com tudo certo: o aluno sente a vitória na hora.
+    if (currentLesson.number === 1 && correct === currentLesson.quiz.length) {
+      msg.textContent += ' 🎉 Perfeito! Você já fala ' + (currentCourse ? currentCourse.name : 'o idioma') + '! Conclua a lição abaixo e veja o que vem na Lição 2.';
+    }
+  }
 }
 // Lê o texto de leitura do idioma em voz alta, com a voz do personagem.
 function speakReading() {
@@ -464,7 +470,7 @@ async function openCourse(code) {
     <p><button class="btn outline" onclick="exitCourseMode()">← Voltar para todos os cursos</button></p>
     <h2>${c.flag} ${c.name} — com ${c.character}</h2>
     <p class="muted">${c.city} • ${c.modules} módulos • ${c.lessons.length} lições • 3 níveis</p>
-    ${courseAccess ? '' : `<p class="trial-banner">🎉 <strong>1ª lição grátis!</strong> Experimente a Lição 1 sem pagar. Para continuar da Lição 2 em diante, assine: <strong>R$ 19,90/mês</strong> só este curso ou <strong>R$ 29,90/mês</strong> todos os cursos, pagando por Pix.</p>`}
+    ${courseAccess ? '' : `<p class="trial-banner">🎉 <strong>1ª lição grátis!</strong> Na Lição 1 você já aprende a se apresentar em ${c.name} — seu nome, de onde você é, e a dizer que está aprendendo o idioma. Para continuar da Lição 2 em diante, assine: <strong>R$ 19,90/mês</strong> só este curso ou <strong>R$ 29,90/mês</strong> todos os cursos, pagando por Pix.</p>`}
     <div id="level-panel"></div>
     <h3>📚 Lições do curso</h3>
     <p class="muted">Escolha a lição e estude as frases. A <strong>Lição 1 é grátis</strong> para experimentar${courseAccess ? '' : '; as lições 2 a 30 são pagas e aparecem com 🔒 até você assinar'}. No nível Avançado, o treino da lição também pede para você <strong>DIGITAR</strong> a resposta no idioma.</p>
@@ -551,8 +557,9 @@ async function openCourse(code) {
     }
     area.innerHTML = `
       <h3>${lesson.title} (50 minutos)</h3>
+      ${lesson.number === 1 ? `<div class="lesson1-hook">🎉 <strong>Sua primeira aula!</strong> Ao final desta lição você já vai se apresentar em ${c.name}: dizer seu nome, de onde você é e que está aprendendo o idioma. Fale cada frase em voz alta com o botão 🔊 — e no final converse com ${c.character}.</div>` : ''}
       ${lesson.phrases.map((p, i) => `<div class="phrase"><div><strong>${p.text}</strong><br><span class="muted">${p.translation}</span>${p.pronunciation ? `<br><span class="pron">🗣️ Pronúncia: ${p.pronunciation}</span>` : ''}</div><button onclick="speakPhrase(${i})">🔊 Ouvir</button></div>`).join('')}
-      ${(lesson.dialogue && lesson.dialogue.length) ? `<h4>💬 Diálogo</h4><p class="muted">Leia o diálogo em ${c.name} e ouça cada fala. A tradução está logo abaixo de cada fala.</p><div class="dialogue">${lesson.dialogue.map((d, i) => `<div class="dlg-msg ${d.speaker === 'B' ? 'dlg-b' : 'dlg-a'}"><span class="dlg-speaker">${d.speaker}</span><div class="dlg-text"><strong>${d.text}</strong><br><span class="dlg-translation">${d.translation}</span></div><button class="dlg-listen" onclick="speakDialogue(${i})" title="Ouvir esta fala">🔊</button></div>`).join('')}</div>` : ''}
+      ${(lesson.dialogue && lesson.dialogue.length) ? `<h4>💬 Diálogo</h4><p class="muted">Leia o diálogo em ${c.name} e ouça cada fala. A tradução está logo abaixo de cada fala.</p><div class="dialogue">${lesson.dialogue.map((d, i) => `<div class="dlg-msg ${d.speaker === 'B' ? 'dlg-b' : 'dlg-a'}"><span class="dlg-speaker">${d.speaker === 'A' ? c.character : d.speaker === 'B' ? 'Você' : d.speaker}</span><div class="dlg-text"><strong>${d.text}</strong><br><span class="dlg-translation">${d.translation}</span></div><button class="dlg-listen" onclick="speakDialogue(${i})" title="Ouvir esta fala">🔊</button></div>`).join('')}</div>` : ''}
       <h4>✏️ Treino da lição</h4>
       <p class="muted">Responda e toque em "Verificar respostas". ${lesson.level === 'avancado' ? 'No Avançado, uma pergunta pede para você DIGITAR a resposta no idioma — sem escolher opção.' : ''}</p>
       ${lesson.quiz.map((q, i) => q.type === 'typing'
@@ -656,7 +663,21 @@ async function completeLesson(courseCode, lessonId) {
   if (!token) { $('lesson-msg').textContent = 'Faça login primeiro para salvar o progresso.'; return; }
   if (currentLesson && currentLesson.number > 1 && !courseAccess) { $('lesson-msg').textContent = 'Esta lição é paga. Assine para continuar estudando.'; return; }
   await api('/api/progress', { method: 'POST', body: JSON.stringify({ courseCode, lessonId, completed: true }) });
-  $('lesson-msg').textContent = 'Progresso salvo no servidor! ✓';
+  // Lição 1 concluída: celebração + gancho para a Lição 2 (paga), com
+  // botão que abre o painel da Lição 2, onde estão os planos e o Pix.
+  if (currentLesson && currentLesson.number === 1 && currentCourse) {
+    const msgEl = $('lesson-msg');
+    msgEl.innerHTML = `🎉 <strong>Parabéns! Você já consegue se apresentar em ${currentCourse.name}!</strong><br>Na Lição 2 você vai falar da sua família, pedir comida e fazer sua primeira conversa completa — e ainda faltam 29 lições até o certificado. <button id="lesson1-continue" class="btn primary">Quero continuar — ver a Lição 2 →</button>`;
+    const btn = document.getElementById('lesson1-continue');
+    if (btn) btn.addEventListener('click', () => {
+      const sel = document.getElementById('lesson-select');
+      if (sel) { sel.value = '2'; sel.dispatchEvent(new Event('change')); }
+      const area = document.getElementById('lesson-area');
+      if (area) area.scrollIntoView();
+    });
+  } else {
+    $('lesson-msg').textContent = 'Progresso salvo no servidor! ✓';
+  }
   updateCertProgress();
   updateLevelPanel();
   loadLevelTracker();
@@ -926,10 +947,8 @@ $('login-form').addEventListener('submit', async e => {
   } catch (err) { $('login-msg').textContent = err.message; }
 });
 
-// Formas de pagamento: Pix (ativo, manual), cartão de débito e de crédito
-// (em breve — o provedor será o Mercado Pago; a cobrança real só começa
-// depois de ligar a conta Mercado Pago do Miguel). Nenhum dado de cartão é
-// pedido ou guardado neste site.
+// Forma de pagamento: só Pix (ativo, manual), por decisão do dono da
+// escola. Nenhum dado de cartão é pedido ou guardado neste site.
 // QR Codes Pix de verdade (BR Code / EMV), um por plano, gerados a partir
 // da chave Borgex.sualoja@gmail.com com o valor certo e CRC16 válido.
 // As imagens estão em assets/pix-1990.png e assets/pix-2990.png; o texto
@@ -958,16 +977,14 @@ let paymentMethods = [];
 let selectedCourseCode = '';
 let selectedCourseName = '';
 let selectedPlan = '';
+// Só existe o Pix: o método é sempre 'pix' e o quadro do Pix fica
+// sempre visível. Não há botões de cartão nem quadro de cartão.
 function selectPaymentMethod(method) {
-  paymentMethod = method;
-  document.querySelectorAll('.method-btn').forEach(b => b.classList.toggle('active', b.dataset.method === method));
-  $('pix-box').classList.toggle('hidden', method !== 'pix');
-  $('card-box').classList.toggle('hidden', method === 'pix');
-  const info = paymentMethods.find(m => m.id === method);
+  paymentMethod = 'pix';
+  const info = paymentMethods.find(m => m.id === 'pix');
   $('payment-note').textContent = info ? info.note : '';
   updateSelectedPlanBox();
 }
-document.querySelectorAll('.method-btn').forEach(b => b.addEventListener('click', () => selectPaymentMethod(b.dataset.method)));
 async function loadPaymentMethods() {
   try {
     paymentMethods = await api('/api/payment-methods');
@@ -977,7 +994,7 @@ async function loadPaymentMethods() {
 
 // ---------- Toque no curso → rola para o pagamento ----------
 // Quando o aluno toca num curso (ou em "todos os cursos"), a página
-// rola sozinha e suave até a área de pagamento (Pix ou cartão), já com
+// rola sozinha e suave até a área de pagamento (Pix), já com
 // o curso/plano escolhido, e destaca a área por alguns segundos.
 // Quem já está logado E assinado naquele curso entra direto no curso,
 // sem passar pelo pagamento. O curso continua acessível: no quadro do
@@ -995,7 +1012,7 @@ function updateSelectedPlanBox() {
   if (!box || !selectedPlan) return;
   box.classList.remove('hidden');
   updatePixQr();
-  const methodLabel = paymentMethod === 'pix' ? 'Pix' : (paymentMethod === 'debit' ? 'cartão de débito (Mercado Pago)' : 'cartão de crédito (Mercado Pago)');
+  const methodLabel = 'Pix';
   if (selectedPlan === 'all') {
     $('selected-plan-title').textContent = 'Você escolheu: Todos os cursos';
     $('selected-plan-text').textContent = 'Acesso completo aos 8 idiomas — R$ 29,90/mês. Pague por ' + methodLabel + ' abaixo.';
@@ -1005,7 +1022,7 @@ function updateSelectedPlanBox() {
     $('selected-plan-text').textContent = 'Acesso completo a ' + (selectedCourseName || 'este curso') + ' — R$ 19,90/mês. Pague por ' + methodLabel + ' abaixo.';
     $('enter-course-free').textContent = '▶ Entrar no curso — 1ª lição grátis';
   }
-  $('confirm-subscribe').textContent = paymentMethod === 'pix' ? 'Assinar e pagar por Pix' : 'Assinar com cartão (Mercado Pago)';
+  $('confirm-subscribe').textContent = 'Assinar e pagar por Pix';
 }
 function scrollToPayment() {
   updateSelectedPlanBox();
@@ -1255,7 +1272,7 @@ function waFaq(text) {
     return 'Os preços são: R$ 19,90/mês para um curso (um idioma à sua escolha) ou R$ 29,90/mês para todos os 8 cursos. O pagamento é por Pix, com a chave Borgex.sualoja@gmail.com. E a 1ª lição de cada curso é grátis, para experimentar antes de assinar. 🙂';
   }
   if (/pix|pagamento|pagar|cartao|debito|credito/.test(t)) {
-    return 'O pagamento é por Pix, com a chave Borgex.sualoja@gmail.com (também tem o QR Code na área de pagamento do site). O pagamento por Pix é manual: a escola confere e libera o acesso. O cartão (Mercado Pago) ainda não está ativo — por enquanto, pague por Pix. 🙂';
+    return 'O pagamento é somente por Pix, com a chave Borgex.sualoja@gmail.com (também tem o QR Code na área de pagamento do site). O pagamento por Pix é manual: a escola confere e libera o acesso. 🙂';
   }
   if (/certificado/.test(t)) {
     return 'Sim! 🎓 Ao concluir as 30 lições do curso e passar na prova do Avançado (14 de 20 acertos), você recebe o certificado — um certificado único que lista todos os cursos que você já concluiu, com data e código de verificação.';
