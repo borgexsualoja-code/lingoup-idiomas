@@ -115,7 +115,7 @@
   <section id="courses" class="block">
     <div class="sec-head">
       <h2>Nossos cursos</h2>
-      <p>Cada curso vai do zero ao avançado, em três níveis — Iniciante, Intermediário e Avançado — com 15 módulos e 30 lições. Toque em um curso para conhecer as lições e experimentar a primeira de graça.</p>
+      <p>Cada curso vai do zero ao avançado, em três níveis — Iniciante, Intermediário e Avançado — com 15 módulos e 30 lições. Toque em um curso e a página rola direto para o pagamento (Pix ou cartão), já com esse curso escolhido — e dali mesmo você entra no curso para experimentar a primeira lição de graça.</p>
     </div>
     <div id="course-list" class="grid"></div>
   </section>
@@ -153,7 +153,7 @@
       <p>Sem mensalidade escondida: você paga uma vez e estuda o curso inteiro.</p>
     </div>
     <div class="plans">
-      <div class="plan">
+      <div class="plan" data-plan-card="single">
         <h3>Um curso</h3>
         <div class="price">R$ 19,90<small>/mês</small></div>
         <p class="muted">Acesso completo a 1 idioma à sua escolha</p>
@@ -166,7 +166,7 @@
         </ul>
         <button class="btn btn-teal" data-plan="single">Quero um curso</button>
       </div>
-      <div class="plan highlight">
+      <div class="plan highlight" data-plan-card="all">
         <span class="tag">Mais escolhido</span>
         <h3>Todos os cursos</h3>
         <div class="price">R$ 29,90<small>/mês</small></div>
@@ -188,6 +188,15 @@
         <button class="btn outline method-btn" data-method="credit" type="button">Cartão de crédito</button>
       </div>
       <p id="payment-note" class="msg"></p>
+    </div>
+    <div id="selected-plan-box" class="selected-plan-box hidden">
+      <h3 id="selected-plan-title">Seu plano</h3>
+      <p id="selected-plan-text" class="muted"></p>
+      <p class="selected-plan-actions">
+        <button class="btn primary" id="confirm-subscribe" type="button">Assinar agora</button>
+        <button class="btn outline" id="enter-course-free" type="button">▶ Entrar no curso — 1ª lição grátis</button>
+      </p>
+      <p id="selected-plan-msg" class="msg"></p>
     </div>
     <div id="pix-box" class="pix-box">
       <h3>Pagamento por Pix</h3>

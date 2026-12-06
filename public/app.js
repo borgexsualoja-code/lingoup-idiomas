@@ -84,7 +84,7 @@ async function loadCourses() {
     try { summaries = Object.fromEntries((await api('/api/progress/summary')).map(s => [s.courseCode, s])); } catch { summaries = {}; }
   }
   $('course-list').innerHTML = courses.map(c => `
-    <div class="course" onclick="openCourseInNewTab('${c.code}')" role="link" tabindex="0" title="Abrir o curso de ${c.name} em outra aba">
+    <div class="course" onclick="handleCourseTap('${c.code}', '${c.name.replace(/'/g, "\\'")}')" onkeydown="if(event.key==='Enter')handleCourseTap('${c.code}', '${c.name.replace(/'/g, "\\'")}')" role="link" tabindex="0" title="Toque para ver o pagamento deste curso">
       ${COURSE_IMAGES[c.code] ? `<img src="${COURSE_IMAGES[c.code]}" alt="Foto de ${c.city}" loading="lazy">` : `<div class="course-img-ph">${c.flag}</div>`}
       <div class="course-body">
         <h3>${c.code === 'ja' ? '' : c.flag + ' '}${c.name} <span class="native">${c.priceNote || ''}</span></h3>
@@ -925,6 +925,11 @@ $('login-form').addEventListener('submit', async e => {
 // pedido ou guardado neste site.
 let paymentMethod = 'pix';
 let paymentMethods = [];
+// Curso/plano escolhidos pelo aluno ao tocar num curso ou num plano:
+// ficam guardados aqui para o pagamento saber o que assinar.
+let selectedCourseCode = '';
+let selectedCourseName = '';
+let selectedPlan = '';
 function selectPaymentMethod(method) {
   paymentMethod = method;
   document.querySelectorAll('.method-btn').forEach(b => b.classList.toggle('active', b.dataset.method === method));
@@ -932,6 +937,7 @@ function selectPaymentMethod(method) {
   $('card-box').classList.toggle('hidden', method === 'pix');
   const info = paymentMethods.find(m => m.id === method);
   $('payment-note').textContent = info ? info.note : '';
+  updateSelectedPlanBox();
 }
 document.querySelectorAll('.method-btn').forEach(b => b.addEventListener('click', () => selectPaymentMethod(b.dataset.method)));
 async function loadPaymentMethods() {
@@ -941,13 +947,86 @@ async function loadPaymentMethods() {
   } catch { selectPaymentMethod('pix'); }
 }
 
-document.querySelectorAll('[data-plan]').forEach(b => b.addEventListener('click', async () => {
-  if (!token) { alert('Crie uma conta e faça login primeiro.'); showLogin(); return; }
+// ---------- Toque no curso → rola para o pagamento ----------
+// Quando o aluno toca num curso (ou em "todos os cursos"), a página
+// rola sozinha e suave até a área de pagamento (Pix ou cartão), já com
+// o curso/plano escolhido, e destaca a área por alguns segundos.
+// Quem já está logado E assinado naquele curso entra direto no curso,
+// sem passar pelo pagamento. O curso continua acessível: no quadro do
+// plano escolhido há o botão "Entrar no curso — 1ª lição grátis".
+function highlightPaymentArea() {
+  const area = $('payment-methods');
+  if (!area) return;
+  area.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  area.classList.add('payment-highlight');
+  setTimeout(() => area.classList.remove('payment-highlight'), 2600);
+  document.querySelectorAll('[data-plan-card]').forEach(el => el.classList.toggle('selected', !!selectedPlan && el.dataset.planCard === selectedPlan));
+}
+function updateSelectedPlanBox() {
+  const box = $('selected-plan-box');
+  if (!box || !selectedPlan) return;
+  box.classList.remove('hidden');
+  const methodLabel = paymentMethod === 'pix' ? 'Pix' : (paymentMethod === 'debit' ? 'cartão de débito (Mercado Pago)' : 'cartão de crédito (Mercado Pago)');
+  if (selectedPlan === 'all') {
+    $('selected-plan-title').textContent = 'Você escolheu: Todos os cursos';
+    $('selected-plan-text').textContent = 'Acesso completo aos 8 idiomas — R$ 29,90/mês. Pague por ' + methodLabel + ' abaixo.';
+    $('enter-course-free').textContent = 'Ver os cursos';
+  } else {
+    $('selected-plan-title').textContent = 'Você escolheu: ' + (selectedCourseName || 'um curso');
+    $('selected-plan-text').textContent = 'Acesso completo a ' + (selectedCourseName || 'este curso') + ' — R$ 19,90/mês. Pague por ' + methodLabel + ' abaixo.';
+    $('enter-course-free').textContent = '▶ Entrar no curso — 1ª lição grátis';
+  }
+  $('confirm-subscribe').textContent = paymentMethod === 'pix' ? 'Assinar e pagar por Pix' : 'Assinar com cartão (Mercado Pago)';
+}
+function scrollToPayment() {
+  updateSelectedPlanBox();
+  highlightPaymentArea();
+}
+function selectCourseAndScroll(code, name) {
+  selectedCourseCode = code;
+  selectedCourseName = name || '';
+  selectedPlan = 'single';
+  scrollToPayment();
+}
+function selectPlanAndScroll(plan) {
+  selectedPlan = plan;
+  scrollToPayment();
+}
+async function handleCourseTap(code, name) {
+  // Assinante logado entra direto no curso, sem passar pelo pagamento.
+  if (token) {
+    try {
+      if ((await api('/api/access/' + code)).hasAccess) { openCourseInNewTab(code); return; }
+    } catch { /* sem acesso confirmado: segue para o pagamento */ }
+  }
+  selectCourseAndScroll(code, name);
+}
+// Botões dos planos ("Quero um curso" / "Quero todos os cursos"):
+// escolhem o plano e rolam para o pagamento — a assinatura só é feita
+// no botão "Assinar" do quadro do plano escolhido, já com curso e
+// forma de pagamento certos.
+document.querySelectorAll('[data-plan]').forEach(b => b.addEventListener('click', () => selectPlanAndScroll(b.dataset.plan)));
+// Confirmar a assinatura no quadro do plano escolhido.
+$('confirm-subscribe').addEventListener('click', async () => {
+  const msg = $('selected-plan-msg');
+  if (!token) { msg.textContent = 'Crie uma conta e faça login primeiro para assinar.'; showLogin(); return; }
+  if (selectedPlan === 'single' && !selectedCourseCode) {
+    msg.textContent = 'Toque em um curso acima para escolher qual idioma assinar.';
+    $('courses').scrollIntoView({ behavior: 'smooth' });
+    return;
+  }
   try {
-    const r = await api('/api/subscribe', { method: 'POST', body: JSON.stringify({ plan: b.dataset.plan, courseCode: 'en', paymentMethod }) });
-    alert(r.message + ' ' + (r.note || '') + (r.pixKey ? ' Chave Pix: ' + r.pixKey : ''));
-  } catch (err) { alert(err.message); }
-}));
+    const r = await api('/api/subscribe', { method: 'POST', body: JSON.stringify({ plan: selectedPlan, courseCode: selectedCourseCode || 'en', paymentMethod }) });
+    msg.textContent = r.message + ' ' + (r.note || '') + (r.pixKey ? ' Chave Pix: ' + r.pixKey : '');
+    loadCourses().catch(() => {});
+  } catch (err) { msg.textContent = err.message; }
+});
+// Entrar no curso a partir do pagamento: a 1ª lição é grátis. Se o plano
+// escolhido foi "todos os cursos", volta para a lista de cursos.
+$('enter-course-free').addEventListener('click', () => {
+  if (selectedPlan === 'all' || !selectedCourseCode) { $('courses').scrollIntoView({ behavior: 'smooth' }); return; }
+  openCourseInNewTab(selectedCourseCode);
+});
 
 $('copy-pix').addEventListener('click', async () => {
   const key = $('pix-key').textContent.trim();
