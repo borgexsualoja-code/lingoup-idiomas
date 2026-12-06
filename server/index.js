@@ -170,14 +170,46 @@ async function computeStudyStats(userId) {
   let cursor = saoPauloDate();
   if (!daySet.has(cursor)) cursor = shiftDate(cursor, -1);
   while (daySet.has(cursor)) { streakDays++; cursor = shiftDate(cursor, -1); }
+  // "Acertou tudo" na Lição 1: selo de exibição (não abre lição paga).
+  const perfectRows = await db.all('SELECT qp.course_code AS "courseCode", c.name AS "courseName" FROM quiz_perfect qp LEFT JOIN courses c ON c.code = qp.course_code WHERE qp.user_id = ? ORDER BY qp.created_at', [userId]);
+  const perfectLessons = perfectRows.map(r => ({ courseCode: r.courseCode, courseName: r.courseName || r.courseCode }));
   return {
     points, lessonsCompleted, streakDays, bestStreak,
     daysStudied: days.length, lastStudyDay: days.length ? days[days.length - 1] : null,
+    perfectLessons,
   };
 }
 // Pontos e sequência do aluno logado, calculados do progresso real.
 app.get('/api/study-stats', authMiddleware, async (req, res) => {
   res.json(await computeStudyStats(req.user.id));
+});
+
+// ---------- Desafio "Acertou tudo" na Lição 1 ----------
+// O aluno responde o treino da Lição 1 e o cliente envia as respostas;
+// o SERVIDOR corrige de novo com o gabarito da lição (múltipla escolha
+// pelo índice, digitada com a mesma tolerância da prova) e só grava o
+// selo quando todas estão certas — uma só vez por curso. O selo é só
+// exibição na conta do aluno: NÃO abre nenhuma lição paga e NÃO mexe
+// em assinatura nenhuma. Lições 2–30 continuam exigindo assinatura
+// ativa (hasAccess), com ou sem nota máxima.
+app.post('/api/quiz-perfect', authMiddleware, async (req, res) => {
+  const { courseCode, answers } = req.body || {};
+  if (!courseCode || !Array.isArray(answers)) return res.status(400).json({ error: 'Informe o curso e as respostas.' });
+  const data = await courseData(courseCode);
+  if (!data) return res.status(404).json({ error: 'Curso não encontrado.' });
+  const lesson1 = data.lessons.find(l => l.number === 1);
+  const quiz = lesson1 ? lesson1.quiz : [];
+  if (!quiz.length || answers.length !== quiz.length) return res.status(400).json({ error: 'Respostas incompletas.' });
+  let score = 0;
+  quiz.forEach((q, i) => {
+    const a = answers[i];
+    if (q.type === 'typing') {
+      if (normalizeAnswer(a) && normalizeAnswer(a) === normalizeAnswer(q.answerText)) score++;
+    } else if (a !== null && a !== undefined && a !== '' && Number(a) === q.answer) score++;
+  });
+  if (score !== quiz.length) return res.json({ perfect: false, score, total: quiz.length });
+  await db.run('INSERT INTO quiz_perfect (user_id, course_code) VALUES (?, ?) ON CONFLICT (user_id, course_code) DO NOTHING', [req.user.id, courseCode]);
+  res.json({ perfect: true, score, total: quiz.length, courseCode });
 });
 
 // ---------- Saúde ----------
@@ -240,6 +272,54 @@ app.get('/api/me', authMiddleware, async (req, res) => {
   const user = await db.get('SELECT id, name, email, created_at FROM users WHERE id = ?', [req.user.id]);
   const subs = await db.all('SELECT * FROM subscriptions WHERE user_id = ?', [req.user.id]);
   res.json({ user, subscriptions: subs });
+});
+
+// ---------- Minha conta / Configurações ----------
+// Tudo aqui é do próprio aluno logado: ele só muda ou apaga A PRÓPRIA
+// conta — o id vem do token, nunca do corpo da requisição. A conta do
+// dono (e-mail Borgex.sualoja@gmail.com) não pode ser apagada por aqui:
+// a escola precisa dela para o Painel do dono (403).
+app.patch('/api/account', authMiddleware, async (req, res) => {
+  const name = String((req.body || {}).name || '').trim();
+  if (!name || name.length > 100) return res.status(400).json({ error: 'Informe um nome válido (até 100 caracteres).' });
+  await db.run('UPDATE users SET name = ? WHERE id = ?', [name, req.user.id]);
+  const user = await db.get('SELECT id, name, email, created_at FROM users WHERE id = ?', [req.user.id]);
+  res.json({ message: 'Nome alterado com sucesso!', user });
+});
+app.post('/api/account/change-password', authMiddleware, async (req, res) => {
+  const { currentPassword, newPassword } = req.body || {};
+  if (!currentPassword || !newPassword) return res.status(400).json({ error: 'Informe a senha atual e a nova senha.' });
+  const pwError = validatePassword(newPassword);
+  if (pwError) return res.status(400).json({ error: pwError });
+  const user = await db.get('SELECT * FROM users WHERE id = ?', [req.user.id]);
+  if (!user) return res.status(404).json({ error: 'Conta não encontrada.' });
+  if (!(await checkPassword(currentPassword, user.password_hash))) {
+    return res.status(401).json({ error: 'Senha atual incorreta. Confira e tente de novo.' });
+  }
+  const hash = await hashPassword(newPassword);
+  await db.run('UPDATE users SET password_hash = ? WHERE id = ?', [hash, req.user.id]);
+  res.json({ message: 'Senha alterada com sucesso!' });
+});
+app.delete('/api/account', authMiddleware, async (req, res) => {
+  const { password } = req.body || {};
+  if (!password) return res.status(400).json({ error: 'Informe sua senha para confirmar.' });
+  const user = await db.get('SELECT * FROM users WHERE id = ?', [req.user.id]);
+  if (!user) return res.status(404).json({ error: 'Conta não encontrada.' });
+  if (String(user.email).toLowerCase() === OWNER_EMAIL) {
+    return res.status(403).json({ error: 'A conta do dono da escola não pode ser apagada por aqui.' });
+  }
+  if (!(await checkPassword(password, user.password_hash))) {
+    return res.status(401).json({ error: 'Senha incorreta. A conta não foi apagada.' });
+  }
+  const id = req.user.id;
+  await db.run('DELETE FROM progress WHERE user_id = ?', [id]);
+  await db.run('DELETE FROM subscriptions WHERE user_id = ?', [id]);
+  await db.run('DELETE FROM study_days WHERE user_id = ?', [id]);
+  await db.run('DELETE FROM quiz_attempts WHERE user_id = ?', [id]);
+  await db.run('DELETE FROM certificates WHERE user_id = ?', [id]);
+  await db.run('DELETE FROM testimonials WHERE user_id = ?', [id]);
+  await db.run('DELETE FROM users WHERE id = ?', [id]);
+  res.json({ message: 'Sua conta foi apagada. Até logo!' });
 });
 
 // ---------- Cursos ----------
