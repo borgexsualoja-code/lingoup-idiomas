@@ -662,12 +662,18 @@ async function openCourse(code) {
 async function completeLesson(courseCode, lessonId) {
   if (!token) { $('lesson-msg').textContent = 'Faça login primeiro para salvar o progresso.'; return; }
   if (currentLesson && currentLesson.number > 1 && !courseAccess) { $('lesson-msg').textContent = 'Esta lição é paga. Assine para continuar estudando.'; return; }
-  await api('/api/progress', { method: 'POST', body: JSON.stringify({ courseCode, lessonId, completed: true }) });
+  const before = await loadStudyStats();
+  const saved = await api('/api/progress', { method: 'POST', body: JSON.stringify({ courseCode, lessonId, completed: true }) });
+  const stats = (saved && saved.studyStats) || await loadStudyStats();
+  // Só ganhou 10 pontos se a lição não estava concluída antes; refazer
+  // uma lição já feita não dá ponto novo (os pontos contam lições únicas).
+  const gained = !!(stats && before && stats.lessonsCompleted > before.lessonsCompleted);
+  const gainLine = stats ? studyGainLine(stats, gained) : '';
   // Lição 1 concluída: celebração + gancho para a Lição 2 (paga), com
   // botão que abre o painel da Lição 2, onde estão os planos e o Pix.
   if (currentLesson && currentLesson.number === 1 && currentCourse) {
     const msgEl = $('lesson-msg');
-    msgEl.innerHTML = `🎉 <strong>Parabéns! Você já consegue se apresentar em ${currentCourse.name}!</strong><br>Na Lição 2 você vai falar da sua família, pedir comida e fazer sua primeira conversa completa — e ainda faltam 29 lições até o certificado. <button id="lesson1-continue" class="btn primary">Quero continuar — ver a Lição 2 →</button>`;
+    msgEl.innerHTML = `🎉 <strong>Parabéns! Você já consegue se apresentar em ${currentCourse.name}!</strong><br>Na Lição 2 você vai falar da sua família, pedir comida e fazer sua primeira conversa completa — e ainda faltam 29 lições até o certificado. <button id="lesson1-continue" class="btn primary">Quero continuar — ver a Lição 2 →</button>${gainLine ? `<p class="study-stats-line">${gainLine}</p>` : ''}`;
     const btn = document.getElementById('lesson1-continue');
     if (btn) btn.addEventListener('click', () => {
       const sel = document.getElementById('lesson-select');
@@ -676,7 +682,7 @@ async function completeLesson(courseCode, lessonId) {
       if (area) area.scrollIntoView();
     });
   } else {
-    $('lesson-msg').textContent = 'Progresso salvo no servidor! ✓';
+    $('lesson-msg').innerHTML = gainLine ? `✅ Lição concluída! ${gainLine}` : 'Progresso salvo no servidor! ✓';
   }
   updateCertProgress();
   updateLevelPanel();
@@ -684,6 +690,34 @@ async function completeLesson(courseCode, lessonId) {
   loadCourses().catch(() => {});
 }
 
+// ---------- Pontos e sequência de dias estudando ----------
+// 10 pontos por lição concluída + 50 de bônus por prova do Avançado
+// aprovada. A sequência conta os dias seguidos com pelo menos uma lição
+// feita (calendário de São Paulo). Os números vêm de GET /api/study-stats.
+async function loadStudyStats() {
+  if (!token) return null;
+  try { return await api('/api/study-stats'); } catch { return null; }
+}
+function pluralPt(n, one, many) { return n === 1 ? one : many; }
+// Linha de pontos + sequência (conta e curso). Textos curtos com
+// flex-wrap, para não estourar a tela do celular.
+function studyStatsHTML(s) {
+  if (!s) return '';
+  const streakWord = pluralPt(s.streakDays, 'dia seguido', 'dias seguidos');
+  return `<p class="study-stats">⭐ <b>${s.points} pontos</b><span>🔥 <b>${s.streakDays}</b> ${streakWord}</span><span class="muted">🏆 recorde: ${s.bestStreak} ${pluralPt(s.bestStreak, 'dia', 'dias')}</span><span class="muted">📅 ${s.daysStudied} ${pluralPt(s.daysStudied, 'dia estudado', 'dias estudados')}</span></p>`
+    + (s.streakDays >= 7 ? `<p class="study-streak7">🎉 <strong>${s.streakDays} dias seguidos!</strong> Você está imparável — continue assim e não perca a sequência!</p>` : '');
+}
+// Frase de incentivo ao concluir uma lição, com os pontos e a sequência
+// atualizados. "gained" é falso quando a lição já estava concluída antes
+// (refazer não dá ponto novo).
+function studyGainLine(s, gained) {
+  const streakWord = pluralPt(s.streakDays, 'dia seguido', 'dias seguidos');
+  let line = gained
+    ? `Você ganhou 10 pontos! ⭐ <b>${s.points} pontos</b> no total • 🔥 <b>${s.streakDays}</b> ${streakWord} — volte amanhã para não perder a sequência!`
+    : `⭐ <b>${s.points} pontos</b> no total • 🔥 <b>${s.streakDays}</b> ${streakWord} — volte amanhã para não perder a sequência!`;
+  if (s.streakDays >= 7) line += `<br>🎉 <strong>${s.streakDays} dias seguidos!</strong> Você está imparável!`;
+  return line;
+}
 // ---------- Nível de estudo ----------
 // O aluno acompanha o nível dentro da plataforma: nível atual, lições
 // feitas de 30, porcentagem, barra de progresso e o avanço por nível.
@@ -708,12 +742,14 @@ async function loadLevelTracker() {
   if (!token) { box.innerHTML = ''; return; }
   try {
     const summaries = await api('/api/progress/summary');
+    const stats = await loadStudyStats();
+    const statsHTML = studyStatsHTML(stats);
     const started = summaries.filter(s => s.done > 0);
     if (!started.length) {
-      box.innerHTML = '<h3>📊 Meu nível de estudo</h3><p class="muted">Você ainda não concluiu nenhuma lição. Escolha um curso e conclua a primeira lição para ver seu nível aqui.</p>';
+      box.innerHTML = '<h3>📊 Meu nível de estudo</h3>' + statsHTML + '<p class="muted">Você ainda não concluiu nenhuma lição. Escolha um curso e conclua a primeira lição para ganhar seus primeiros 10 pontos e começar sua sequência!</p>';
       return;
     }
-    box.innerHTML = '<h3>📊 Meu nível de estudo</h3>' + started.map(s => `<h4>${s.flag} ${s.course}</h4>` + levelBarHTML(s)).join('');
+    box.innerHTML = '<h3>📊 Meu nível de estudo</h3>' + statsHTML + started.map(s => `<h4>${s.flag} ${s.course}</h4>` + levelBarHTML(s)).join('');
   } catch { box.innerHTML = ''; }
 }
 // Painel de nível dentro da página do curso (aba do curso).
@@ -724,7 +760,10 @@ async function updateLevelPanel() {
   try {
     const summaries = await api('/api/progress/summary');
     const s = summaries.find(x => x.courseCode === currentCourse.code);
-    if (s) el.innerHTML = '<h3>📊 Seu nível neste curso</h3>' + levelBarHTML(s);
+    if (s) {
+      const stats = await loadStudyStats();
+      el.innerHTML = '<h3>📊 Seu nível neste curso</h3>' + levelBarHTML(s) + studyStatsHTML(stats);
+    }
   } catch { el.innerHTML = ''; }
 }
 

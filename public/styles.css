@@ -353,6 +353,12 @@ body.course-mode #back-to-top{display:block}
 .level-tracker h4:first-of-type{margin-top:0}
 .level-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .level-badge{display:inline-block;background:var(--teal-soft);color:var(--teal-dark);font-weight:700;padding:5px 12px;border-radius:999px;font-size:.9rem}
+/* Pontos e sequência de dias estudando: linha curta com flex-wrap para
+   caber no celular sem estourar a tela. */
+.study-stats{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center;margin:10px 0 4px;font-size:1rem}
+.study-stats .muted{font-size:.92rem}
+.study-streak7{margin:6px 0 0;font-weight:600;color:var(--teal-dark)}
+.study-stats-line{margin-top:12px}
 .level-bar{height:10px;background:var(--surface);border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:6px 0}
 .level-bar.big{height:14px}
 .level-fill{height:100%;background:linear-gradient(90deg,var(--teal),var(--teal-dark));border-radius:999px;transition:width .4s ease}
