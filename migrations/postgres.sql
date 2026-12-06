@@ -76,6 +76,14 @@ CREATE INDEX IF NOT EXISTS idx_progress_user ON progress(user_id);
 CREATE INDEX IF NOT EXISTS idx_subscriptions_user ON subscriptions(user_id);
 CREATE INDEX IF NOT EXISTS idx_quiz_user ON quiz_attempts(user_id);
 
+-- Contador de visitas do site (POST /api/visit soma 1; GET /api/visits lê).
+CREATE TABLE IF NOT EXISTS site_counters (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  key TEXT NOT NULL UNIQUE,
+  total INTEGER NOT NULL DEFAULT 0,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 -- Depoimentos enviados pelos alunos logados (POST /api/testimonials).
 -- Os 6 depoimentos ilustrativos da página continuam no HTML, não no banco.
 CREATE TABLE IF NOT EXISTS testimonials (
