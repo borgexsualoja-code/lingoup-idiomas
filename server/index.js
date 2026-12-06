@@ -357,7 +357,7 @@ app.get('/api/admin/subscriptions', authMiddleware, ownerOnly, async (req, res) 
     FROM subscriptions s
     JOIN users u ON u.id = s.user_id
     LEFT JOIN courses c ON c.code = s.course_code
-    ORDER BY CASE WHEN s.status = 'pending' THEN 0 ELSE 1 END, s.created_at DESC, s.id DESC`);
+    ORDER BY CASE WHEN s.status = 'pending' THEN 0 WHEN s.status = 'active' THEN 1 ELSE 2 END, s.created_at DESC, s.id DESC`);
   const fmt = new Intl.DateTimeFormat('pt-BR', {
     timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric',
     hour: '2-digit', minute: '2-digit',
@@ -383,12 +383,27 @@ app.get('/api/admin/subscriptions', authMiddleware, ownerOnly, async (req, res) 
 
 // Liberar o acesso de um aluno (só o dono). A assinatura passa a ativa e
 // o aluno vê as lições abertas ao tocar em "Já paguei — verificar liberação".
+// Também serve para LIBERAR NOVAMENTE uma assinatura cancelada: o UPDATE
+// não filtra por status, então um cancelado volta a ativo.
 app.post('/api/admin/subscriptions/:id/activate', authMiddleware, ownerOnly, async (req, res) => {
   const sub = await db.get('SELECT * FROM subscriptions WHERE id = ?', [req.params.id]);
   if (!sub) return res.status(404).json({ error: 'Assinatura não encontrada.' });
   await db.run("UPDATE subscriptions SET status = 'active' WHERE id = ?", [req.params.id]);
   const updated = await db.get('SELECT * FROM subscriptions WHERE id = ?', [req.params.id]);
   res.json({ message: 'Acesso liberado! O aluno já pode estudar.', subscription: { id: updated.id, status: updated.status, plan: updated.plan, courseCode: updated.course_code } });
+});
+
+// Cancelar o acesso de um aluno (só o dono): uma assinatura pendente ou
+// ativa vira 'cancelled'. O aluno perde o acesso na hora — hasAccess() só
+// conta status='active', e a prova do Avançado também exige acesso ativo —
+// e o dono pode desfazer liberando de novo pelo activate acima.
+// Cancelar uma assinatura já cancelada não dá erro: devolve sucesso.
+app.post('/api/admin/subscriptions/:id/cancel', authMiddleware, ownerOnly, async (req, res) => {
+  const sub = await db.get('SELECT * FROM subscriptions WHERE id = ?', [req.params.id]);
+  if (!sub) return res.status(404).json({ error: 'Assinatura não encontrada.' });
+  await db.run("UPDATE subscriptions SET status = 'cancelled' WHERE id = ?", [req.params.id]);
+  const updated = await db.get('SELECT * FROM subscriptions WHERE id = ?', [req.params.id]);
+  res.json({ message: 'Acesso cancelado. O aluno não consegue mais abrir as lições deste curso.', subscription: { id: updated.id, status: updated.status, plan: updated.plan, courseCode: updated.course_code } });
 });
 
 // ---------- Conversa aberta com o professor (IA) ----------
@@ -720,6 +735,12 @@ app.get('/api/exam/:courseCode', authMiddleware, async (req, res) => {
     return res.json({ ...progress, total: 20, passScore: EXAM_PASS_SCORE, questions: [],
       message: `A prova do Avançado só fica disponível depois de concluir todo o curso. Faltam ${progress.missing} de ${progress.lessonsTotal} lições.` });
   }
+  // Terminou as 30 lições, mas sem acesso ativo (assinatura cancelada ou
+  // nunca ativada): a prova não abre — sem acesso, não há certificado novo.
+  if (!(await hasAccess(req.user.id, req.params.courseCode))) {
+    return res.json({ ...progress, total: 20, passScore: EXAM_PASS_SCORE, questions: [], locked: true,
+      message: 'Seu acesso a este curso não está ativo. Fale com a escola para liberar o acesso e fazer a prova.' });
+  }
   // As respostas NUNCA vão para o cliente: só pergunta, tipo e opções
   // (as digitadas chegam sem opções e sem resposta).
   const questions = buildExamQuestions(data).map(({ question, options, type }) => ({ question, type, ...(type === 'mc' ? { options } : {}) }));
@@ -736,6 +757,11 @@ app.post('/api/exam', authMiddleware, async (req, res) => {
     const progress = await examProgress(req, courseCode, data);
     if (progress.locked) {
       return res.status(403).json({ error: `A prova do Avançado só fica disponível depois de concluir todo o curso. Faltam ${progress.missing} de ${progress.lessonsTotal} lições.`, ...progress });
+    }
+    // Concluiu as lições, mas sem acesso ativo (assinatura cancelada):
+    // não faz a prova nem recebe certificado novo.
+    if (!(await hasAccess(req.user.id, courseCode))) {
+      return res.status(403).json({ error: 'Seu acesso a este curso não está ativo. Fale com a escola para liberar o acesso e fazer a prova.' });
     }
   }
   if (answers.length !== 20) return res.status(400).json({ error: 'A prova tem 20 questões. Responda todas.' });
