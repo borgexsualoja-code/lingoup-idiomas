@@ -1,7 +1,9 @@
 // Dados-base da LINGOUP IDIOMAS.
 // Estrutura: 8 idiomas x 3 níveis (Iniciante, Intermediário, Avançado)
 // x 5 módulos por nível = 15 módulos, 30 lições por idioma.
-// Cada lição tem 5 frases com tradução. A Lição 1 de cada idioma tem
+// Cada lição do Iniciante (1–10) tem 12 frases com tradução, quiz com
+// 4 perguntas e um mini-diálogo do módulo. As lições 11–30 continuam com
+// 5 frases. A Lição 1 de cada idioma tem
 // frases reais e cuidadas; as demais giram um banco de frases reais
 // do idioma, para o site funcionar de verdade sem conteúdo inventado
 // na hora.
@@ -221,6 +223,168 @@ const PRONUNCIATION = {
   ],
 };
 
+// ---------- Iniciante ampliado ----------
+// 8 frases novas por idioma, somadas às 12 do banco original: o
+// Iniciante passa a ter 20 frases por idioma e cada lição 1–10 traz
+// 12 frases, quiz com 4 perguntas e um mini-diálogo do módulo.
+// As lições 11–30 continuam com o formato atual (5 frases).
+const BEGINNER_EXTRA = {
+  en: [
+    ["One, two, three.", "Um, dois, três."],
+    ["What time is it?", "Que horas são?"],
+    ["This is my family.", "Esta é a minha família."],
+    ["I like bread and cheese.", "Eu gosto de pão e queijo."],
+    ["Where is the station?", "Onde fica a estação?"],
+    ["It is sunny today.", "Hoje está ensolarado."],
+    ["I live in São Paulo.", "Eu moro em São Paulo."],
+    ["Excuse me, please.", "Com licença, por favor."]
+  ],
+  es: [
+    ["Uno, dos, tres.", "Um, dois, três."],
+    ["¿Qué hora es?", "Que horas são?"],
+    ["Esta es mi familia.", "Esta é a minha família."],
+    ["Me gusta el pan y el queso.", "Eu gosto de pão e queijo."],
+    ["¿Dónde está la estación?", "Onde fica a estação?"],
+    ["Hoy hace sol.", "Hoje está ensolarado."],
+    ["Vivo en São Paulo.", "Eu moro em São Paulo."],
+    ["Disculpe, por favor.", "Com licença, por favor."]
+  ],
+  pt: [
+    ["Um, dois, três.", "Um, dois, três."],
+    ["Que horas são?", "Que horas são?"],
+    ["Esta é a minha família.", "Esta é a minha família."],
+    ["Eu gosto de pão e queijo.", "Eu gosto de pão e queijo."],
+    ["Onde fica a estação?", "Onde fica a estação?"],
+    ["Hoje está ensolarado.", "Hoje está ensolarado."],
+    ["Eu moro em São Paulo.", "Eu moro em São Paulo."],
+    ["Com licença, por favor.", "Com licença, por favor."]
+  ],
+  fr: [
+    ["Un, deux, trois.", "Um, dois, três."],
+    ["Quelle heure est-il ?", "Que horas são?"],
+    ["Voici ma famille.", "Esta é a minha família."],
+    ["J’aime le pain et le fromage.", "Eu gosto de pão e queijo."],
+    ["Où est la gare ?", "Onde fica a estação?"],
+    ["Il fait beau aujourd’hui.", "Hoje está ensolarado."],
+    ["J’habite à São Paulo.", "Eu moro em São Paulo."],
+    ["Excusez-moi, s’il vous plaît.", "Com licença, por favor."]
+  ],
+  uk: [
+    ["Один, два, три.", "Um, dois, três."],
+    ["Котра година?", "Que horas são?"],
+    ["Це моя родина.", "Esta é a minha família."],
+    ["Я люблю хліб і сир.", "Eu gosto de pão e queijo."],
+    ["Де знаходиться вокзал?", "Onde fica a estação?"],
+    ["Сьогодні сонячно.", "Hoje está ensolarado."],
+    ["Я живу в Сан-Паулу.", "Eu moro em São Paulo."],
+    ["Вибачте, будь ласка.", "Com licença, por favor."]
+  ],
+  de: [
+    ["Eins, zwei, drei.", "Um, dois, três."],
+    ["Wie spät ist es?", "Que horas são?"],
+    ["Das ist meine Familie.", "Esta é a minha família."],
+    ["Ich mag Brot und Käse.", "Eu gosto de pão e queijo."],
+    ["Wo ist der Bahnhof?", "Onde fica a estação?"],
+    ["Heute ist es sonnig.", "Hoje está ensolarado."],
+    ["Ich wohne in São Paulo.", "Eu moro em São Paulo."],
+    ["Entschuldigung, bitte.", "Com licença, por favor."]
+  ],
+  ar: [
+    ["واحد، اثنان، ثلاثة.", "Um, dois, três."],
+    ["كم الساعة؟", "Que horas são?"],
+    ["هذه عائلتي.", "Esta é a minha família."],
+    ["أحب الخبز والجبن.", "Eu gosto de pão e queijo."],
+    ["أين المحطة؟", "Onde fica a estação?"],
+    ["اليوم مشمس.", "Hoje está ensolarado."],
+    ["أنا أعيش في ساو باولو.", "Eu moro em São Paulo."],
+    ["عذراً، من فضلك.", "Com licença, por favor."]
+  ],
+  ja: [
+    ["いち、に、さん。", "Um, dois, três."],
+    ["今何時ですか？", "Que horas são?"],
+    ["これは私の家族です。", "Esta é a minha família."],
+    ["パンとチーズが好きです。", "Eu gosto de pão e queijo."],
+    ["駅はどこですか？", "Onde fica a estação?"],
+    ["今日は晴れです。", "Hoje está ensolarado."],
+    ["私はサンパウロに住んでいます。", "Eu moro em São Paulo."],
+    ["すみません。", "Com licença, por favor."]
+  ]
+};
+
+// Pronúncia das 8 frases novas, no mesmo formato do guia existente
+// (só para os idiomas mais difíceis: francês, ucraniano, alemão, árabe
+// e japonês). Índices alinhados com BEGINNER_EXTRA.
+const PRONUNCIATION_EXTRA = {
+  fr: ["ãn, dêu, truá", "kél êr ê-tíl", "vuá-si ma fa-mí-i", "jém le pãn ê le fro-máje", "u ê la gár", "íl fê bô ô-jur-duí", "ja-bít a sã pá-u-lu", "éks-ku-zê muá, síl vu plê"],
+  uk: ["Odyn, dva, try. (lê-se: ô-dín, dvá, trí)", "Kotra hodyna? (lê-se: kô-tra rô-dí-na)", "Tse moya rodyna. (lê-se: tsê mô-ia ro-dí-na)", "Ya lyublyu khlib i syr. (lê-se: iá liu-bliú rlíb i sír)", "De znakhodytsya vokzal? (lê-se: dê zna-rô-dí-tsia vok-zál)", "Sohodni sonyachno. (lê-se: sô-rô-dni so-niátch-no)", "Ya zhyvu v San-Paulu. (lê-se: iá jí-vu v san-páu-lu)", "Vybachte, bud laska. (lê-se: vi-bá-tch-te, bud lás-ka)"],
+  de: ["áins, tsvái, drái", "vi chpêt ist es?", "das ist máine fa-mí-lie", "irr mág brôt unt kê-ze", "vô ist dér bán-rôf?", "róite ist es zônir", "irr vô-ne in sã pá-u-lu", "ent-chúl-di-gung, bíte"],
+  ar: ["Wahid, ithnan, thalatha. (lê-se: uá-rid, if-nám, ta-lá-ta)", "Kam as-sa'a? (lê-se: kam as-sá-a)", "Hadhihi 'a'ilati. (lê-se: rá-dji-ri a-i-lá-ti)", "Uhibbu al-khubz wa al-jubn. (lê-se: u-ríb-bu al-rúbs ua al-djúbn)", "Ayna al-mahatta? (lê-se: ái-na al-ma-rát-ta)", "Al-yawm mushmis. (lê-se: al-iáum much-mís)", "Ana a'ishu fi Sao Paulo. (lê-se: ána a-í-chu fi sã páu-lu)", "'Udhran, min fadlik. (lê-se: ud-rán, min fád-lik)"],
+  ja: ["Ichi, ni, san. (lê-se: í-ti, ni, san)", "Ima nanji desu ka? (lê-se: í-ma nán-dji dês ká)", "Kore wa watashi no kazoku desu. (lê-se: kô-rê uá uá-tá-chi nô ka-zô-ku dês)", "Pan to chiizu ga suki desu. (lê-se: pán tô tchíi-zu gá sú-ki dês)", "Eki wa doko desu ka? (lê-se: ê-ki uá dô-ko dês ká)", "Kyou wa hare desu. (lê-se: kiô uá rá-rê dês)", "Watashi wa San Pauro ni sundeimasu. (lê-se: uá-tá-chi uá san páu-ro ni sun-dêi-más)", "Sumimasen. (lê-se: su-mi-má-sên)"]
+};
+
+// Mini-diálogos do Iniciante: um por módulo (Apresentações, Saudações
+// e cortesia, Família e rotina, Comida e bebida, Na cidade), com 4 falas
+// (A/B) e tradução em português. O front ainda não exibe o diálogo;
+// ele fica no dado da lição para a próxima atualização da tela.
+const BEGINNER_DIALOGUES = {
+  en: [
+    [["A", "Hello, how are you?", "Olá, como você está?"], ["B", "I am fine, thank you. And you?", "Estou bem, obrigado(a). E você?"], ["A", "My name is Ana. Nice to meet you.", "Meu nome é Ana. Prazer em conhecê-lo(a)."], ["B", "Nice to meet you too. I am from Brazil.", "Prazer em conhecê-lo(a) também. Eu sou do Brasil."]],
+    [["A", "Good morning! How are you today?", "Bom dia! Como você está hoje?"], ["B", "Good morning! I am very well, thank you.", "Bom dia! Estou muito bem, obrigado(a)."], ["A", "See you tomorrow?", "A gente se vê amanhã?"], ["B", "Yes, see you tomorrow. Good night!", "Sim, até amanhã. Boa noite!"]],
+    [["A", "This is my family. We live in São Paulo.", "Esta é a minha família. Nós moramos em São Paulo."], ["B", "How many people are in your family?", "Quantas pessoas há na sua família?"], ["A", "Four people: my mother, my father, my sister and me.", "Quatro pessoas: minha mãe, meu pai, minha irmã e eu."], ["B", "Nice! I like your family.", "Que legal! Eu gosto da sua família."]],
+    [["A", "I would like a coffee, please.", "Eu gostaria de um café, por favor."], ["B", "Of course. Do you want bread and cheese too?", "Claro. Você quer pão e queijo também?"], ["A", "Yes, please. How much does it cost?", "Sim, por favor. Quanto custa?"], ["B", "Five reais. Thank you very much!", "Cinco reais. Muito obrigado(a)!"]],
+    [["A", "Excuse me, where is the station?", "Com licença, onde fica a estação?"], ["B", "The station is near here, on the right.", "A estação fica perto daqui, à direita."], ["A", "Thank you very much!", "Muito obrigado(a)!"], ["B", "You are welcome. Have a good day!", "Por nada. Tenha um bom dia!"]]
+  ],
+  es: [
+    [["A", "Hola, ¿cómo estás?", "Olá, como você está?"], ["B", "Muy bien, gracias. ¿Y tú?", "Muito bem, obrigado(a). E você?"], ["A", "Me llamo Ana. Mucho gusto.", "Meu nome é Ana. Prazer em conhecê-lo(a)."], ["B", "Mucho gusto. Yo soy de Brasil.", "Prazer em conhecê-lo(a) também. Eu sou do Brasil."]],
+    [["A", "¡Buenos días! ¿Cómo estás hoy?", "Bom dia! Como você está hoje?"], ["B", "¡Buenos días! Estoy muy bien, gracias.", "Bom dia! Estou muito bem, obrigado(a)."], ["A", "¿Nos vemos mañana?", "A gente se vê amanhã?"], ["B", "Sí, hasta mañana. ¡Buenas noches!", "Sim, até amanhã. Boa noite!"]],
+    [["A", "Esta es mi familia. Vivimos en São Paulo.", "Esta é a minha família. Nós moramos em São Paulo."], ["B", "¿Cuántas personas hay en tu familia?", "Quantas pessoas há na sua família?"], ["A", "Cuatro personas: mi madre, mi padre, mi hermana y yo.", "Quatro pessoas: minha mãe, meu pai, minha irmã e eu."], ["B", "¡Qué bien! Me gusta tu familia.", "Que legal! Eu gosto da sua família."]],
+    [["A", "Quisiera un café, por favor.", "Eu gostaria de um café, por favor."], ["B", "Claro. ¿Quieres pan y queso también?", "Claro. Você quer pão e queijo também?"], ["A", "Sí, por favor. ¿Cuánto cuesta?", "Sim, por favor. Quanto custa?"], ["B", "Cinco reales. ¡Muchas gracias!", "Cinco reais. Muito obrigado(a)!"]],
+    [["A", "Disculpe, ¿dónde está la estación?", "Com licença, onde fica a estação?"], ["B", "La estación está cerca, a la derecha.", "A estação fica perto daqui, à direita."], ["A", "¡Muchas gracias!", "Muito obrigado(a)!"], ["B", "De nada. ¡Que tengas un buen día!", "Por nada. Tenha um bom dia!"]]
+  ],
+  pt: [
+    [["A", "Olá, como você está?", "Olá, como você está?"], ["B", "Estou bem, obrigado(a). E você?", "Estou bem, obrigado(a). E você?"], ["A", "Meu nome é Ana. Prazer em conhecê-lo(a).", "Meu nome é Ana. Prazer em conhecê-lo(a)."], ["B", "Prazer em conhecê-lo(a) também. Eu sou do Brasil.", "Prazer em conhecê-lo(a) também. Eu sou do Brasil."]],
+    [["A", "Bom dia! Como você está hoje?", "Bom dia! Como você está hoje?"], ["B", "Bom dia! Estou muito bem, obrigado(a).", "Bom dia! Estou muito bem, obrigado(a)."], ["A", "A gente se vê amanhã?", "A gente se vê amanhã?"], ["B", "Sim, até amanhã. Boa noite!", "Sim, até amanhã. Boa noite!"]],
+    [["A", "Esta é a minha família. Nós moramos em São Paulo.", "Esta é a minha família. Nós moramos em São Paulo."], ["B", "Quantas pessoas há na sua família?", "Quantas pessoas há na sua família?"], ["A", "Quatro pessoas: minha mãe, meu pai, minha irmã e eu.", "Quatro pessoas: minha mãe, meu pai, minha irmã e eu."], ["B", "Que legal! Eu gosto da sua família.", "Que legal! Eu gosto da sua família."]],
+    [["A", "Eu gostaria de um café, por favor.", "Eu gostaria de um café, por favor."], ["B", "Claro. Você quer pão e queijo também?", "Claro. Você quer pão e queijo também?"], ["A", "Sim, por favor. Quanto custa?", "Sim, por favor. Quanto custa?"], ["B", "Cinco reais. Muito obrigado(a)!", "Cinco reais. Muito obrigado(a)!"]],
+    [["A", "Com licença, onde fica a estação?", "Com licença, onde fica a estação?"], ["B", "A estação fica perto daqui, à direita.", "A estação fica perto daqui, à direita."], ["A", "Muito obrigado(a)!", "Muito obrigado(a)!"], ["B", "Por nada. Tenha um bom dia!", "Por nada. Tenha um bom dia!"]]
+  ],
+  fr: [
+    [["A", "Bonjour, comment allez-vous ?", "Olá, como você está?"], ["B", "Je vais bien, merci. Et vous ?", "Estou bem, obrigado(a). E você?"], ["A", "Je m’appelle Ana. Enchanté(e).", "Meu nome é Ana. Prazer em conhecê-lo(a)."], ["B", "Enchanté(e). Je viens du Brésil.", "Prazer em conhecê-lo(a) também. Eu sou do Brasil."]],
+    [["A", "Bonjour ! Comment allez-vous aujourd’hui ?", "Bom dia! Como você está hoje?"], ["B", "Bonjour ! Je vais très bien, merci.", "Bom dia! Estou muito bem, obrigado(a)."], ["A", "On se voit demain ?", "A gente se vê amanhã?"], ["B", "Oui, à demain. Bonne nuit !", "Sim, até amanhã. Boa noite!"]],
+    [["A", "Voici ma famille. Nous habitons à São Paulo.", "Esta é a minha família. Nós moramos em São Paulo."], ["B", "Combien de personnes y a-t-il dans votre famille ?", "Quantas pessoas há na sua família?"], ["A", "Quatre personnes : ma mère, mon père, ma sœur et moi.", "Quatro pessoas: minha mãe, meu pai, minha irmã e eu."], ["B", "C’est bien ! J’aime votre famille.", "Que legal! Eu gosto da sua família."]],
+    [["A", "Je voudrais un café, s’il vous plaît.", "Eu gostaria de um café, por favor."], ["B", "Bien sûr. Voulez-vous du pain et du fromage aussi ?", "Claro. Você quer pão e queijo também?"], ["A", "Oui, s’il vous plaît. Combien ça coûte ?", "Sim, por favor. Quanto custa?"], ["B", "Cinq réaux. Merci beaucoup !", "Cinco reais. Muito obrigado(a)!"]],
+    [["A", "Excusez-moi, où est la gare ?", "Com licença, onde fica a estação?"], ["B", "La gare est près d’ici, à droite.", "A estação fica perto daqui, à direita."], ["A", "Merci beaucoup !", "Muito obrigado(a)!"], ["B", "De rien. Bonne journée !", "Por nada. Tenha um bom dia!"]]
+  ],
+  uk: [
+    [["A", "Привіт, як справи?", "Olá, como você está?"], ["B", "Добре, дякую. А в тебе?", "Estou bem, obrigado(a). E você?"], ["A", "Мене звати Ана. Приємно познайомитися.", "Meu nome é Ana. Prazer em conhecê-lo(a)."], ["B", "Мені теж приємно. Я з Бразилії.", "Prazer em conhecê-lo(a) também. Eu sou do Brasil."]],
+    [["A", "Доброго ранку! Як ти сьогодні?", "Bom dia! Como você está hoje?"], ["B", "Доброго ранку! Я дуже добре, дякую.", "Bom dia! Estou muito bem, obrigado(a)."], ["A", "Побачимося завтра?", "A gente se vê amanhã?"], ["B", "Так, до завтра. На добраніч!", "Sim, até amanhã. Boa noite!"]],
+    [["A", "Це моя родина. Ми живемо в Сан-Паулу.", "Esta é a minha família. Nós moramos em São Paulo."], ["B", "Скільки людей у твоїй родині?", "Quantas pessoas há na sua família?"], ["A", "Чотири людини: моя мама, мій тато, моя сестра і я.", "Quatro pessoas: minha mãe, meu pai, minha irmã e eu."], ["B", "Чудово! Мені подобається твоя родина.", "Que legal! Eu gosto da sua família."]],
+    [["A", "Я хотів би каву, будь ласка.", "Eu gostaria de um café, por favor."], ["B", "Звичайно. Хочете хліб і сир також?", "Claro. Você quer pão e queijo também?"], ["A", "Так, будь ласка. Скільки це коштує?", "Sim, por favor. Quanto custa?"], ["B", "П’ять реалів. Дуже дякую!", "Cinco reais. Muito obrigado(a)!"]],
+    [["A", "Вибачте, де знаходиться вокзал?", "Com licença, onde fica a estação?"], ["B", "Вокзал недалеко звідси, праворуч.", "A estação fica perto daqui, à direita."], ["A", "Дуже дякую!", "Muito obrigado(a)!"], ["B", "Будь ласка. Гарного дня!", "Por nada. Tenha um bom dia!"]]
+  ],
+  de: [
+    [["A", "Hallo, wie geht es dir?", "Olá, como você está?"], ["B", "Mir geht es gut, danke. Und dir?", "Estou bem, obrigado(a). E você?"], ["A", "Ich heiße Ana. Freut mich.", "Meu nome é Ana. Prazer em conhecê-lo(a)."], ["B", "Freut mich auch. Ich komme aus Brasilien.", "Prazer em conhecê-lo(a) também. Eu sou do Brasil."]],
+    [["A", "Guten Morgen! Wie geht es dir heute?", "Bom dia! Como você está hoje?"], ["B", "Guten Morgen! Mir geht es sehr gut, danke.", "Bom dia! Estou muito bem, obrigado(a)."], ["A", "Sehen wir uns morgen?", "A gente se vê amanhã?"], ["B", "Ja, bis morgen. Gute Nacht!", "Sim, até amanhã. Boa noite!"]],
+    [["A", "Das ist meine Familie. Wir wohnen in São Paulo.", "Esta é a minha família. Nós moramos em São Paulo."], ["B", "Wie viele Personen sind in deiner Familie?", "Quantas pessoas há na sua família?"], ["A", "Vier Personen: meine Mutter, mein Vater, meine Schwester und ich.", "Quatro pessoas: minha mãe, meu pai, minha irmã e eu."], ["B", "Schön! Ich mag deine Familie.", "Que legal! Eu gosto da sua família."]],
+    [["A", "Ich hätte gern einen Kaffee, bitte.", "Eu gostaria de um café, por favor."], ["B", "Natürlich. Möchtest du auch Brot und Käse?", "Claro. Você quer pão e queijo também?"], ["A", "Ja, bitte. Wie viel kostet das?", "Sim, por favor. Quanto custa?"], ["B", "Fünf Reais. Vielen Dank!", "Cinco reais. Muito obrigado(a)!"]],
+    [["A", "Entschuldigung, wo ist der Bahnhof?", "Com licença, onde fica a estação?"], ["B", "Der Bahnhof ist hier in der Nähe, rechts.", "A estação fica perto daqui, à direita."], ["A", "Vielen Dank!", "Muito obrigado(a)!"], ["B", "Gern geschehen. Einen schönen Tag noch!", "Por nada. Tenha um bom dia!"]]
+  ],
+  ar: [
+    [["A", "مرحباً، كيف حالك؟", "Olá, como você está?"], ["B", "بخير، شكراً. وأنت؟", "Estou bem, obrigado(a). E você?"], ["A", "اسمي آنا. تشرفت بمعرفتك.", "Meu nome é Ana. Prazer em conhecê-lo(a)."], ["B", "تشرفت بمعرفتك أيضاً. أنا من البرازيل.", "Prazer em conhecê-lo(a) também. Eu sou do Brasil."]],
+    [["A", "صباح الخير! كيف حالك اليوم؟", "Bom dia! Como você está hoje?"], ["B", "صباح الخير! أنا بخير جداً، شكراً.", "Bom dia! Estou muito bem, obrigado(a)."], ["A", "أراك غداً؟", "A gente se vê amanhã?"], ["B", "نعم، أراك غداً. تصبح على خير!", "Sim, até amanhã. Boa noite!"]],
+    [["A", "هذه عائلتي. نحن نعيش في ساو باولو.", "Esta é a minha família. Nós moramos em São Paulo."], ["B", "كم عدد أفراد عائلتك؟", "Quantas pessoas há na sua família?"], ["A", "أربعة أشخاص: أمي وأبي وأختي وأنا.", "Quatro pessoas: minha mãe, meu pai, minha irmã e eu."], ["B", "جميل! أحب عائلتك.", "Que legal! Eu gosto da sua família."]],
+    [["A", "أريد قهوة من فضلك.", "Eu gostaria de um café, por favor."], ["B", "بالطبع. هل تريد خبزاً وجبناً أيضاً؟", "Claro. Você quer pão e queijo também?"], ["A", "نعم، من فضلك. كم سعره؟", "Sim, por favor. Quanto custa?"], ["B", "خمسة ريالات. شكراً جزيلاً!", "Cinco reais. Muito obrigado(a)!"]],
+    [["A", "عذراً، أين المحطة؟", "Com licença, onde fica a estação?"], ["B", "المحطة قريبة من هنا، على اليمين.", "A estação fica perto daqui, à direita."], ["A", "شكراً جزيلاً!", "Muito obrigado(a)!"], ["B", "على الرحب والسعة. أتمنى لك يوماً سعيداً!", "Por nada. Tenha um bom dia!"]]
+  ],
+  ja: [
+    [["A", "こんにちは、お元気ですか？", "Olá, como você está?"], ["B", "元気です、ありがとうございます。あなたは？", "Estou bem, obrigado(a). E você?"], ["A", "私の名前はアナです。はじめまして。", "Meu nome é Ana. Prazer em conhecê-lo(a)."], ["B", "はじめまして。私はブラジルから来ました。", "Prazer em conhecê-lo(a) também. Eu sou do Brasil."]],
+    [["A", "おはようございます！今日はお元気ですか？", "Bom dia! Como você está hoje?"], ["B", "おはようございます！とても元気です、ありがとうございます。", "Bom dia! Estou muito bem, obrigado(a)."], ["A", "また明日会いましょうか？", "A gente se vê amanhã?"], ["B", "はい、また明日。おやすみなさい！", "Sim, até amanhã. Boa noite!"]],
+    [["A", "これは私の家族です。私たちはサンパウロに住んでいます。", "Esta é a minha família. Nós moramos em São Paulo."], ["B", "ご家族は何人ですか？", "Quantas pessoas há na sua família?"], ["A", "四人です。母と父と妹と私です。", "Quatro pessoas: minha mãe, meu pai, minha irmã e eu."], ["B", "すばらしいですね！あなたの家族が好きです。", "Que legal! Eu gosto da sua família."]],
+    [["A", "コーヒーをください。", "Eu gostaria de um café, por favor."], ["B", "はい。パンとチーズもいかがですか？", "Claro. Você quer pão e queijo também?"], ["A", "はい、お願いします。いくらですか？", "Sim, por favor. Quanto custa?"], ["B", "五レアルです。ありがとうございます！", "Cinco reais. Muito obrigado(a)!"]],
+    [["A", "すみません、駅はどこですか？", "Com licença, onde fica a estação?"], ["B", "駅はこの近く、右側です。", "A estação fica perto daqui, à direita."], ["A", "ありがとうございます！", "Muito obrigado(a)!"], ["B", "どういたしまして。よい一日を！", "Por nada. Tenha um bom dia!"]]
+  ]
+};
+
 // ---------- Leitura e música por idioma ----------
 // Cada idioma tem um texto de leitura na língua estudada (com tradução em
 // português) sobre a cultura do país, e uma música conhecida do país, com
@@ -336,21 +500,54 @@ const MODULE_NAMES = {
 };
 
 function buildLessons(code) {
+  const lang = LANGUAGES.find(x => x.code === code);
   const pool = PHRASES[code];
+  // Iniciante: banco de 20 frases (12 originais + 8 novas).
+  const beginnerPool = [...pool, ...BEGINNER_EXTRA[code]];
   const lessons = [];
   let n = 0;
   for (const level of LEVELS) {
     for (let m = 0; m < 5; m++) {
       for (let l = 0; l < 2; l++) {
         n++;
+        if (level.id === 'iniciante') {
+          // 12 frases por lição, girando no banco de 20 (a Lição 1 traz
+          // as 12 primeiras, na ordem).
+          const start = ((n - 1) * 8) % beginnerPool.length;
+          const phrases = [];
+          for (let i = 0; i < 12; i++) {
+            const idx = (start + i) % beginnerPool.length;
+            const [text, translation] = beginnerPool[idx];
+            const pron = idx < pool.length
+              ? (PRONUNCIATION[code] && PRONUNCIATION[code][idx])
+              : (PRONUNCIATION_EXTRA[code] && PRONUNCIATION_EXTRA[code][idx - pool.length]);
+            phrases.push({ text, translation, ...(pron ? { pronunciation: pron } : {}) });
+          }
+          const mc = (question, options) => ({ question, options, answer: 0 });
+          lessons.push({
+            id: `${code}-l${n}`,
+            number: n,
+            level: level.id,
+            module: MODULE_NAMES[level.id][m],
+            title: `Lição ${n} — ${MODULE_NAMES[level.id][m]}`,
+            durationMinutes: 50,
+            phrases,
+            dialogue: BEGINNER_DIALOGUES[code][m].map(([speaker, text, translation]) => ({ speaker, text, translation })),
+            quiz: [
+              mc(`Como se diz "${phrases[0].translation}" em ${lang.name}?`, [phrases[0].text, phrases[1].text, phrases[2].text, phrases[3].text]),
+              mc(`O que significa "${phrases[1].text}"?`, [phrases[1].translation, phrases[2].translation, phrases[0].translation, phrases[3].translation]),
+              mc(`Como se diz "${phrases[4].translation}" em ${lang.name}?`, [phrases[4].text, phrases[5].text, phrases[6].text, phrases[7].text]),
+              mc(`O que significa "${phrases[6].text}"?`, [phrases[6].translation, phrases[7].translation, phrases[5].translation, phrases[8].translation]),
+            ],
+          });
+          continue;
+        }
         const phrases = [];
         for (let i = 0; i < 5; i++) {
           const idx = (n * 5 + i) % pool.length;
           const [text, translation] = pool[idx];
           phrases.push({ text, translation, ...(PRONUNCIATION[code] && PRONUNCIATION[code][idx] ? { pronunciation: PRONUNCIATION[code][idx] } : {}) });
         }
-        // Lição 1: as 5 primeiras frases do banco, na ordem, sem rotação.
-        if (n === 1) phrases.splice(0, 5, ...pool.slice(0, 5).map(([text, translation], j) => ({ text, translation, ...(PRONUNCIATION[code] && PRONUNCIATION[code][j] ? { pronunciation: PRONUNCIATION[code][j] } : {}) })));
         lessons.push({
           id: `${code}-l${n}`,
           number: n,
@@ -360,7 +557,7 @@ function buildLessons(code) {
           durationMinutes: 50,
           phrases,
           quiz: [
-            { question: `Como se diz "${phrases[0].translation}" em ${LANGUAGES.find(x => x.code === code).name}?`, options: [phrases[0].text, phrases[1].text, phrases[2].text, phrases[3].text], answer: 0 },
+            { question: `Como se diz "${phrases[0].translation}" em ${lang.name}?`, options: [phrases[0].text, phrases[1].text, phrases[2].text, phrases[3].text], answer: 0 },
             { question: `O que significa "${phrases[1].text}"?`, options: [phrases[1].translation, phrases[2].translation, phrases[0].translation, phrases[3].translation], answer: 0 },
             // Nível Avançado: o aluno tem que DIGITAR a resposta (escrever
             // a frase no idioma estudado), em vez de só escolher uma opção.
@@ -368,7 +565,7 @@ function buildLessons(code) {
             // duas questões de múltipla escolha acima.
             ...(level.id === 'avancado' ? [{
               type: 'typing',
-              question: `✍️ Digite em ${LANGUAGES.find(x => x.code === code).name}: "${phrases[2].translation}"`,
+              question: `✍️ Digite em ${lang.name}: "${phrases[2].translation}"`,
               prompt: phrases[2].translation,
               answerText: phrases[2].text,
             }] : []),
@@ -397,4 +594,4 @@ function buildCourses() {
   }));
 }
 
-module.exports = { LANGUAGES, LEVELS, PHRASES, PRONUNCIATION, READINGS, MUSIC, buildCourses };
+module.exports = { LANGUAGES, LEVELS, PHRASES, PRONUNCIATION, BEGINNER_EXTRA, PRONUNCIATION_EXTRA, BEGINNER_DIALOGUES, READINGS, MUSIC, buildCourses };
