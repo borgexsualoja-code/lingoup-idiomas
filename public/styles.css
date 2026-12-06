@@ -274,6 +274,40 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 #visit-counter{position:fixed;left:20px;bottom:20px;z-index:50;background:var(--teal-dark);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:calc(100vw - 110px)}
 #visit-counter.hidden{display:none}
 .pron{display:block;color:var(--teal-dark);font-size:.92rem;margin-top:2px}
+
+/* ---------- Botão flutuante de WhatsApp da escola (chat com a IA) ----------
+   Fica acima do botão de voltar ao topo (que continua no canto inferior
+   direito, embaixo); o contador de visitas continua no canto esquerdo. */
+#wa-fab{position:fixed;right:20px;bottom:100px;width:60px;height:60px;border-radius:50%;border:3px solid #fff;background:#25D366;color:#fff;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.35);z-index:60;display:flex;align-items:center;justify-content:center;line-height:1;padding:0}
+#wa-fab:hover{background:#1eb856}
+#wa-panel{position:fixed;right:16px;bottom:172px;width:min(380px,calc(100vw - 32px));height:min(520px,calc(100vh - 190px));display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 10px 32px rgba(0,0,0,.35);z-index:61}
+#wa-panel.hidden{display:none}
+.wa-header{display:flex;align-items:center;gap:10px;background:var(--teal-dark);color:#fff;padding:10px 12px}
+.wa-avatar{width:40px;height:40px;flex-shrink:0;border-radius:50%;overflow:hidden;background:#fff;display:flex;align-items:center;justify-content:center}
+.wa-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.wa-header-info{flex:1;min-width:0}
+.wa-header-info strong{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wa-online{font-size:13px;color:#bbf7d0}
+.wa-online::before{content:"● ";color:#22c55e}
+#wa-close{background:none;border:0;color:#fff;font-size:20px;cursor:pointer;padding:6px 8px;line-height:1}
+.wa-ai-note{margin:0;padding:10px 12px;font-size:13px;background:var(--teal-soft);border-bottom:1px solid var(--line);line-height:1.5}
+.wa-box{flex:1;overflow-y:auto;padding:12px;background:var(--surface-2)}
+.wa-msg{margin:10px 0;padding:10px 12px;border-radius:12px;max-width:85%;box-shadow:0 1px 2px rgba(0,0,0,.15);line-height:1.5}
+.wa-msg.wa-ai{background:var(--surface);margin-right:auto;border-top-left-radius:4px}
+.wa-msg.wa-user{background:#dcf8c6;color:#111b21;margin-left:auto;border-top-right-radius:4px}
+.wa-msg .wa-translation{font-size:13px;margin-top:4px;color:var(--muted)}
+.wa-msg.wa-user .wa-translation{color:rgba(17,27,33,.7)}
+.wa-msg .chat-correction{margin-top:8px}
+.wa-time{display:block;font-size:11px;color:#667781;margin-top:6px;text-align:right}
+.wa-msg.wa-ai .wa-time{text-align:left}
+.wa-typing{font-style:italic;color:var(--muted)}
+.wa-mode-note{margin:0;padding:8px 12px;font-size:13px;font-weight:600;background:var(--teal-soft);border-top:1px solid var(--line)}
+#wa-form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:var(--surface)}
+#wa-form input{flex:1;margin:0;min-width:0}
+@media (max-width:480px){
+  #wa-panel{right:8px;bottom:164px;width:calc(100vw - 16px)}
+  #wa-fab{right:12px;bottom:92px}
+}
 #nav-toggle{display:none;background:none;border:0;color:var(--ink);cursor:pointer;font-size:1.5rem;padding:8px 10px;border-radius:10px;min-height:44px}
 #nav-toggle:hover{background:var(--surface-2)}
 @media (max-width:900px){

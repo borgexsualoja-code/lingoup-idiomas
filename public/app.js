@@ -1187,3 +1187,147 @@ loadCourses().then(() => {
   const code = new URLSearchParams(location.search).get('course');
   if (code) openCourse(code).catch(err => { $('course-detail').innerHTML = '<p>' + err.message + '</p>'; });
 }).catch(err => { $('course-list').innerHTML = '<p>' + err.message + '</p>'; });
+
+// ---------- Botão flutuante de WhatsApp da escola (chat com a IA) ----------
+// Não é um número de WhatsApp real: não usa wa.me nem telefone, e não
+// fala com uma pessoa. É um chat estilo WhatsApp DENTRO do site, que fala
+// com a Assistente IA da escola pelo MESMO endpoint do chat com o
+// professor (POST /api/chat), já existente no servidor. Se o visitante
+// está com um curso aberto (inclusive na nova aba do curso), a conversa
+// usa o professor daquele idioma; sem curso aberto, usa o curso de
+// português (Ana) como assistente geral da escola, em português.
+let waMessages = [];
+let waBusy = false;
+let waGreeted = false;
+function waCourseCode() { return (typeof currentCourse !== 'undefined' && currentCourse) ? currentCourse.code : 'pt'; }
+function waAddMessage(role, text, translation, correction) {
+  const box = $('wa-box');
+  if (!box) return null;
+  const msg = document.createElement('div');
+  msg.className = 'wa-msg ' + (role === 'user' ? 'wa-user' : 'wa-ai');
+  const who = document.createElement('strong');
+  who.textContent = role === 'user' ? 'Você' : 'Assistente IA';
+  const body = document.createElement('div');
+  body.textContent = text;
+  msg.appendChild(who);
+  msg.appendChild(body);
+  if (translation) {
+    const tr = document.createElement('div');
+    tr.className = 'wa-translation';
+    tr.textContent = translation;
+    msg.appendChild(tr);
+  }
+  if (correction) {
+    const corr = document.createElement('div');
+    corr.className = 'chat-correction';
+    corr.textContent = '✏️ Correção: ' + correction;
+    msg.appendChild(corr);
+  }
+  const time = document.createElement('span');
+  time.className = 'wa-time';
+  time.textContent = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  msg.appendChild(time);
+  box.appendChild(msg);
+  box.scrollTop = box.scrollHeight;
+  return msg;
+}
+function waShowTyping() {
+  const box = $('wa-box');
+  if (!box) return null;
+  const el = document.createElement('div');
+  el.className = 'wa-msg wa-ai wa-typing';
+  el.id = 'wa-typing';
+  el.textContent = 'Assistente IA está digitando...';
+  box.appendChild(el);
+  box.scrollTop = box.scrollHeight;
+  return el;
+}
+function waFaq(text) {
+  const t = String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (/preco|preço|custa|valor|quanto|19,90|19.90|29,90|29.90|mensal/.test(t)) {
+    return 'Os preços são: R$ 19,90/mês para um curso (um idioma à sua escolha) ou R$ 29,90/mês para todos os 8 cursos. O pagamento é por Pix, com a chave Borgex.sualoja@gmail.com. E a 1ª lição de cada curso é grátis, para experimentar antes de assinar. 🙂';
+  }
+  if (/pix|pagamento|pagar|cartao|debito|credito/.test(t)) {
+    return 'O pagamento é por Pix, com a chave Borgex.sualoja@gmail.com (também tem o QR Code na área de pagamento do site). O pagamento por Pix é manual: a escola confere e libera o acesso. O cartão (Mercado Pago) ainda não está ativo — por enquanto, pague por Pix. 🙂';
+  }
+  if (/certificado/.test(t)) {
+    return 'Sim! 🎓 Ao concluir as 30 lições do curso e passar na prova do Avançado (14 de 20 acertos), você recebe o certificado — um certificado único que lista todos os cursos que você já concluiu, com data e código de verificação.';
+  }
+  if (/gratis|primeira licao|experimentar|teste|comecar|como comeco/.test(t)) {
+    return 'A 1ª lição de cada curso é grátis! 🎉 É só criar sua conta no site, escolher o idioma e começar — sem pagar nada. As lições 2 a 30 são pagas (R$ 19,90 um curso ou R$ 29,90 todos os cursos).';
+  }
+  if (/idioma|curso|quais|lingua/.test(t)) {
+    return 'São 8 idiomas: inglês, espanhol, português, francês, ucraniano, alemão, árabe e japonês. Cada curso vai do zero ao avançado, com 15 módulos e 30 lições, e um professor de IA para conversar em cada idioma. 🌍';
+  }
+  if (/como funciona|horario|estudar|aula/.test(t)) {
+    return 'Você estuda no seu ritmo, 100% online: 30 lições por curso, do Iniciante ao Avançado, com frases, pronúncia, leitura, música do país e conversa com o professor de IA. No final, prova e certificado. 📚';
+  }
+  return null;
+}
+async function waReply(studentText) {
+  // Perguntas sobre a ESCOLA (preço, Pix, certificado, lição grátis):
+  // no modo guiado o endpoint responderia com uma frase da lição, e não
+  // com o preço — então a assistente responde direto, com os dados reais
+  // do site, sem fingir que entendeu texto livre. Perguntas de idioma
+  // vão para o endpoint /api/chat, como a conversa com o professor.
+  const faq = waFaq(studentText);
+  if (faq) {
+    waMessages.push({ role: 'char', text: faq });
+    waAddMessage('char', faq, '', null);
+    return;
+  }
+  const typing = waShowTyping();
+  try {
+    const out = await api('/api/chat', {
+      method: 'POST',
+      body: JSON.stringify({ courseCode: waCourseCode(), message: studentText, history: waMessages.slice(-10) }),
+    });
+    if (typing) typing.remove();
+    waMessages.push({ role: 'char', text: out.reply });
+    // Tradução só aparece quando é diferente da resposta (no curso de
+    // português, tradução e resposta são o mesmo texto em português).
+    const translation = (out.translation && out.translation !== out.reply) ? out.translation : '';
+    waAddMessage('char', out.reply, translation, out.correction || null);
+    const note = $('wa-mode-note');
+    if (note) {
+      if (out.mode === 'guided') {
+        note.textContent = '💬 ' + (out.note || 'Modo guiado: a assistente responde com frases das lições. O diálogo aberto com IA ainda não está ativado.');
+        note.classList.remove('hidden');
+      } else {
+        note.textContent = '💬 Conversa aberta ativa: a assistente responde livremente e corrige seus erros.';
+        note.classList.remove('hidden');
+      }
+    }
+  } catch (err) {
+    if (typing) typing.remove();
+    waAddMessage('char', '⚠️ Não consegui falar com o servidor agora. Tente de novo em alguns segundos.', '', null);
+  }
+}
+async function waSendText(text) {
+  text = (text || '').trim();
+  if (!text || waBusy) return;
+  waBusy = true;
+  waMessages.push({ role: 'user', text });
+  waAddMessage('user', text, '', null);
+  await waReply(text);
+  waBusy = false;
+}
+function waToggle(open) {
+  const panel = $('wa-panel');
+  const willOpen = typeof open === 'boolean' ? open : panel.classList.contains('hidden');
+  panel.classList.toggle('hidden', !willOpen);
+  if (willOpen && !waGreeted) {
+    waGreeted = true;
+    waAddMessage('char', 'Olá! 👋 Sou a Assistente IA da LINGOUP IDIOMAS. Posso falar sobre os 8 cursos, os preços (R$ 19,90 um curso, R$ 29,90 todos os cursos), a 1ª lição grátis e o certificado. O que você quer saber?', '', null);
+  }
+  if (willOpen) { const input = $('wa-input'); if (input) input.focus(); }
+}
+$('wa-fab').addEventListener('click', () => waToggle());
+$('wa-close').addEventListener('click', () => waToggle(false));
+$('wa-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const input = $('wa-input');
+  const text = input.value;
+  input.value = '';
+  waSendText(text);
+});
