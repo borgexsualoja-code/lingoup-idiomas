@@ -394,6 +394,13 @@ body.course-mode #course-detail{margin-top:20px}
 .locked-plan strong{font-family:"Bricolage Grotesque",sans-serif;font-size:1.6rem}
 .locked-plan strong small{font-size:.95rem;color:var(--muted);font-weight:600}
 .locked-plan span{color:var(--muted);font-size:.95rem}
+/* Pagamento na lição bloqueada (depois de escolher o plano): QR Code Pix,
+   chave, botões de copiar e o botão "Já paguei". */
+.locked-pay{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;margin:14px 0;text-align:center}
+.locked-pay .pix-qr-img{margin:0 auto}
+.locked-pay .pix-key{font-size:1rem;max-width:100%} /* chave inteira numa linha no celular */
+.locked-pay-status{font-weight:700;margin:12px 0 4px}
+.locked-pay-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:14px 0 6px}
 
 /* ---------- Depoimentos dos alunos ---------- */
 .testimonials{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}

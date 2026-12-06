@@ -106,6 +106,8 @@ async function loadCourses() {
 let currentCourse = null;
 let currentLesson = null; // lição exibida no momento (escolhida no seletor de lições)
 let courseAccess = false; // acesso pago ao curso aberto (assinatura ativa)
+let pendingPlan = null; // plano que o aluno escolheu na lição bloqueada ('single'|'all') — mostra o QR Code Pix na hora, sem alerta
+let subscribingPlan = false; // trava contra toque duplo no botão de assinar
 let rerenderCurrentLesson = null; // reexibe a lição atual (após login/assinatura)
 let autoSpeak = localStorage.getItem('lingoup_autospeak') === '1';
 const FEMALE_VOICE_HINTS = ['female', 'feminina', 'samantha', 'zira', 'aria', 'jenny', 'susan', 'karen', 'moira', 'tessa', 'veena', 'fiona', 'serena', 'natasha', 'katya', 'maria', 'ana', 'lucia', 'paulina', 'monica', 'amélie', 'hortense', 'katja', 'conchita', 'kyoko', 'haruka', 'ayumi', 'mei-jia', 'google us english', 'google uk english female', 'microsoft zira', 'microsoft aria', 'microsoft elsa', 'microsoft heloise', 'microsoft ingrid', 'microsoft irina', 'microsoft katja', 'microsoft maria', 'microsoft monica', 'microsoft pauline', 'microsoft susan', 'google português do brasil', 'google 日本語'];
@@ -421,22 +423,95 @@ async function refreshCourseAccess() {
   if (token) {
     try { courseAccess = !!(await api('/api/access/' + currentCourse.code)).hasAccess; } catch { courseAccess = false; }
   }
+  if (courseAccess) pendingPlan = null;
   if (rerenderCurrentLesson) rerenderCurrentLesson();
 }
 // Assina o curso aberto (Pix, manual): um curso ou todos os cursos.
-// Depois de pagar por Pix, a escola confere e libera o acesso.
+// Sem nenhum alerta: depois de criar a assinatura pendente, o painel da
+// lição mostra na hora o QR Code Pix e a chave do plano escolhido.
 async function subscribeCourse(plan) {
-  if (!currentCourse) return;
-  if (!token) { alert('Crie uma conta e faça login primeiro para assinar.'); document.getElementById('auth').scrollIntoView(); return; }
+  if (!currentCourse || subscribingPlan) return;
+  const msg = document.getElementById('locked-subscribe-msg');
+  if (!token) {
+    if (msg) msg.textContent = 'Crie uma conta e faça login primeiro para assinar.';
+    showLogin();
+    document.getElementById('auth').scrollIntoView({ behavior: 'smooth' });
+    return;
+  }
+  subscribingPlan = true;
   try {
-    const r = await api('/api/subscribe', { method: 'POST', body: JSON.stringify({ plan, courseCode: currentCourse.code, paymentMethod: 'pix' }) });
-    alert(r.message + ' ' + (r.note || '') + (r.pixKey ? ' Chave Pix: ' + r.pixKey : ''));
-    await refreshCourseAccess();
-  } catch (err) { alert(err.message); }
+    await api('/api/subscribe', { method: 'POST', body: JSON.stringify({ plan, courseCode: currentCourse.code, paymentMethod: 'pix' }) });
+    pendingPlan = plan;
+    if (rerenderCurrentLesson) rerenderCurrentLesson();
+    const area = document.getElementById('lesson-area');
+    if (area) area.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (err) {
+    if (msg) msg.textContent = err.message;
+  } finally {
+    subscribingPlan = false;
+  }
 }
-// Painel da lição paga (bloqueada): preços, Pix e botões de assinatura.
+// Copia um texto (chave ou código Pix) com reserva para navegadores sem
+// a API de área de transferência; avisa na linha abaixo dos botões.
+async function copyLockedText(text, okText) {
+  try { await navigator.clipboard.writeText(text); }
+  catch { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+  const m = document.getElementById('locked-copy-msg');
+  if (m) m.textContent = okText;
+}
+function copyLockedPixKey() { copyLockedText('Borgex.sualoja@gmail.com', 'Chave Pix copiada: Borgex.sualoja@gmail.com'); }
+function copyLockedPixCode() {
+  const plan = pendingPlan === 'all' ? 'all' : 'single';
+  copyLockedText(PIX_CODES[plan], 'Código Pix copiado (' + (plan === 'all' ? 'R$ 29,90 — todos os cursos' : 'R$ 19,90 — um curso') + '). Cole no aplicativo do seu banco.');
+}
+// "Já paguei": confere se a escola já liberou o acesso. Se liberou, as
+// lições abrem; se ainda não, avisa na tela para tentar de novo depois.
+async function checkPaymentReleased() {
+  if (!currentCourse) return;
+  const btn = document.getElementById('locked-paid-btn');
+  if (btn) btn.disabled = true;
+  await refreshCourseAccess();
+  if (courseAccess) return; // o acesso liberado já reexibiu a lição aberta
+  const msg = document.getElementById('locked-pay-msg');
+  if (msg) msg.textContent = 'Ainda não confirmado — a escola confere o pagamento e libera. Tente de novo em alguns minutos.';
+  if (btn) btn.disabled = false;
+}
+function clearPendingPlan() {
+  pendingPlan = null;
+  if (rerenderCurrentLesson) rerenderCurrentLesson();
+}
+// Painel da lição paga (bloqueada): preços e botões de assinatura.
+// Depois de escolher o plano, o painel vira o pagamento: QR Code Pix e
+// chave do plano escolhido, sem nenhum alerta.
 function lockedLessonHTML(lesson) {
-  const pixKey = (document.getElementById('pix-key') || {}).textContent || 'Borgex.sualoja@gmail.com';
+  if (pendingPlan) {
+    const qr = PIX_QR[pendingPlan];
+    const planLabel = pendingPlan === 'all'
+      ? 'Todos os 8 cursos — <strong>R$ 29,90<small>/mês</small></strong>'
+      : 'Só este curso (' + currentCourse.name + ') — <strong>R$ 19,90<small>/mês</small></strong>';
+    return `
+    <div class="locked-lesson">
+      <h3>🔒 ${lesson.title} — pagamento por Pix</h3>
+      <p>Você escolheu: ${planLabel}</p>
+      <div class="locked-pay">
+        <div class="pix-qr-wrap">
+          <img class="pix-qr-img" src="${qr.img}" alt="${qr.alt}" width="220" height="220">
+          <p class="pix-qr-amount"><strong>${qr.label}</strong> — ${qr.desc}</p>
+          <p class="muted">Aponte a câmera do aplicativo do seu banco para o QR Code. O valor já vem certo.</p>
+        </div>
+        <p class="pix-key">Borgex.sualoja@gmail.com</p>
+        <p><button class="btn btn-teal" type="button" onclick="copyLockedPixKey()">Copiar chave Pix</button>
+        <button class="btn outline" type="button" onclick="copyLockedPixCode()">Copiar código Pix</button></p>
+        <p id="locked-copy-msg" class="msg"></p>
+        <p class="locked-pay-status">⏳ Aguardando pagamento... Assim que a escola confirmar o pagamento, as lições 2 a 30 abrem automaticamente aqui.</p>
+        <p class="locked-pay-actions">
+          <button class="btn primary" id="locked-paid-btn" type="button" onclick="checkPaymentReleased()">Já paguei — verificar liberação</button>
+          <button class="btn outline" type="button" onclick="clearPendingPlan()">Escolher outro plano</button>
+        </p>
+        <p id="locked-pay-msg" class="msg"></p>
+      </div>
+    </div>`;
+  }
   return `
     <div class="locked-lesson">
       <h3>🔒 ${lesson.title} — lição paga</h3>
@@ -445,9 +520,8 @@ function lockedLessonHTML(lesson) {
         <div class="locked-plan"><strong>R$ 19,90<small>/mês</small></strong><span>Só este curso (${currentCourse.name})</span><button class="btn primary" onclick="subscribeCourse('single')">Assinar este curso</button></div>
         <div class="locked-plan"><strong>R$ 29,90<small>/mês</small></strong><span>Todos os 8 cursos</span><button class="btn primary" onclick="subscribeCourse('all')">Assinar todos os cursos</button></div>
       </div>
-      <p>Pague por <strong>Pix</strong> com a chave da escola:</p>
-      <p class="pix-key">${pixKey.trim()}</p>
-      <p class="muted">O pagamento por Pix é manual e não tem confirmação automática. Pague com essa chave no aplicativo do seu banco. A escola confere o pagamento e libera o acesso — aí as lições 2 a 30 abrem para você.</p>
+      <p>Escolha um plano: o QR Code e a chave Pix aparecem na hora, aqui mesmo. O pagamento é conferido pela escola e, assim que for confirmado, as lições 2 a 30 abrem para você.</p>
+      <p id="locked-subscribe-msg" class="msg"></p>
       ${!token ? '<p><strong>Faça login primeiro</strong> para assinar e salvar seu progresso.</p>' : ''}
     </div>`;
 }
@@ -455,6 +529,7 @@ function lockedLessonHTML(lesson) {
 async function openCourse(code) {
   const c = await api('/api/courses/' + code);
   currentCourse = c;
+  pendingPlan = null; // o QR Code do plano é sempre do curso que foi aberto
   chatMessages = [];
   // Acesso pago a este curso (assinatura ativa). Sem login ou sem
   // assinatura, courseAccess fica false: só a Lição 1 abre.
