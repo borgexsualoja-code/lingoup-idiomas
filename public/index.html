@@ -45,12 +45,14 @@
     <button id="nav-prices">Preços</button>
     <button id="nav-instagram">Instagram</button>
     <button id="nav-account">Minha Conta</button>
+    <button id="nav-settings" class="hidden">Configurações</button>
     <button id="nav-owner" class="hidden">Painel do dono</button>
     <span id="user-area"></span>
   </nav>
 </header>
 
 <main>
+  <p id="logout-notice" class="msg logout-notice hidden" role="status"></p>
   <section class="hero" id="inicio">
     <div class="hero-grid">
       <div>
@@ -83,10 +85,49 @@
     <p>
       <button class="btn primary" onclick="document.getElementById('courses').scrollIntoView()">Ver meus cursos</button>
       <button class="btn outline" onclick="document.getElementById('certificates').scrollIntoView()">Meus certificados</button>
+      <button class="btn outline" onclick="openSettings()">⚙️ Configurações</button>
       <button class="btn outline" onclick="logout()">Sair da conta</button>
     </p>
     <div id="level-tracker"></div>
     <div id="owner-panel"></div>
+    <div id="settings">
+      <h3>⚙️ Configurações</h3>
+      <h4>Meu perfil</h4>
+      <p>Nome: <strong id="settings-name">—</strong></p>
+      <p>E-mail: <strong id="settings-email">—</strong> <span class="muted">(o e-mail identifica a sua conta e não pode ser alterado)</span></p>
+      <p>Aluno(a) desde: <span id="settings-since">—</span></p>
+      <form id="settings-name-form">
+        <label class="form-label">Alterar nome
+          <input name="name" id="settings-name-input" maxlength="100" placeholder="Seu nome" required>
+        </label>
+        <button class="btn primary" type="submit">Salvar nome</button>
+      </form>
+      <p id="settings-name-msg" class="msg"></p>
+      <h4>Trocar senha</h4>
+      <form id="settings-password-form">
+        <label class="form-label">Senha atual
+          <input name="currentPassword" type="password" inputmode="numeric" maxlength="6" placeholder="Senha atual (até 6 dígitos)" required>
+        </label>
+        <label class="form-label">Nova senha (no máximo 6 dígitos)
+          <input name="newPassword" type="password" inputmode="numeric" maxlength="6" placeholder="Nova senha (até 6 dígitos)" required>
+        </label>
+        <button class="btn primary" type="submit">Trocar senha</button>
+      </form>
+      <p id="settings-password-msg" class="msg"></p>
+      <h4>Preferências</h4>
+      <label class="autospeak"><input type="checkbox" id="settings-autospeak"> Ouvir as respostas do professor automaticamente</label>
+      <p class="muted">Quando ligada, a voz do professor de cada idioma toca sozinha depois de cada resposta dele.</p>
+      <h4>Meu plano</h4>
+      <div id="settings-plan"><p class="muted">Carregando seu plano...</p></div>
+      <h4>Apagar minha conta</h4>
+      <div class="danger-zone">
+        <p class="muted">Apagar a conta remove para sempre o seu nome, e-mail, progresso, pontos, certificados e assinaturas. Esta ação não pode ser desfeita.</p>
+        <div id="settings-delete-area">
+          <button class="btn danger" id="settings-delete-btn" type="button" onclick="askDeleteAccount()">Apagar minha conta</button>
+        </div>
+        <p id="settings-delete-msg" class="msg"></p>
+      </div>
+    </div>
   </section>
 
   <section id="auth" class="card auth-hero">

@@ -25,6 +25,7 @@ function isOwner() {
 //     enquanto o aluno estiver logado. Sair volta para o login.
 function showRegister() {
   if (user) { showAccount(); return; }
+  hideLogoutNotice();
   $('auth').classList.remove('hidden');
   $('account').classList.add('hidden');
   $('register-panel').classList.remove('hidden');
@@ -33,6 +34,7 @@ function showRegister() {
 }
 function showLogin(message) {
   if (user) { showAccount(); return; }
+  hideLogoutNotice();
   $('auth').classList.remove('hidden');
   $('account').classList.add('hidden');
   $('register-panel').classList.add('hidden');
@@ -40,9 +42,13 @@ function showLogin(message) {
   $('login-success').textContent = message || '';
   $('login-msg').textContent = '';
   $('auth').scrollIntoView();
+  // O cursor já cai no campo de e-mail: é só digitar e entrar.
+  const emailInput = $('login-form') ? $('login-form').querySelector('input[name="email"]') : null;
+  if (emailInput) emailInput.focus();
 }
 function showAccount() {
   if (!user) { showLogin(); return; }
+  hideLogoutNotice();
   // Dentro do curso (modo focado), a conta não reaparece por cima do
   // curso: o aluno continua estudando; a conta fica na aba anterior.
   if (document.body.classList.contains('course-mode')) {
@@ -59,6 +65,7 @@ function showAccount() {
   loadLevelTracker();
   loadOwnerPanel();
   loadMyAccess();
+  loadSettings();
   $('account').scrollIntoView();
 }
 function refreshUserArea() {
@@ -70,8 +77,27 @@ function refreshUserArea() {
   // O item "Painel do dono" só aparece no menu para o dono.
   const navOwner = $('nav-owner');
   if (navOwner) navOwner.classList.toggle('hidden', !isOwner());
+  // O item "Configurações" só aparece no menu para quem está logado.
+  const navSettings = $('nav-settings');
+  if (navSettings) navSettings.classList.toggle('hidden', !user);
   // O formulário de depoimento só aparece para quem está logado.
   if (typeof setupTestimonialForm === 'function' && setupTestimonialForm.sync) setupTestimonialForm.sync();
+}
+// Aviso de "você saiu da conta": aparece no topo da página e some
+// sozinho depois de alguns segundos — ou na próxima navegação.
+let logoutNoticeTimer = null;
+function showLogoutNotice(text) {
+  const el = $('logout-notice');
+  if (!el) return;
+  el.textContent = text;
+  el.classList.remove('hidden');
+  if (logoutNoticeTimer) clearTimeout(logoutNoticeTimer);
+  logoutNoticeTimer = setTimeout(hideLogoutNotice, 6000);
+}
+function hideLogoutNotice() {
+  if (logoutNoticeTimer) { clearTimeout(logoutNoticeTimer); logoutNoticeTimer = null; }
+  const el = $('logout-notice');
+  if (el) el.classList.add('hidden');
 }
 function logout() {
   token = ''; user = null;
@@ -79,7 +105,12 @@ function logout() {
   refreshUserArea();
   loadCertificates();
   loadMyAccess();
-  showLogin();
+  // Sair leva de volta ao início do site (topo da página), e não deixa
+  // o aluno parado na tela de login. A barra do topo volta a mostrar
+  // "Entrar / Criar conta".
+  $('account').classList.add('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  showLogoutNotice('Você saiu da sua conta. Até logo! 👋');
 }
 
 // O curso abre em OUTRA ABA do navegador: a aba atual continua na lista
@@ -211,11 +242,39 @@ function checkLessonQuiz() {
   const msg = document.getElementById('lesson-msg');
   if (msg) {
     msg.textContent = 'Você acertou ' + correct + ' de ' + currentLesson.quiz.length + ' no treino desta lição.';
-    // Lição 1 com tudo certo: o aluno sente a vitória na hora.
+    // Desafio "acertou tudo" na Lição 1: comemoração especial com o
+    // banner dourado. NÃO abre lições pagas — só celebra; as lições
+    // 2–30 abrem quando o pagamento for confirmado (o dono libera no
+    // painel ou a confirmação automática futura).
     if (currentLesson.number === 1 && correct === currentLesson.quiz.length) {
-      msg.textContent += ' 🎉 Perfeito! Você já fala ' + (currentCourse ? currentCourse.name : 'o idioma') + '! Conclua a lição abaixo e veja o que vem na Lição 2.';
+      const langName = currentCourse ? currentCourse.name : 'o idioma';
+      document.querySelectorAll('.perfect-banner').forEach(b => b.remove());
+      const banner = document.createElement('div');
+      banner.className = 'perfect-banner';
+      banner.innerHTML = '🎉 <strong>Você acertou tudo! Nota máxima na 1ª lição!</strong><br>'
+        + 'Você já consegue se apresentar em ' + esc(langName) + '! Assim que o pagamento for confirmado, todas as 30 lições abrem automaticamente para você.';
+      msg.after(banner);
+      recordPerfectQuiz();
     }
   }
+}
+// Grava o "acertou tudo" da Lição 1 no servidor (só para o selo
+// aparecer na conta do aluno). O servidor corrige as respostas de novo
+// com o gabarito dele — uma nota perfeita nunca abre lição paga.
+async function recordPerfectQuiz() {
+  if (!token || !currentCourse || !currentLesson || currentLesson.number !== 1) return;
+  try {
+    const answers = currentLesson.quiz.map((q, i) => {
+      if (q.type === 'typing') {
+        const input = document.getElementById('quiz-a' + i);
+        return input ? input.value : '';
+      }
+      const sel = document.querySelector('input[name="quiz-q' + i + '"]:checked');
+      return sel ? Number(sel.value) : null;
+    });
+    const r = await api('/api/quiz-perfect', { method: 'POST', body: JSON.stringify({ courseCode: currentCourse.code, answers }) });
+    if (r && r.perfect) loadLevelTracker();
+  } catch { /* o selo é só um bônus: se falhar, a comemoração já apareceu */ }
 }
 // Lê o texto de leitura do idioma em voz alta, com a voz do personagem.
 function speakReading() {
@@ -865,12 +924,21 @@ async function loadLevelTracker() {
     const summaries = await api('/api/progress/summary');
     const stats = await loadStudyStats();
     const statsHTML = studyStatsHTML(stats);
+    // Selo "acertou tudo" na 1ª lição (um por curso, vindo do servidor):
+    // aparece na conta mesmo depois de recarregar a página.
+    const perfectHTML = (stats && stats.perfectLessons && stats.perfectLessons.length)
+      ? stats.perfectLessons.map(p => {
+          const sum = summaries.find(s => s.courseCode === p.courseCode);
+          const label = sum ? sum.flag + ' ' + sum.course : p.courseName;
+          return `<p class="perfect-badge">🌟 Acertou tudo na 1ª lição de ${esc(label)}</p>`;
+        }).join('')
+      : '';
     const started = summaries.filter(s => s.done > 0);
     if (!started.length) {
-      box.innerHTML = '<h3>📊 Meu nível de estudo</h3>' + statsHTML + '<p class="muted">Você ainda não concluiu nenhuma lição. Escolha um curso e conclua a primeira lição para ganhar seus primeiros 10 pontos e começar sua sequência!</p>';
+      box.innerHTML = '<h3>📊 Meu nível de estudo</h3>' + statsHTML + perfectHTML + '<p class="muted">Você ainda não concluiu nenhuma lição. Escolha um curso e conclua a primeira lição para ganhar seus primeiros 10 pontos e começar sua sequência!</p>';
       return;
     }
-    box.innerHTML = '<h3>📊 Meu nível de estudo</h3>' + statsHTML + started.map(s => `<h4>${s.flag} ${s.course}</h4>` + levelBarHTML(s)).join('');
+    box.innerHTML = '<h3>📊 Meu nível de estudo</h3>' + statsHTML + perfectHTML + started.map(s => `<h4>${s.flag} ${s.course}</h4>` + levelBarHTML(s)).join('');
   } catch { box.innerHTML = ''; }
 }
 // ---------- Painel do dono ----------
@@ -1052,6 +1120,148 @@ async function cancelSubscription(id, btn) {
     const msg = row ? row.querySelector('.owner-error') : null;
     if (msg) msg.remove();
     if (row) row.insertAdjacentHTML('beforeend', `<p class="owner-error">${esc(e.message || 'Não foi possível cancelar. Tente de novo.')}</p>`);
+  }
+}
+// ---------- Configurações (dentro da conta) ----------
+// Abre a conta e rola até a seção de configurações.
+function openSettings() {
+  if (!user) { showLogin(); return; }
+  showAccount();
+  const el = $('settings');
+  if (el) el.scrollIntoView();
+}
+// Formata a data de cadastro (SQLite 'YYYY-MM-DD HH:MM:SS' ou ISO do
+// Postgres) sem deixar o fuso mudar o dia.
+function formatMemberSince(value) {
+  if (!value) return '—';
+  let d;
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/.test(value)) d = new Date(value.replace(' ', 'T') + 'Z');
+  else d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
+}
+// Carrega o perfil, o plano e as preferências na seção de configurações.
+async function loadSettings() {
+  const box = $('settings');
+  if (!box || !user) return;
+  // Preferência da voz: mostra o estado atual da chave já usada no curso.
+  const voiceToggle = $('settings-autospeak');
+  if (voiceToggle) voiceToggle.checked = autoSpeak;
+  // A conta do dono não pode ser apagada por aqui: o botão some e entra
+  // um aviso no lugar.
+  const deleteArea = $('settings-delete-area');
+  if (deleteArea && isOwner()) deleteArea.innerHTML = '<p class="muted">A conta do dono da escola não pode ser apagada por aqui — ela é necessária para o Painel do dono.</p>';
+  try {
+    const me = await api('/api/me');
+    const u = me.user || {};
+    $('settings-name').textContent = u.name || user.name || '—';
+    $('settings-email').textContent = u.email || user.email || '—';
+    $('settings-since').textContent = formatMemberSince(u.created_at);
+    const nameInput = $('settings-name-input');
+    if (nameInput && !document.activeElement.isSameNode?.(nameInput)) nameInput.value = u.name || user.name || '';
+    // Meu plano: o que o aluno já tem (ativo, aguardando ou nada).
+    const planBox = $('settings-plan');
+    if (planBox) {
+      const subs = me.subscriptions || [];
+      if (!subs.length) {
+        planBox.innerHTML = '<p class="muted">Você ainda não tem um plano. Escolha um curso ou todos os cursos na área de preços e pague por Pix — a 1ª lição é grátis.</p>';
+      } else {
+        let courses = [];
+        try { courses = await api('/api/courses'); } catch { courses = []; }
+        const courseName = code => {
+          const c = courses.find(x => x.code === code);
+          return c ? c.name : (code || '');
+        };
+        const fmtBRL = v => Number(v / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        const statusLabel = { pending: '⏳ Aguardando liberação', active: '✅ Ativo', cancelled: '🚫 Cancelado' };
+        planBox.innerHTML = subs.map(s => {
+          const label = s.plan === 'all' ? 'Todos os cursos' : courseName(s.course_code);
+          return `<p><strong>${esc(label)}</strong> — ${fmtBRL(s.price_cents)} • ${statusLabel[s.status] || esc(s.status)}</p>`;
+        }).join('');
+      }
+    }
+  } catch { /* sem perfil carregado: a seção fica com os traços */ }
+}
+// Trocar o nome: salva no servidor e atualiza as boas-vindas na hora.
+$('settings-name-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const msg = $('settings-name-msg');
+  msg.textContent = '';
+  const name = $('settings-name-input').value.trim();
+  try {
+    const r = await api('/api/account', { method: 'PATCH', body: JSON.stringify({ name }) });
+    user = r.user;
+    localStorage.setItem('lingoup_user', JSON.stringify(user));
+    $('account-title').textContent = 'Bem-vindo(a), ' + user.name + '!';
+    $('settings-name').textContent = user.name;
+    msg.textContent = r.message || 'Nome alterado com sucesso!';
+    if (typeof setupTestimonialForm === 'function' && setupTestimonialForm.sync) setupTestimonialForm.sync();
+  } catch (err) { msg.textContent = err.message; }
+});
+// Trocar a senha: confere a senha atual no servidor; a nova segue a
+// regra do site (no máximo 6 dígitos). Nunca mostra a senha na tela.
+$('settings-password-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const msg = $('settings-password-msg');
+  msg.textContent = '';
+  const f = new FormData(e.target);
+  try {
+    const r = await api('/api/account/change-password', { method: 'POST', body: JSON.stringify({ currentPassword: f.get('currentPassword'), newPassword: f.get('newPassword') }) });
+    msg.textContent = r.message || 'Senha alterada com sucesso!';
+    e.target.reset();
+  } catch (err) { msg.textContent = err.message; }
+});
+// Preferência da voz do professor: liga/desliga e salva na hora (mesma
+// chave usada dentro do curso — a mudança vale na próxima conversa).
+$('settings-autospeak').addEventListener('change', e => {
+  autoSpeak = e.target.checked;
+  localStorage.setItem('lingoup_autospeak', autoSpeak ? '1' : '0');
+  const t = $('autospeak-toggle');
+  if (t) t.checked = autoSpeak;
+  const b = $('vc-voice-toggle');
+  if (b) { b.textContent = autoSpeak ? '🔊 Voz ligada' : '🔇 Voz desligada'; b.classList.toggle('off', !autoSpeak); }
+});
+// Apagar a conta: confirmação em dois passos, na própria tela (sem
+// alerta do navegador), e a senha atual é obrigatória para confirmar.
+function askDeleteAccount() {
+  const area = $('settings-delete-area');
+  if (!area) return;
+  area.innerHTML = `
+    <p class="owner-confirm">Tem certeza? Esta ação apaga sua conta, seu progresso e seus certificados.</p>
+    <label class="form-label">Confirme com sua senha atual
+      <input id="settings-delete-password" type="password" inputmode="numeric" maxlength="6" placeholder="Senha atual (até 6 dígitos)" required>
+    </label>
+    <p>
+      <button class="btn danger" type="button" onclick="confirmDeleteAccount(this)">Sim, apagar minha conta</button>
+      <button class="btn outline" type="button" onclick="restoreDeleteArea()">Voltar</button>
+    </p>`;
+  const input = $('settings-delete-password');
+  if (input) input.focus();
+}
+function restoreDeleteArea() {
+  const area = $('settings-delete-area');
+  if (!area) return;
+  area.innerHTML = '<button class="btn danger" id="settings-delete-btn" type="button" onclick="askDeleteAccount()">Apagar minha conta</button>';
+  $('settings-delete-msg').textContent = '';
+}
+async function confirmDeleteAccount(btn) {
+  const password = $('settings-delete-password') ? $('settings-delete-password').value : '';
+  const msg = $('settings-delete-msg');
+  msg.textContent = '';
+  if (!password) { msg.textContent = 'Informe sua senha atual para confirmar.'; return; }
+  if (btn) { btn.disabled = true; btn.textContent = 'Apagando...'; }
+  try {
+    await api('/api/account', { method: 'DELETE', body: JSON.stringify({ password }) });
+    // Conta apagada: sai automaticamente e volta ao início do site.
+    token = ''; user = null;
+    localStorage.removeItem('lingoup_token'); localStorage.removeItem('lingoup_user');
+    refreshUserArea();
+    $('account').classList.add('hidden');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showLogoutNotice('Sua conta foi apagada. Até logo! 👋');
+  } catch (err) {
+    msg.textContent = err.message;
+    if (btn) { btn.disabled = false; btn.textContent = 'Sim, apagar minha conta'; }
   }
 }
 // Painel de nível dentro da página do curso (aba do curso).
@@ -1268,8 +1478,8 @@ $('register-form').addEventListener('submit', async e => {
     // Cadastro some por completo; aparece SÓ o login, com o e-mail
     // já preenchido e a confirmação de conta criada.
     showLogin('Conta criada com sucesso!');
-    $('login-form').email.value = email;
-    $('login-form').password.focus();
+    $('login-form').querySelector('input[name="email"]').value = email;
+    $('login-form').querySelector('input[name="password"]').focus();
   } catch (err) { $('register-msg').textContent = err.message; }
 });
 $('login-form').addEventListener('submit', async e => {
@@ -1488,6 +1698,7 @@ $('cta-prices').addEventListener('click', () => $('prices').scrollIntoView());
 // Minha Conta. "Minha Conta" leva à conta de quem está logado, ou ao
 // login de quem ainda não entrou. Cada toque fecha o menu no celular.
 function closeNavMenu() {
+  hideLogoutNotice();
   const nav = $('main-nav');
   if (nav) nav.classList.remove('open');
   const toggle = $('nav-toggle');
@@ -1505,6 +1716,7 @@ $('nav-testimonials').addEventListener('click', () => { closeNavMenu(); $('depoi
 $('nav-prices').addEventListener('click', () => { closeNavMenu(); $('prices').scrollIntoView(); });
 $('nav-instagram').addEventListener('click', () => { closeNavMenu(); $('instagram').scrollIntoView(); });
 $('nav-account').addEventListener('click', () => { closeNavMenu(); if (user) showAccount(); else showLogin(); });
+$('nav-settings').addEventListener('click', () => { closeNavMenu(); if (user) openSettings(); else showLogin(); });
 $('nav-owner').addEventListener('click', () => {
   closeNavMenu();
   if (!user) { showLogin(); return; }
