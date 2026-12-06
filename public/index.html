@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>LINGOUP IDIOMAS — Aprenda idiomas do zero ao avançado</title>
-<meta name="description" content="LINGOUP IDIOMAS: inglês, espanhol, português, francês, ucraniano, alemão, árabe e japonês. Do zero ao avançado, com lições, provas e certificado. R$ 19,90 um curso, R$ 29,90 todos os cursos. Pagamento por Pix, cartão de débito e cartão de crédito.">
+<meta name="description" content="LINGOUP IDIOMAS: inglês, espanhol, português, francês, ucraniano, alemão, árabe e japonês. Do zero ao avançado, com lições, provas e certificado. R$ 19,90 um curso, R$ 29,90 todos os cursos. Pagamento somente por Pix.">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#0e7c7b">
 <link rel="icon" type="image/png" sizes="512x512" href="/assets/icon-512.png">
@@ -87,15 +87,16 @@
     <div id="level-tracker"></div>
   </section>
 
-  <section id="auth" class="card">
+  <section id="auth" class="card auth-hero">
     <div id="register-panel">
+      <span class="auth-badge">🎉 Comece grátis — 1ª lição grátis</span>
       <h2>Criar conta</h2>
-      <p class="muted">Depois de criar a conta, a tela de cadastro some e aparece só a tela de login com seu e-mail já preenchido.</p>
+      <p class="muted"><strong>Crie sua conta grátis em menos de 1 minuto</strong> e comece a estudar hoje: depois de criar a conta, a tela de cadastro some e aparece só a tela de login com seu e-mail já preenchido.</p>
       <form id="register-form">
         <input name="name" placeholder="Seu nome" required>
         <input name="email" type="email" placeholder="Seu e-mail" required>
         <input name="password" type="password" inputmode="numeric" placeholder="Senha de no máximo 6 dígitos" maxlength="6" required>
-        <button class="btn primary" type="submit">Criar conta</button>
+        <button class="btn primary" type="submit">Criar minha conta grátis</button>
       </form>
       <p id="register-msg" class="msg"></p>
       <p><button class="link-btn" type="button" onclick="showLogin()">Já tenho conta — fazer login</button></p>
@@ -116,7 +117,7 @@
   <section id="courses" class="block">
     <div class="sec-head">
       <h2>Nossos cursos</h2>
-      <p>Cada curso vai do zero ao avançado, em três níveis — Iniciante, Intermediário e Avançado — com 15 módulos e 30 lições. Toque em um curso e a página rola direto para o pagamento (Pix ou cartão), já com esse curso escolhido — e dali mesmo você entra no curso para experimentar a primeira lição de graça.</p>
+      <p>Cada curso vai do zero ao avançado, em três níveis — Iniciante, Intermediário e Avançado — com 15 módulos e 30 lições. Toque em um curso e a página rola direto para o pagamento (Pix), já com esse curso escolhido — e dali mesmo você entra no curso para experimentar a primeira lição de graça.</p>
     </div>
     <div id="course-list" class="grid"></div>
   </section>
@@ -183,11 +184,6 @@
     </div>
     <div id="payment-methods" class="payment-methods">
       <h3>Formas de pagamento</h3>
-      <div class="method-buttons">
-        <button class="btn outline method-btn active" data-method="pix" type="button">Pix</button>
-        <button class="btn outline method-btn" data-method="debit" type="button">Cartão de débito</button>
-        <button class="btn outline method-btn" data-method="credit" type="button">Cartão de crédito</button>
-      </div>
       <p id="payment-note" class="msg"></p>
     </div>
     <div id="selected-plan-box" class="selected-plan-box hidden">
@@ -212,12 +208,6 @@
       <button class="btn outline" id="copy-pix-code" type="button">Copiar código Pix</button></p>
       <p id="copy-msg" class="msg"></p>
       <p class="muted">O pagamento por Pix é manual e não tem confirmação automática. Pague com essa chave ou com o QR Code no aplicativo do seu banco. A escola confere o pagamento e libera o acesso.</p>
-    </div>
-    <div id="card-box" class="card-box hidden">
-      <h3>Pagamento com cartão — em breve</h3>
-      <p>O pagamento com cartão de débito e cartão de crédito ainda não está ativo. O provedor será o <strong>Mercado Pago</strong>, e a cobrança real por cartão só começa depois de ligar a conta Mercado Pago do Miguel.</p>
-      <p><strong>Não digite dados de cartão neste site:</strong> este site não pede nem guarda número de cartão, validade ou código de segurança. O pagamento com cartão será feito na página segura do Mercado Pago, quando a conta for ligada.</p>
-      <p class="muted">Por enquanto, pague por Pix para liberar o acesso.</p>
     </div>
     <div class="appstrip">
       <img src="assets/icon.png" alt="Ícone do aplicativo LINGOUP IDIOMAS">

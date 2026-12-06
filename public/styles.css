@@ -114,10 +114,6 @@ section.block{padding:46px 0 8px}
 .selected-plan-box h3{font-size:1.15rem;margin-bottom:6px}
 .selected-plan-box p{margin:6px 0 0}
 .selected-plan-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px!important}
-.method-buttons{display:flex;gap:10px;flex-wrap:wrap}
-.method-btn.active{background:var(--teal);color:#fff;border-color:var(--teal)}
-.card-box{margin-top:20px;background:#fff8e6;border:2px solid var(--amber);border-radius:12px;padding:16px}
-@media (prefers-color-scheme:dark){.card-box{background:#2a230f}}
 .pix-key{font-size:1.15rem;font-weight:700;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 16px;display:inline-flex;align-items:center;word-break:break-all}
 .pix-qr-wrap{text-align:center;margin:14px 0 4px}
 .pix-qr-img{width:220px;height:220px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px}
@@ -277,6 +273,22 @@ input{display:block;width:100%;padding:10px 14px;margin:8px 0;border:1px solid v
   #certificate-card{position:absolute;inset:0;border-width:3px}
   .cert-actions{display:none}
 }
+/* ---------- Criar conta em destaque ----------
+   A seção de cadastro é o principal chamado da página para quem ainda
+   não tem conta: borda âmbar grossa, fundo em degradê dourado, título
+   maior, selo "Comece grátis" e botão grande. Logado, a seção some
+   por completo (showAccount esconde #auth) — nada muda nisso. */
+#auth.auth-hero{border:3px solid var(--amber);background:linear-gradient(180deg,#fff8e6 0%,var(--surface) 55%);box-shadow:0 16px 44px rgba(245,166,35,.30);padding:32px 30px;max-width:860px}
+#auth.auth-hero h2{font-size:clamp(2rem,4.6vw,2.8rem)}
+#auth.auth-hero .muted{font-size:1.05rem}
+.auth-badge{display:inline-block;background:var(--amber);color:#22160a;font-weight:800;font-size:.95rem;padding:7px 16px;border-radius:999px;margin-bottom:12px;box-shadow:0 2px 8px rgba(245,166,35,.4)}
+#auth.auth-hero form{max-width:540px}
+#auth.auth-hero input{font-size:17px;padding:13px 16px;border-width:2px}
+#auth.auth-hero input:focus{outline:none;border-color:var(--amber)}
+#auth.auth-hero .btn.primary{font-size:1.18rem;padding:15px 30px;min-height:58px;width:100%;max-width:420px;margin-top:6px}
+#auth.auth-hero .link-btn{font-size:1rem}
+@media (prefers-color-scheme:dark){#auth.auth-hero{background:linear-gradient(180deg,#2a230f 0%,var(--surface) 55%)}}
+@media (max-width:600px){#auth.auth-hero{padding:24px 18px}}
 .hidden{display:none}
 .link-btn{background:none;border:0;color:var(--teal-dark);cursor:pointer;font-weight:700;padding:8px 0;text-decoration:underline;font-size:15px}
 .login-success{color:var(--good)}
