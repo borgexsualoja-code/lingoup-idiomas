@@ -1149,7 +1149,8 @@ async function setupTestimonialForm() {
 }
 
 // Contador de visitas: conta esta visita uma vez por sessão e mostra
-// o total no canto inferior esquerdo ("X pessoas já entraram no site").
+// o total no canto inferior esquerdo — "1 pessoa já entrou no site"
+// quando for 1, "N pessoas já entraram no site" nos demais casos.
 // Se o contador falhar, a página continua normal — só não mostra o número.
 async function recordVisit() {
   try {
@@ -1158,7 +1159,9 @@ async function recordVisit() {
       sessionStorage.setItem('lingoup_visit_counted', '1');
     }
     const d = await api('/api/visits');
-    $('visit-count').textContent = Number(d.visits || 0).toLocaleString('pt-BR');
+    const total = Number(d.visits || 0);
+    $('visit-count').textContent = total.toLocaleString('pt-BR');
+    $('visit-count-label').textContent = total === 1 ? 'pessoa já entrou no site' : 'pessoas já entraram no site';
     $('visit-counter').classList.remove('hidden');
   } catch (e) { /* contador indisponível: não mostra o número */ }
 }
