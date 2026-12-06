@@ -8,7 +8,7 @@ const express = require('express');
 const path = require('path');
 const db = require('./db');
 const { validatePassword, hashPassword, checkPassword, signToken, authMiddleware, optionalAuthMiddleware } = require('./auth');
-const { READINGS, MUSIC, LEVELS } = require('./seed');
+const { READINGS, MUSIC, LEVELS, buildCourses } = require('./seed');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -35,6 +35,24 @@ function publicCourse(row) {
     levels: data.levels, modules: data.modules, lessonCount: data.lessons.length,
   };
 }
+// Bancos com seed antigo não têm pronúncia gravada nas lições: completa
+// com o conteúdo atual do seed (por lição e por frase), sem recriar o
+// banco — igual ao que já é feito com leitura e música acima.
+function ensurePronunciation(data) {
+  if (!data || !Array.isArray(data.lessons)) return data;
+  const fresh = buildCourses().find(c => c.code === data.code);
+  if (!fresh) return data;
+  data.lessons.forEach((lesson, i) => {
+    const freshLesson = fresh.lessons[i];
+    if (!freshLesson) return;
+    lesson.phrases.forEach((p, j) => {
+      if (!p.pronunciation && freshLesson.phrases[j] && freshLesson.phrases[j].pronunciation) {
+        p.pronunciation = freshLesson.phrases[j].pronunciation;
+      }
+    });
+  });
+  return data;
+}
 async function courseData(code) {
   const row = await db.get('SELECT * FROM courses WHERE code = ?', [code]);
   if (!row) return null;
@@ -42,7 +60,7 @@ async function courseData(code) {
   if (!data.characterGender) data.characterGender = CHARACTER_GENDER[data.character] || 'female';
   if (!data.reading) data.reading = READINGS[data.code];
   if (!data.music) data.music = MUSIC[data.code];
-  return data;
+  return ensurePronunciation(data);
 }
 async function hasAccess(userId, courseCode) {
   const subs = await db.all("SELECT * FROM subscriptions WHERE user_id = ? AND status = 'active'", [userId]);
@@ -51,6 +69,28 @@ async function hasAccess(userId, courseCode) {
 
 // ---------- Saúde ----------
 app.get('/api/health', (req, res) => res.json({ ok: true, school: 'LINGOUP IDIOMAS' }));
+
+// ---------- Contador de visitas ----------
+// Quantas pessoas já entraram no site. O total fica guardado no banco
+// (tabela site_counters), então sobrevive a reinícios do servidor —
+// não é um número na memória. O site chama POST /api/visit uma vez por
+// visita (o navegador guarda em sessionStorage que já contou nesta
+// sessão, para recarregar a página não contar de novo) e GET /api/visits
+// para mostrar o total no canto da tela.
+app.post('/api/visit', async (req, res) => {
+  const row = await db.get("SELECT * FROM site_counters WHERE key = 'visits'");
+  if (row) {
+    await db.run('UPDATE site_counters SET total = total + 1, updated_at = CURRENT_TIMESTAMP WHERE key = ?', ['visits']);
+  } else {
+    await db.run("INSERT INTO site_counters (key, total) VALUES ('visits', 1)");
+  }
+  const total = await db.get("SELECT total FROM site_counters WHERE key = 'visits'");
+  res.json({ visits: total ? total.total : 1 });
+});
+app.get('/api/visits', async (req, res) => {
+  const row = await db.get("SELECT total FROM site_counters WHERE key = 'visits'");
+  res.json({ visits: row ? row.total : 0 });
+});
 
 // ---------- Cadastro (depois vai para a tela de login, não entra direto) ----------
 app.post('/api/register', async (req, res) => {

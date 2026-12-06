@@ -139,6 +139,88 @@ const PHRASES = {
   ],
 };
 
+
+// ---------- Como se pronuncia ----------
+// Guia de pronúncia das 12 frases do banco, escrito para quem fala
+// português — só para os idiomas mais difíceis (alemão, ucraniano,
+// japonês, árabe e francês). Nos idiomas em outro alfabeto (ucraniano,
+// japonês, árabe), vem primeiro a transliteração (como a frase se
+// escreve com letras latinas) e depois o "lê-se", a aproximação do som.
+// Inglês, espanhol e português não precisam: a leitura já é próxima
+// da escrita para um brasileiro.
+const PRONUNCIATION = {
+  fr: [
+    'bon-júr, com-mã ta-lê vú',
+    "je ma-pél ána",
+    'mér-si bô-cú',
+    'bon-júr',
+    'du ve-nê vú',
+    'je vi-ã du brê-zíl',
+    'ãn-chan-tê',
+    'a de-mã',
+    "je vu-drê ã ca-fê, síl vu plê",
+    'com-bi-ã sa cút',
+    'ja-prã le frãn-sê',
+    'bón nuí, a bi-ãn-tô',
+  ],
+  uk: [
+    'Pryvit, yak spravy? (lê-se: prí-vit, iák sprá-vi)',
+    'Mene zvaty Ana. (lê-se: mê-ne zvá-ti ána)',
+    'Duzhe dyakuyu. (lê-se: dú-je di-a-kú-iu)',
+    'Dobroho ranku! (lê-se: dô-bro-rô rán-ku)',
+    'Zvidky ty? (lê-se: zvíd-ki ti)',
+    'Ya z Brazyliyi. (lê-se: iá z bra-zí-lii)',
+    'Pryyemno poznayomytysya. (lê-se: pri-iêm-no poz-na-iô-mi-ti-sia)',
+    'Do zavtra. (lê-se: do záv-tra)',
+    'Ya khotiv by kavu, bud laska. (lê-se: iá ro-tív bi ká-vu, bud lás-ka)',
+    'Skilky tse koshtuye? (lê-se: skíl-ki tsê kosh-tú-ie)',
+    'Ya vyvchayu ukrayinsku movu. (lê-se: iá viv-tchá-iu u-kra-ín-sku mô-vu)',
+    'Na dobranich, do zustrichi. (lê-se: na do-brá-nitch, do zús-trit-chi)',
+  ],
+  de: [
+    'rálô, vi guêt es dir?',
+    'irr rái-se ána',
+    'fílen dank',
+    'gúten mórguen',
+    'vô-rér komst du?',
+    'irr kôme aus bra-zílien',
+    'fróit mir',
+    'bis mórguen',
+    'irr réte guérn áinen kafê, bíte',
+    'vi fil kóstet das?',
+    'irr lérne dóitch',
+    'gúte narrt, bis balt',
+  ],
+  ar: [
+    "Marhaban, kaifa haluk? (lê-se: mar-rá-bam, kêifa rá-luk)",
+    'Ismi Ana. (lê-se: ís-mi ána)',
+    'Shukran jazeelan. (lê-se: chuc-rán dja-zí-lam)',
+    'Sabah al-khair! (lê-se: sa-bá al-ráir)',
+    'Min ayna anta? (lê-se: min ái-na ân-ta)',
+    'Ana min al-Brazil. (lê-se: ána min al-bra-zíl)',
+    "Tasharraftu bima'rifatik. (lê-se: ta-char-ráf-tu bi-ma-ri-fá-tik)",
+    'Araka ghadan. (lê-se: a-rá-ka rá-dam)',
+    'Uridu qahwa min fadlik. (lê-se: u-rí-du cá-rua min fád-lik)',
+    "Kam si'ruh? (lê-se: kam si-rú)",
+    "Ana ata'allamu al-'arabiyya. (lê-se: ána a-ta-á-la-mu al-a-ra-bí-ia)",
+    "Tusbihu 'ala khair, ila al-liqa. (lê-se: tus-bí-ru ála rair, íla al-li-cá)",
+  ],
+  ja: [
+    'Konnichiwa, ogenki desu ka? (lê-se: con-níti-uá, ô-guên-ki dês ká)',
+    'Watashi no namae wa Ana desu. (lê-se: uá-tá-chi nô na-máe uá ána dês)',
+    'Arigatou gozaimasu. (lê-se: a-ri-gá-tô go-zái-más)',
+    'Ohayou gozaimasu! (lê-se: ô-rái-ô go-zái-más)',
+    'Doko kara kimashita ka? (lê-se: dô-ko ká-ra ki-má-chi-tá ká)',
+    'Watashi wa Burajiru kara kimashita. (lê-se: uá-tá-chi uá bu-rá-jí-ru ká-ra ki-má-chi-tá)',
+    'Hajimemashite. (lê-se: rá-dji-mê-má-chi-tê)',
+    'Mata ashita. (lê-se: má-tá a-chi-tá)',
+    'Koohii o kudasai. (lê-se: kô-ríi ô ku-dá-sái)',
+    'Ikura desu ka? (lê-se: i-kú-ra dês ká)',
+    'Watashi wa Nihongo o benkyou shiteimasu. (lê-se: uá-tá-chi uá ni-rôn-gô ô bên-kiô chi-têi-más)',
+    'Oyasuminasai, mata ne. (lê-se: ô-iá-su-mi-ná-sái, má-tá nê)',
+  ],
+};
+
 // ---------- Leitura e música por idioma ----------
 // Cada idioma tem um texto de leitura na língua estudada (com tradução em
 // português) sobre a cultura do país, e uma música conhecida do país, com
@@ -263,11 +345,12 @@ function buildLessons(code) {
         n++;
         const phrases = [];
         for (let i = 0; i < 5; i++) {
-          const [text, translation] = pool[(n * 5 + i) % pool.length];
-          phrases.push({ text, translation });
+          const idx = (n * 5 + i) % pool.length;
+          const [text, translation] = pool[idx];
+          phrases.push({ text, translation, ...(PRONUNCIATION[code] && PRONUNCIATION[code][idx] ? { pronunciation: PRONUNCIATION[code][idx] } : {}) });
         }
         // Lição 1: as 5 primeiras frases do banco, na ordem, sem rotação.
-        if (n === 1) phrases.splice(0, 5, ...pool.slice(0, 5).map(([text, translation]) => ({ text, translation })));
+        if (n === 1) phrases.splice(0, 5, ...pool.slice(0, 5).map(([text, translation], j) => ({ text, translation, ...(PRONUNCIATION[code] && PRONUNCIATION[code][j] ? { pronunciation: PRONUNCIATION[code][j] } : {}) })));
         lessons.push({
           id: `${code}-l${n}`,
           number: n,
@@ -314,4 +397,4 @@ function buildCourses() {
   }));
 }
 
-module.exports = { LANGUAGES, LEVELS, PHRASES, READINGS, MUSIC, buildCourses };
+module.exports = { LANGUAGES, LEVELS, PHRASES, PRONUNCIATION, READINGS, MUSIC, buildCourses };
