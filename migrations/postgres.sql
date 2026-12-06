@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS subscriptions (
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','active','cancelled')),
   payment_method TEXT NOT NULL DEFAULT 'pix' CHECK (payment_method IN ('pix','debit','credit')),
   pix_key TEXT,
+  mercadopago_payment_id TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE(user_id, plan, course_code)
 );
@@ -97,3 +98,15 @@ CREATE TABLE IF NOT EXISTS testimonials (
 );
 
 CREATE INDEX IF NOT EXISTS idx_testimonials_created ON testimonials(created_at DESC);
+
+-- Dias em que o aluno estudou (um por dia, no calendário de São Paulo):
+-- alimenta os pontos e a sequência de dias estudando. A data é gravada
+-- quando o aluno conclui uma lição (POST /api/progress com completed=1)
+-- e preenchida para o progresso antigo pelo backfill em server/index.js.
+CREATE TABLE IF NOT EXISTS study_days (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  study_date DATE NOT NULL,
+  PRIMARY KEY (user_id, study_date)
+);
+
+CREATE INDEX IF NOT EXISTS idx_study_days_user ON study_days(user_id);
