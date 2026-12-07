@@ -6,7 +6,9 @@
 // (users, subscriptions, progress, quiz_attempts, certificates, courses).
 //
 // Interface (assíncrona nos dois bancos, para o código de cima não mudar):
-//   initDb()            cria tabelas e faz o seed dos cursos, se a tabela estiver vazia
+//   initDb()            cria tabelas e garante que todos os cursos do
+//                         seed existam (insere os que faltam, sem tocar
+//                         nos que já existem nem em nenhum outro dado)
 //   get(sql, params)    uma linha ou undefined
 //   all(sql, params)    lista de linhas
 //   run(sql, params)    { id, lastInsertRowid, changes } — id é o id da linha inserida
@@ -159,16 +161,19 @@ async function initDb() {
     // o salvamento da lição (POST /api/progress). SERIAL (e não IDENTITY)
     // porque o ALTER de coluna identity exige NOT NULL prévio.
     await pool.query(`ALTER TABLE study_days ADD COLUMN IF NOT EXISTS id SERIAL`);
-    const { rows } = await pool.query('SELECT COUNT(*) AS c FROM courses');
-    if (Number(rows[0].c) === 0) {
-      for (const c of seedCourses()) {
-        await pool.query(
-          `INSERT INTO courses (code, name, flag, city, character_name, lang, data_json)
-           VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)
-           ON CONFLICT (code) DO NOTHING`,
-          [c.code, c.name, c.flag, c.city, c.character, c.lang, JSON.stringify(c)],
-        );
-      }
+    // Cursos novos (ex.: os Kids, enk/esk) entram no banco que já existe:
+    // insere só os códigos que ainda não estão na tabela — ON CONFLICT
+    // DO NOTHING nunca apaga nem reescreve curso, aluno, progresso ou
+    // assinatura que já existe. Sem isso, um banco criado antes dos Kids
+    // nunca ganharia os cursos novos, porque o seed antigo só rodava com
+    // a tabela vazia (COUNT==0).
+    for (const c of seedCourses()) {
+      await pool.query(
+        `INSERT INTO courses (code, name, flag, city, character_name, lang, data_json)
+         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)
+         ON CONFLICT (code) DO NOTHING`,
+        [c.code, c.name, c.flag, c.city, c.character, c.lang, JSON.stringify(c)],
+      );
     }
     return pool;
   }
@@ -198,14 +203,17 @@ async function initDb() {
   } catch (e) {
     if (!String(e.message).includes('duplicate column')) throw e;
   }
-  const count = sqliteDb.prepare('SELECT COUNT(*) AS c FROM courses').get().c;
-  if (Number(count) === 0) {
-    const insert = sqliteDb.prepare(
-      'INSERT INTO courses (code, name, flag, city, character_name, lang, data_json) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    );
-    for (const c of seedCourses()) {
-      insert.run(c.code, c.name, c.flag, c.city, c.character, c.lang, JSON.stringify(c));
-    }
+  // Cursos novos (ex.: os Kids, enk/esk) entram no banco que já existe:
+  // insere só os códigos que ainda não estão na tabela — INSERT OR
+  // IGNORE nunca apaga nem reescreve curso, aluno, progresso ou
+  // assinatura que já existe. Sem isso, um banco criado antes dos Kids
+  // nunca ganharia os cursos novos, porque o seed antigo só rodava com
+  // a tabela vazia (COUNT==0).
+  const insertCourse = sqliteDb.prepare(
+    'INSERT OR IGNORE INTO courses (code, name, flag, city, character_name, lang, data_json) VALUES (?, ?, ?, ?, ?, ?, ?)',
+  );
+  for (const c of seedCourses()) {
+    insertCourse.run(c.code, c.name, c.flag, c.city, c.character, c.lang, JSON.stringify(c));
   }
   return sqliteDb;
 }

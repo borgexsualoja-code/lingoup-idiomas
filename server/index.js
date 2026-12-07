@@ -28,7 +28,7 @@ function ownerOnly(req, res, next) {
 // Voz do personagem: feminina para Emma, Ana, Olena e Layla; masculina para
 // Diego, Hugo, Felix e Kenji. Usado quando o curso no banco ainda não tem
 // characterGender gravado (seed antigo).
-const CHARACTER_GENDER = { Emma: 'female', Diego: 'male', Ana: 'female', Hugo: 'male', Olena: 'female', Felix: 'male', Layla: 'female', Kenji: 'male' };
+const CHARACTER_GENDER = { Emma: 'female', Diego: 'male', Ana: 'female', Hugo: 'male', Olena: 'female', Felix: 'male', Layla: 'female', Kenji: 'male', Lili: 'female', Max: 'male' };
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '..', 'public')));
@@ -42,6 +42,7 @@ function publicCourse(row) {
   return {
     code: data.code, name: data.name, flag: data.flag, city: data.city,
     character: data.character, characterGender: data.characterGender || CHARACTER_GENDER[data.character] || 'female', lang: data.lang,
+    kids: data.kids || false, ageRange: data.ageRange || null,
     reading: data.reading, music: data.music,
     levels: data.levels, modules: data.modules, lessonCount: data.lessons.length,
   };
@@ -992,7 +993,7 @@ app.get('/api/certificates/:courseCode', authMiddleware, async (req, res) => {
 // página continuam no HTML, marcados como ilustrativos — não estão no
 // banco. Um aluno só envia depoimento logado; o nome é o que ele digita
 // no formulário (por padrão, o nome da conta dele).
-const TESTIMONIAL_COURSES = ['en', 'es', 'pt', 'fr', 'uk', 'de', 'ar', 'ja'];
+const TESTIMONIAL_COURSES = ['en', 'es', 'pt', 'fr', 'uk', 'de', 'ar', 'ja', 'enk', 'esk'];
 app.get('/api/testimonials', async (req, res) => {
   const rows = await db.all('SELECT * FROM testimonials ORDER BY created_at DESC, id DESC');
   const out = [];

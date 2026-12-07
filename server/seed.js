@@ -1,5 +1,6 @@
 // Dados-base da LINGOUP IDIOMAS.
-// Estrutura: 8 idiomas x 3 níveis (Iniciante, Intermediário, Avançado)
+// Estrutura: 10 cursos (8 idiomas para adultos + 2 Kids, 9 a 10 anos)
+// x 3 níveis (Iniciante, Intermediário, Avançado)
 // x 5 módulos por nível = 15 módulos, 30 lições por idioma.
 // Cada uma das 30 lições tem 12 frases com tradução, quiz com 4
 // perguntas e um mini-diálogo do módulo. O Avançado mantém o exercício
@@ -16,6 +17,8 @@ const LANGUAGES = [
   { code: 'de', name: 'Alemão',    flag: '🇩🇪', city: 'Berlim',       character: 'Felix', characterGender: 'male',   lang: 'de-DE', priceNote: 'Deutsch' },
   { code: 'ar', name: 'Árabe',     flag: '🇸🇦', city: 'Cairo',        character: 'Layla', characterGender: 'female', lang: 'ar-SA', priceNote: 'العربية' },
   { code: 'ja', name: 'Japonês',   flag: '🇯🇵', city: 'Tóquio',       character: 'Kenji', characterGender: 'male',   lang: 'ja-JP', priceNote: '日本語' },
+  { code: 'enk', name: 'Inglês Kids', flag: '🇺🇸', city: 'Nova York',    character: 'Lili',  characterGender: 'female', lang: 'en-US', priceNote: 'English Kids', kids: true, ageRange: '9 a 10 anos' },
+  { code: 'esk', name: 'Espanhol Kids', flag: '🇪🇸', city: 'Madri',       character: 'Max',   characterGender: 'male',   lang: 'es-ES', priceNote: 'Español Kids', kids: true, ageRange: '9 a 10 anos' },
 ];
 
 const LEVELS = [
@@ -138,6 +141,34 @@ const PHRASES = {
     ['私は日本語を勉強しています。', 'Eu estou aprendendo japonês.'],
     ['おやすみなさい、またね。', 'Boa noite, até logo.'],
   ],
+  enk: [
+    ['Hello! How are you?', 'Olá! Como você está?'],
+    ['I am happy today!', 'Eu estou feliz hoje!'],
+    ['My favorite color is blue.', 'Minha cor favorita é azul.'],
+    ['I have a dog.', 'Eu tenho um cachorro.'],
+    ['The cat is white.', 'O gato é branco.'],
+    ['This is my family.', 'Esta é a minha família.'],
+    ['I go to school every day.', 'Eu vou à escola todos os dias.'],
+    ['I like to play with my ball.', 'Eu gosto de brincar com a minha bola.'],
+    ['I love ice cream!', 'Eu amo sorvete!'],
+    ['One, two, three, four, five!', 'Um, dois, três, quatro, cinco!'],
+    ['Thank you very much!', 'Muito obrigado(a)!'],
+    ['Good night! See you tomorrow!', 'Boa noite! Até amanhã!'],
+  ],
+  esk: [
+    ['¡Hola! ¿Cómo estás?', 'Olá! Como você está?'],
+    ['Estoy muy feliz hoy.', 'Eu estou muito feliz hoje.'],
+    ['Mi color favorito es el azul.', 'Minha cor favorita é azul.'],
+    ['Tengo un perro.', 'Eu tenho um cachorro.'],
+    ['El gato es blanco.', 'O gato é branco.'],
+    ['Esta es mi familia.', 'Esta é a minha família.'],
+    ['Voy a la escuela todos los días.', 'Eu vou à escola todos os dias.'],
+    ['Me gusta jugar con mi pelota.', 'Eu gosto de brincar com a minha bola.'],
+    ['¡Me encanta el helado!', 'Eu amo sorvete!'],
+    ['¡Uno, dos, tres, cuatro, cinco!', 'Um, dois, três, quatro, cinco!'],
+    ['¡Muchas gracias!', 'Muito obrigado(a)!'],
+    ['¡Buenas noches! ¡Hasta mañana!', 'Boa noite! Até amanhã!'],
+  ],
 };
 
 
@@ -148,7 +179,8 @@ const PHRASES = {
 // japonês, árabe), vem primeiro a transliteração (como a frase se
 // escreve com letras latinas) e depois o "lê-se", a aproximação do som.
 // Inglês, espanhol e português não precisam: a leitura já é próxima
-// da escrita para um brasileiro.
+// da escrita para um brasileiro. Os cursos Kids (enk/esk) TÊM guia,
+// bem simples, porque a criança aprende ouvindo e repetindo o som.
 const PRONUNCIATION = {
   fr: [
     'bon-júr, com-mã ta-lê vú',
@@ -219,6 +251,34 @@ const PRONUNCIATION = {
     'Ikura desu ka? (lê-se: i-kú-ra dês ká)',
     'Watashi wa Nihongo o benkyou shiteimasu. (lê-se: uá-tá-chi uá ni-rôn-gô ô bên-kiô chi-têi-más)',
     'Oyasuminasai, mata ne. (lê-se: ô-iá-su-mi-ná-sái, má-tá nê)',
+  ],
+  enk: [
+    'rélou! ráu ár iu?',
+    'ái ém répi tu-dêi',
+    'mái fêi-vo-rit cô-lor íz blú',
+    'ái rév a dóg',
+    'dê két íz uáit',
+    'dís íz mái fê-mi-li',
+    'ái gôu tu scúl év-ri dêi',
+    'ái láik tu plêi uíf mái ból',
+    'ái lóv áis crím',
+    'uân, tu, trrí, fór, fáiv',
+    'tchênk iu véri mâtch',
+    'gud náit! sí iu tu-mó-rou',
+  ],
+  esk: [
+    'óla! cô-mo ês-tás?',
+    'ês-tói múi fê-líz ói',
+    'mi cô-lór fa-vo-rí-to ês êl a-zúl',
+    'tén-go un pé-rro',
+    'êl gá-to ês blán-co',
+    'ês-ta ês mi fa-mí-lia',
+    'bói a la ês-cuê-la tô-dos los dí-as',
+    'mê gús-ta ju-gár con mi pê-ló-ta',
+    'mê ên-cán-ta êl ê-lá-do',
+    'ú-no, dós, trêis, cuá-tro, sín-co',
+    'mú-tchas grá-cias',
+    'buê-nas nô-tches! ás-ta ma-nhá-na',
   ],
 };
 
@@ -306,7 +366,28 @@ const BEGINNER_EXTRA = {
     ["今日は晴れです。", "Hoje está ensolarado."],
     ["私はサンパウロに住んでいます。", "Eu moro em São Paulo."],
     ["すみません。", "Com licença, por favor."]
+  ],
+  enk: [
+    ["The sun is yellow.", "O sol é amarelo."],
+    ["My teddy bear is brown.", "Meu ursinho de pelúcia é marrom."],
+    ["I have two brothers.", "Eu tenho dois irmãos."],
+    ["My teacher is very nice.", "Minha professora é muito legal."],
+    ["I eat an apple for lunch.", "Eu como uma maçã no almoço."],
+    ["The bird sings in the morning.", "O passarinho canta de manhã."],
+    ["I can count to ten!", "Eu sei contar até dez!"],
+    ["Let’s play together!", "Vamos brincar juntos!"]
+  ],
+  esk: [
+    ["El sol es amarillo.", "O sol é amarelo."],
+    ["Mi osito de peluche es marrón.", "Meu ursinho de pelúcia é marrom."],
+    ["Tengo dos hermanos.", "Eu tenho dois irmãos."],
+    ["Mi maestra es muy simpática.", "Minha professora é muito legal."],
+    ["Como una manzana en el almuerzo.", "Eu como uma maçã no almoço."],
+    ["El pajarito canta por la mañana.", "O passarinho canta de manhã."],
+    ["¡Sé contar hasta diez!", "Eu sei contar até dez!"],
+    ["¡Vamos a jugar juntos!", "Vamos brincar juntos!"]
   ]
+
 };
 
 // Pronúncia das 8 frases novas, no mesmo formato do guia existente
@@ -317,7 +398,9 @@ const PRONUNCIATION_EXTRA = {
   uk: ["Odyn, dva, try. (lê-se: ô-dín, dvá, trí)", "Kotra hodyna? (lê-se: kô-tra rô-dí-na)", "Tse moya rodyna. (lê-se: tsê mô-ia ro-dí-na)", "Ya lyublyu khlib i syr. (lê-se: iá liu-bliú rlíb i sír)", "De znakhodytsya vokzal? (lê-se: dê zna-rô-dí-tsia vok-zál)", "Sohodni sonyachno. (lê-se: sô-rô-dni so-niátch-no)", "Ya zhyvu v San-Paulu. (lê-se: iá jí-vu v san-páu-lu)", "Vybachte, bud laska. (lê-se: vi-bá-tch-te, bud lás-ka)"],
   de: ["áins, tsvái, drái", "vi chpêt ist es?", "das ist máine fa-mí-lie", "irr mág brôt unt kê-ze", "vô ist dér bán-rôf?", "róite ist es zônir", "irr vô-ne in sã pá-u-lu", "ent-chúl-di-gung, bíte"],
   ar: ["Wahid, ithnan, thalatha. (lê-se: uá-rid, if-nám, ta-lá-ta)", "Kam as-sa'a? (lê-se: kam as-sá-a)", "Hadhihi 'a'ilati. (lê-se: rá-dji-ri a-i-lá-ti)", "Uhibbu al-khubz wa al-jubn. (lê-se: u-ríb-bu al-rúbs ua al-djúbn)", "Ayna al-mahatta? (lê-se: ái-na al-ma-rát-ta)", "Al-yawm mushmis. (lê-se: al-iáum much-mís)", "Ana a'ishu fi Sao Paulo. (lê-se: ána a-í-chu fi sã páu-lu)", "'Udhran, min fadlik. (lê-se: ud-rán, min fád-lik)"],
-  ja: ["Ichi, ni, san. (lê-se: í-ti, ni, san)", "Ima nanji desu ka? (lê-se: í-ma nán-dji dês ká)", "Kore wa watashi no kazoku desu. (lê-se: kô-rê uá uá-tá-chi nô ka-zô-ku dês)", "Pan to chiizu ga suki desu. (lê-se: pán tô tchíi-zu gá sú-ki dês)", "Eki wa doko desu ka? (lê-se: ê-ki uá dô-ko dês ká)", "Kyou wa hare desu. (lê-se: kiô uá rá-rê dês)", "Watashi wa San Pauro ni sundeimasu. (lê-se: uá-tá-chi uá san páu-ro ni sun-dêi-más)", "Sumimasen. (lê-se: su-mi-má-sên)"]
+  ja: ["Ichi, ni, san. (lê-se: í-ti, ni, san)", "Ima nanji desu ka? (lê-se: í-ma nán-dji dês ká)", "Kore wa watashi no kazoku desu. (lê-se: kô-rê uá uá-tá-chi nô ka-zô-ku dês)", "Pan to chiizu ga suki desu. (lê-se: pán tô tchíi-zu gá sú-ki dês)", "Eki wa doko desu ka? (lê-se: ê-ki uá dô-ko dês ká)", "Kyou wa hare desu. (lê-se: kiô uá rá-rê dês)", "Watashi wa San Pauro ni sundeimasu. (lê-se: uá-tá-chi uá san páu-ro ni sun-dêi-más)", "Sumimasen. (lê-se: su-mi-má-sên)"],
+  enk: ["dê sân íz iê-lou", "mái té-di bér íz bráun", "ái rév tu bró-ders", "mái tí-tcher íz véri náis", "ái ít an é-pol for lântch", "dê bêrd síngs in dê mór-ning", "ái kén cáunt tu tén", "léts plêi tu-gué-der"],
+  esk: ["êl sól ês a-ma-rí-lho", "mi o-sí-to dê pê-lú-tche ês ma-rrón", "tén-go dós êr-má-nos", "mi ma-ês-tra ês múi sim-pá-ti-ca", "cô-mo ú-na man-sá-na ên êl al-muêr-so", "êl pa-ra-rí-to cán-ta por la ma-nhá-na", "sê con-tár ás-ta diêis", "bá-mos a ju-gár rún-tos"]
 };
 
 // Mini-diálogos do Iniciante: um por módulo (Apresentações, Saudações
@@ -380,6 +463,20 @@ const BEGINNER_DIALOGUES = {
     [["A", "これは私の家族です。私たちはサンパウロに住んでいます。", "Esta é a minha família. Nós moramos em São Paulo."], ["B", "ご家族は何人ですか？", "Quantas pessoas há na sua família?"], ["A", "四人です。母と父と妹と私です。", "Quatro pessoas: minha mãe, meu pai, minha irmã e eu."], ["B", "すばらしいですね！あなたの家族が好きです。", "Que legal! Eu gosto da sua família."]],
     [["A", "コーヒーをください。", "Eu gostaria de um café, por favor."], ["B", "はい。パンとチーズもいかがですか？", "Claro. Você quer pão e queijo também?"], ["A", "はい、お願いします。いくらですか？", "Sim, por favor. Quanto custa?"], ["B", "五レアルです。ありがとうございます！", "Cinco reais. Muito obrigado(a)!"]],
     [["A", "すみません、駅はどこですか？", "Com licença, onde fica a estação?"], ["B", "駅はこの近く、右側です。", "A estação fica perto daqui, à direita."], ["A", "ありがとうございます！", "Muito obrigado(a)!"], ["B", "どういたしまして。よい一日を！", "Por nada. Tenha um bom dia!"]]
+  ],
+  enk: [
+    [["A", "Hello! My name is Lili. What is your name?", "Olá! Meu nome é Lili. Qual é o seu nome?"], ["B", "My name is ... . Nice to meet you!", "Meu nome é ... . Prazer em conhecer você!"], ["A", "Nice to meet you too! How old are you?", "Prazer em conhecer você também! Quantos anos você tem?"], ["B", "I am nine years old. I love English!", "Eu tenho nove anos. Eu amo inglês!"]],
+    [["A", "What is your favorite color?", "Qual é a sua cor favorita?"], ["B", "My favorite color is blue. And yours?", "Minha cor favorita é azul. E a sua?"], ["A", "I like red! One, two, three red balloons!", "Eu gosto de vermelho! Um, dois, três balões vermelhos!"], ["B", "I see three balloons! Red, blue and yellow!", "Eu vejo três balões! Vermelho, azul e amarelo!"]],
+    [["A", "This is my family. This is my mom and my dad.", "Esta é a minha família. Esta é a minha mãe e este é o meu pai."], ["B", "How many people are in your family?", "Quantas pessoas há na sua família?"], ["A", "Four people: my mom, my dad, my little brother and me.", "Quatro pessoas: minha mãe, meu pai, meu irmãozinho e eu."], ["B", "I love my family too!", "Eu também amo a minha família!"]],
+    [["A", "What is your favorite toy?", "Qual é o seu brinquedo favorito?"], ["B", "My favorite toy is my teddy bear. His name is Teddy.", "Meu brinquedo favorito é o meu ursinho. O nome dele é Teddy."], ["A", "I like my ball. I play with my ball at school.", "Eu gosto da minha bola. Eu brinco com a minha bola na escola."], ["B", "Let’s play together at school tomorrow!", "Vamos brincar juntos na escola amanhã!"]],
+    [["A", "Do you have a pet?", "Você tem um animal de estimação?"], ["B", "Yes! I have a dog. His name is Buddy.", "Sim! Eu tenho um cachorro. O nome dele é Buddy."], ["A", "I love dogs! Do you like ice cream?", "Eu amo cachorros! Você gosta de sorvete?"], ["B", "Yes! I love chocolate ice cream!", "Sim! Eu amo sorvete de chocolate!"]]
+  ],
+  esk: [
+    [["A", "¡Hola! Me llamo Max. ¿Cómo te llamas?", "Olá! Meu nome é Max. Qual é o seu nome?"], ["B", "Me llamo ... . ¡Mucho gusto!", "Meu nome é ... . Prazer em conhecer você!"], ["A", "¡Mucho gusto! ¿Cuántos años tienes?", "Prazer em conhecer você também! Quantos anos você tem?"], ["B", "Tengo nueve años. ¡Me encanta el español!", "Eu tenho nove anos. Eu amo espanhol!"]],
+    [["A", "¿Cuál es tu color favorito?", "Qual é a sua cor favorita?"], ["B", "Mi color favorito es el azul. ¿Y el tuyo?", "Minha cor favorita é azul. E a sua?"], ["A", "¡Me gusta el rojo! ¡Uno, dos, tres globos rojos!", "Eu gosto de vermelho! Um, dois, três balões vermelhos!"], ["B", "¡Veo tres globos! ¡Rojo, azul y amarillo!", "Eu vejo três balões! Vermelho, azul e amarelo!"]],
+    [["A", "Esta es mi familia. Esta es mi mamá y mi papá.", "Esta é a minha família. Esta é a minha mãe e este é o meu pai."], ["B", "¿Cuántas personas hay en tu familia?", "Quantas pessoas há na sua família?"], ["A", "Cuatro personas: mi mamá, mi papá, mi hermanito y yo.", "Quatro pessoas: minha mãe, meu pai, meu irmãozinho e eu."], ["B", "¡Yo también quiero a mi familia!", "Eu também amo a minha família!"]],
+    [["A", "¿Cuál es tu juguete favorito?", "Qual é o seu brinquedo favorito?"], ["B", "Mi juguete favorito es mi osito. Se llama Osito.", "Meu brinquedo favorito é o meu ursinho. O nome dele é Osito."], ["A", "Me gusta mi pelota. Juego con mi pelota en la escuela.", "Eu gosto da minha bola. Eu brinco com a minha bola na escola."], ["B", "¡Vamos a jugar juntos en la escuela mañana!", "Vamos brincar juntos na escola amanhã!"]],
+    [["A", "¿Tienes una mascota?", "Você tem um animal de estimação?"], ["B", "¡Sí! Tengo un perro. Se llama Toby.", "Sim! Eu tenho um cachorro. O nome dele é Toby."], ["A", "¡Me encantan los perros! ¿Te gusta el helado?", "Eu amo cachorros! Você gosta de sorvete?"], ["B", "¡Sí! ¡Me encanta el helado de chocolate!", "Sim! Eu amo sorvete de chocolate!"]]
   ]
 };
 
@@ -389,7 +486,8 @@ const BEGINNER_DIALOGUES = {
 // de onde é, que está aprendendo o idioma — e uma frase de carinho
 // pelo idioma. O diálogo de estreia é a primeira conversa com o
 // professor-personagem do curso (o aluno se apresenta a ele). A
-// pronúncia segue o mesmo formato do guia existente (só fr/uk/de/ar/ja).
+// pronúncia segue o mesmo formato do guia existente (só fr/uk/de/ar/ja —
+// e enk/esk, no guia simples dos Kids).
 const LESSON1_PHRASES = {
   en: [
     ["Hello!", "Olá!"],
@@ -503,6 +601,34 @@ const LESSON1_PHRASES = {
     ["日本語を勉強するのが大好きです！", "Eu amo aprender japonês!"],
     ["またね！", "Até logo!"],
   ],
+  enk: [
+    ["Hello! I am Lili!", "Olá! Eu sou a Lili!"],
+    ["My name is ...", "Meu nome é ..."],
+    ["I am nine years old.", "Eu tenho nove anos."],
+    ["I am ten years old.", "Eu tenho dez anos."],
+    ["I am from Brazil.", "Eu sou do Brasil."],
+    ["Nice to meet you!", "Prazer em conhecer você!"],
+    ["How are you?", "Como você está?"],
+    ["I am happy!", "Eu estou feliz!"],
+    ["I love English!", "Eu amo inglês!"],
+    ["I am learning English!", "Eu estou aprendendo inglês!"],
+    ["Thank you!", "Obrigado(a)!"],
+    ["See you soon!", "Até logo!"],
+  ],
+  esk: [
+    ["¡Hola! ¡Soy Max!", "Olá! Eu sou o Max!"],
+    ["Me llamo ...", "Meu nome é ..."],
+    ["Tengo nueve años.", "Eu tenho nove anos."],
+    ["Tengo diez años.", "Eu tenho dez anos."],
+    ["Soy de Brasil.", "Eu sou do Brasil."],
+    ["¡Mucho gusto!", "Prazer em conhecer você!"],
+    ["¿Cómo estás?", "Como você está?"],
+    ["¡Estoy muy feliz!", "Eu estou muito feliz!"],
+    ["¡Me encanta el español!", "Eu amo espanhol!"],
+    ["¡Estoy aprendiendo español!", "Eu estou aprendendo espanhol!"],
+    ["¡Gracias!", "Obrigado(a)!"],
+    ["¡Hasta pronto!", "Até logo!"],
+  ],
 };
 
 // Pronúncia das 12 frases da Lição 1, no mesmo formato do guia
@@ -514,6 +640,8 @@ const LESSON1_PRONUNCIATION = {
   de: ["rálô", "irr rái-se ...", "irr kôme aus bra-zílien", "fróit mir", "vi guêt es dir?", "mía guêt es zér gut, dánke", "irr chprérre áin bís-chen dóitch", "irr lérne dóitch", "fílen dank", "bíte", "irr líbe es, dóitch tsu lérnen", "bis balt"],
   ar: ["Marhaban! (lê-se: mar-rá-bam)", "Ismi ... (lê-se: ís-mi)", "Ana min al-Brazil. (lê-se: ána min al-bra-zíl)", "Tasharraftu bima'rifatik! (lê-se: ta-char-ráf-tu bi-ma-ri-fá-tik)", "Kaifa haluk? (lê-se: kêifa rá-luk)", "Ana bikhair jiddan, shukran! (lê-se: ána bi-ráir djíd-dam, chuc-rán)", "Atahaddathu al-qalil min al-'arabiyya. (lê-se: a-ta-rád-da-tu al-ca-líl min al-a-ra-bí-ia)", "Ana ata'allamu al-'arabiyya. (lê-se: ána a-ta-á-la-mu al-a-ra-bí-ia)", "Shukran jazeelan! (lê-se: chuc-rán dja-zí-lam)", "Min fadlik. (lê-se: min fád-lik)", "Uhibbu ta'allum al-'arabiyya! (lê-se: u-ríb-bu ta-á-lum al-a-ra-bí-ia)", "Ila al-liqa! (lê-se: íla al-li-cá)"],
   ja: ["Konnichiwa! (lê-se: con-níti-uá)", "Watashi no namae wa ... desu. (lê-se: uá-tá-chi nô na-máe uá ... dês)", "Watashi wa Burajiru kara kimashita. (lê-se: uá-tá-chi uá bu-rá-jí-ru ká-ra ki-má-chi-tá)", "Hajimemashite! (lê-se: rá-dji-mê-má-chi-tê)", "Ogenki desu ka? (lê-se: ô-guên-ki dês ká)", "Genki desu, arigatou gozaimasu! (lê-se: guên-ki dês, a-ri-gá-tô go-zái-más)", "Nihongo o sukoshi hanasemasu. (lê-se: ni-rôn-gô ô su-kô-chi ra-ná-sê-más)", "Watashi wa Nihongo o benkyou shiteimasu. (lê-se: uá-tá-chi uá ni-rôn-gô ô bên-kiô chi-têi-más)", "Arigatou gozaimasu! (lê-se: a-ri-gá-tô go-zái-más)", "Onegaishimasu. (lê-se: ô-nê-gái-chi-más)", "Nihongo o benkyou suru no ga daisuki desu! (lê-se: ni-rôn-gô ô bên-kiô sú-ru nô gá dai-sú-ki dês)", "Mata ne! (lê-se: má-tá nê)"],
+  enk: ["rélou! ái ém líli", "mái nêim íz ...", "ái ém náin íers óuld", "ái ém tén íers óuld", "ái ém from brã-zíl", "náis tu mít iu", "râu ár iu?", "ái ém répi", "ái lóv ín-glish", "ái ém lér-ning ín-glish", "tchênk iu", "sí iu súm"],
+  esk: ["óla! sói máks", "mê iá-mo ...", "tén-go nuê-vê á-nhos", "tén-go diêis á-nhos", "sói dê bra-zíl", "mú-tcho gús-to", "cô-mo ês-tás?", "ês-tói múi fê-líz", "mê ên-cán-ta êl ês-pa-nhól", "ês-tói a-prên-di-ên-do ês-pa-nhól", "grá-cias", "ás-ta prôn-to"]
 };
 
 // Diálogo de estreia da Lição 1: a primeira conversa do aluno com o
@@ -567,6 +695,18 @@ const LESSON1_DIALOGUES = {
     ["B", "こんにちは、ケンジさん！私の名前は…です。はじめまして！", "Olá, Kenji! Meu nome é ... . Prazer em conhecê-lo(a)!"],
     ["A", "はじめまして！どこから来ましたか？", "Prazer em conhecê-lo(a) também! De onde você é?"],
     ["B", "私はブラジルから来ました。私は日本語を勉強しています！", "Eu sou do Brasil. Eu estou aprendendo japonês!"],
+  ],
+  enk: [
+    ["A", "Hello! I am Lili, your teacher. Welcome to your first lesson!", "Olá! Eu sou a Lili, sua professora. Bem-vindo(a) à sua primeira lição!"],
+    ["B", "Hello, Lili! My name is ... . I am nine years old!", "Olá, Lili! Meu nome é ... . Eu tenho nove anos!"],
+    ["A", "Nice to meet you! Where are you from?", "Prazer em conhecer você! De onde você é?"],
+    ["B", "I am from Brazil. I love learning English!", "Eu sou do Brasil. Eu amo aprender inglês!"],
+  ],
+  esk: [
+    ["A", "¡Hola! Soy Max, tu profesor. ¡Bienvenido(a) a tu primera clase!", "Olá! Eu sou o Max, seu professor. Bem-vindo(a) à sua primeira aula!"],
+    ["B", "¡Hola, Max! Me llamo ... . ¡Tengo nueve años!", "Olá, Max! Meu nome é ... . Eu tenho nove anos!"],
+    ["A", "¡Mucho gusto! ¿De dónde eres?", "Prazer em conhecer você também! De onde você é?"],
+    ["B", "Soy de Brasil. ¡Me encanta aprender español!", "Eu sou do Brasil. Eu amo aprender espanhol!"],
   ],
 };
 
@@ -658,7 +798,28 @@ const INTERMEDIATE_EXTRA = {
     ["休んで、水をたくさん飲んだほうがいいですよ。", "Você deveria descansar e beber bastante água."],
     ["このシャツは小さすぎるので、返品したいです。", "Eu gostaria de devolver esta camisa porque ela é muito pequena."],
     ["ニュースによると、お祭りは今週末に始まります。", "As notícias dizem que o festival começa neste fim de semana."]
+  ],
+  enk: [
+    ["Today is my birthday!", "Hoje é meu aniversário!"],
+    ["I play football with my friends.", "Eu jogo futebol com meus amigos."],
+    ["My favorite food is pizza.", "Minha comida favorita é pizza."],
+    ["The dog runs in the park.", "O cachorro corre no parque."],
+    ["I read a story book at night.", "Eu leio um livro de histórias à noite."],
+    ["My mom makes a yummy cake.", "Minha mãe faz um bolo gostoso."],
+    ["I draw a house with red crayons.", "Eu desenho uma casa com giz de cera vermelho."],
+    ["We sing a song in class.", "Nós cantamos uma música na aula."]
+  ],
+  esk: [
+    ["¡Hoy es mi cumpleaños!", "Hoje é meu aniversário!"],
+    ["Juego al fútbol con mis amigos.", "Eu jogo futebol com meus amigos."],
+    ["Mi comida favorita es la pizza.", "Minha comida favorita é pizza."],
+    ["El perro corre en el parque.", "O cachorro corre no parque."],
+    ["Leo un libro de cuentos por la noche.", "Eu leio um livro de histórias à noite."],
+    ["Mi mamá hace una tarta muy rica.", "Minha mãe faz um bolo gostoso."],
+    ["Dibujo una casa con colores rojos.", "Eu desenho uma casa com giz de cera vermelho."],
+    ["Cantamos una canción en clase.", "Nós cantamos uma música na aula."]
   ]
+
 };
 
 // Pronúncia das 8 frases novas do Intermediário, no mesmo formato do
@@ -669,7 +830,9 @@ const PRONUNCIATION_INTERMEDIATE_EXTRA = {
   uk: ["Ya zazvychay pochynayu robotu o vosmiy hodyni. (lê-se: iá za-zví-tchai po-tchi-ná-iu ro-bô-tu ô vôs-mi rô-dí-ni)", "Ya vzhe vidvidav try krayiny. (lê-se: iá vjé vid-ví-dav trí cra-í-ni)", "Skazhit, bud laska, yak distatysya do muzeyu? (lê-se: ska-jít, bud lás-ka, iák dis-tá-ti-sia do mu-zé-iu)", "Na moyu dumku, tsya knyzhka krashcha za film. (lê-se: na mô-iu dúm-ku, tsia kníj-ka crá-cha za fílm)", "Nastupnoho roku ya budu navchatysya za kordonom shist misyatsiv. (lê-se: nas-túp-no-ro rô-ku iá bú-du nav-tchá-ti-sia za cor-dô-nom chist mi-siá-tsiv)", "Tobi slid vidpochyty i pyty bahato vody. (lê-se: tô-bi slíd vid-po-tchí-ti i pí-ti ba-rá-to vô-di)", "Ya khotiv by povernuty tsyu sorochku, bo vona zanadto mala. (lê-se: iá ro-tív bi po-ver-nú-ti tsiu so-rôtch-ku, bo vô-na za-nád-to má-la)", "U novynakh kazhut, shcho festyval pochynayetsya tsymy vykhidnymy. (lê-se: u no-ví-narr ká-jut, chô fes-ti-vál po-tchi-ná-ie-tsia tsí-mi vi-ríd-ni-mi)"],
   de: ["irr fángue nor-má-ler-vái-ze um árrt úr mit dér ár-báit an", "irr rábe chôn drái lên-der be-zúrtt", "kên-ten zi mir zá-guen, vi irr tsum mu-zê-um kôme?", "mái-ner mái-nung narr ist dí-zes burr bés-ser als dér film", "nêrrs-tes iár vêr-de irr zéks mô-na-te im áus-lant chtu-dí-ren", "du zól-test dirr áus-rú-en unt fil vá-ser trín-ken", "irr mêrr-te dí-zes rémt tsu-rúk-guê-ben, váil es tsu kláin ist", "in den narr-rírr-ten chtêt, das das fês-ti-vál an dí-zem vô-rren-ên-de be-guínt"],
   ar: ["Abda'u al-'amal 'adatan fi as-sa'a ath-thamina. (lê-se: ab-dá-u al-á-mal a-dá-tan fi as-sá-a af-tâ-mi-na)", "Laqad zurtu thalathata buldan hatta al-an. (lê-se: la-cád zúr-tu ta-lá-ta-ta bul-dán rá-ta al-ân)", "Hal yumkinuka an tukhbirani kaifa asilu ila al-mathaf? (lê-se: ral ium-ki-nu-ka an tur-bí-ra-ni kêi-fa a-sí-lu íla al-mat-ráf)", "Fi ra'yi, hadha al-kitab afdal min al-film. (lê-se: fi rá-i, rá-dja al-ki-táb af-dál min al-fílm)", "Fi al-'am al-muqbil, sa'adrusu fi al-kharij li-muddat sittat ashhur. (lê-se: fi al-âm al-muc-bíl, sa-ád-ru-su fi al-rá-ridj li-múd-dat sí-ta-ta ách-rur)", "Yajib an tastariha wa an tashraba al-kathir min al-ma'. (lê-se: iá-djib an tas-ta-rí-ra ua an tach-rá-ba al-ka-tír min al-má)", "Uridu an u'ida hadha al-qamis li'annahu saghir jiddan. (lê-se: u-rí-du an u-í-da rá-dja al-ca-mís li-án-na-ru sa-rír djíd-dam)", "Taqulu al-akhbar inna al-mihrajan yabda'u fi nihayat hadha al-usbu'. (lê-se: ta-cú-lu al-ar-bár ín-na al-mir-rá-djam iab-dá-u fi ni-rá-iat rá-dja al-us-bú)"],
-  ja: ["Watashi wa taitei hachiji ni shigoto o hajimemasu. (lê-se: uá-tá-chi uá tái-têi rá-tchi-dji ni chi-gô-tô ô rá-dji-mê-más)", "Watashi wa mou mittsu no kuni ni itta koto ga arimasu. (lê-se: uá-tá-chi uá mô mit-tsu nô kú-ni ni ít-tá kô-tô gá a-ri-más)", "Hakubutsukan e no ikikata o oshiete itadakemasu ka. (lê-se: rá-ku-bu-tsu-kán ê nô i-ki-ká-tá ô ô-chi-ê-tê i-ta-dá-kê-más ká)", "Watashi no iken dewa, kono hon wa eiga yori omoshiroi desu. (lê-se: uá-tá-chi nô i-kên dê-uá, kô-nô rôn uá êi-gá iô-ri ô-mo-chi-rói dês)", "Rainen, rokkagetsukan gaikoku de benkyou shimasu. (lê-se: rái-nên, roc-ka-guê-tsu-kán gái-kô-ku dê bên-kiô chi-más)", "Yasunde, mizu o takusan nonda hou ga ii desu yo. (lê-se: iá-sun-dê, mí-zu ô ta-ku-sán nôn-da rô gá íi dês iô)", "Kono shatsu wa chiisasugiru node, henpin shitai desu. (lê-se: kô-nô chá-tsu uá tchii-sá-sú-gui-ru nô-dê, rên-pín chi-tái dês)", "Nyusu ni yoru to, omatsuri wa konshuumatsu ni hajimarimasu. (lê-se: niú-su ni iô-ru tô, ô-má-tsu-ri uá kon-chû-má-tsu ni rá-dji-má-ri-más)"]
+  ja: ["Watashi wa taitei hachiji ni shigoto o hajimemasu. (lê-se: uá-tá-chi uá tái-têi rá-tchi-dji ni chi-gô-tô ô rá-dji-mê-más)", "Watashi wa mou mittsu no kuni ni itta koto ga arimasu. (lê-se: uá-tá-chi uá mô mit-tsu nô kú-ni ni ít-tá kô-tô gá a-ri-más)", "Hakubutsukan e no ikikata o oshiete itadakemasu ka. (lê-se: rá-ku-bu-tsu-kán ê nô i-ki-ká-tá ô ô-chi-ê-tê i-ta-dá-kê-más ká)", "Watashi no iken dewa, kono hon wa eiga yori omoshiroi desu. (lê-se: uá-tá-chi nô i-kên dê-uá, kô-nô rôn uá êi-gá iô-ri ô-mo-chi-rói dês)", "Rainen, rokkagetsukan gaikoku de benkyou shimasu. (lê-se: rái-nên, roc-ka-guê-tsu-kán gái-kô-ku dê bên-kiô chi-más)", "Yasunde, mizu o takusan nonda hou ga ii desu yo. (lê-se: iá-sun-dê, mí-zu ô ta-ku-sán nôn-da rô gá íi dês iô)", "Kono shatsu wa chiisasugiru node, henpin shitai desu. (lê-se: kô-nô chá-tsu uá tchii-sá-sú-gui-ru nô-dê, rên-pín chi-tái dês)", "Nyusu ni yoru to, omatsuri wa konshuumatsu ni hajimarimasu. (lê-se: niú-su ni iô-ru tô, ô-má-tsu-ri uá kon-chû-má-tsu ni rá-dji-má-ri-más)"],
+  enk: ["tu-dêi íz mái bérf-dêi", "ái plêi fút-bol uíf mái frénds", "mái fêi-vo-rit fúd íz pít-sa", "dê dóg râns in dê párc", "ái ríd a stó-ri buc ét náit", "mái móm mêiks a iâ-mi kêik", "ái dró a ráus uíf réd crêi-ons", "uí síng a sóng in cléss"],
+  esk: ["ói ês mi cum-plê-á-nhos", "juê-go ál fút-bol con mis a-mí-gos", "mi co-mí-da fa-vo-rí-ta ês la pít-sa", "êl pé-rro cô-rre ên êl pár-ke", "lê-o un lí-bro dê cuên-tos por la nô-tche", "mi ma-má á-sê ú-na tár-ta múi rí-ca", "di-bú-ro ú-na cá-sa con co-ló-res rô-rros", "can-tá-mos ú-na can-ción ên clá-sê"]
 };
 
 // Mini-diálogos do Intermediário: um por módulo (Conversas do dia a
@@ -731,6 +894,20 @@ const INTERMEDIATE_DIALOGUES = {
     [["A", "外国に行ったことがありますか。", "Você já viajou para o exterior?"], ["B", "はい、アルゼンチンとチリに行ったことがあります。", "Sim, já fui para a Argentina e o Chile."], ["A", "いちばん好きだった場所はどこですか。", "Qual foi o seu lugar favorito?"], ["B", "ブエノスアイレスです。食べ物も音楽もすばらしかったです。", "Buenos Aires. A comida e a música eram incríveis."]],
     [["A", "新しい言語を学ぶことについてどう思いますか。", "O que você acha de aprender um idioma novo?"], ["B", "とても役に立つと思いますが、時間がかかります。", "Acho muito útil, mas leva tempo."], ["A", "そう思います。毎日勉強するつもりです。", "Concordo. Pretendo estudar todos os dias."], ["B", "いい考えですね！一緒に勉強しましょう。", "Boa ideia! Vamos estudar juntos."]],
     [["A", "お祭りのニュースを聞きましたか。", "Você ouviu as notícias sobre o festival?"], ["B", "はい！今週末、町の中心で始まります。", "Sim! Começa neste fim de semana no centro da cidade."], ["A", "ぜひ行きたいです。一緒に来ませんか。", "Eu adoraria ir. Você quer ir comigo?"], ["B", "もちろんです！今日チケットを買いましょう。", "Claro! Vamos comprar os ingressos hoje."]]
+  ],
+  enk: [
+    [["A", "What do you do at school?", "O que você faz na escola?"], ["B", "I read, I write and I play with my friends.", "Eu leio, escrevo e brinco com meus amigos."], ["A", "What is your favorite class?", "Qual é a sua aula favorita?"], ["B", "My favorite class is English! I love to sing in English!", "Minha aula favorita é inglês! Eu amo cantar em inglês!"]],
+    [["A", "Who is your best friend?", "Quem é o seu melhor amigo?"], ["B", "My best friend is Sofia. We play together every day.", "Minha melhor amiga é a Sofia. Nós brincamos juntas todos os dias."], ["A", "What do you play?", "Do que vocês brincam?"], ["B", "We play hide and seek and we draw pictures.", "Nós brincamos de esconde-esconde e desenhamos."]],
+    [["A", "When is your birthday?", "Quando é o seu aniversário?"], ["B", "My birthday is in June. I will be ten years old!", "Meu aniversário é em junho. Eu vou fazer dez anos!"], ["A", "What do you want for your birthday?", "O que você quer de aniversário?"], ["B", "I want a bike! A red bike!", "Eu quero uma bicicleta! Uma bicicleta vermelha!"]],
+    [["A", "Do you want to go to the park?", "Você quer ir ao parque?"], ["B", "Yes! Let’s play on the swing!", "Sim! Vamos brincar no balanço!"], ["A", "I love the slide! It is so fun!", "Eu amo o escorregador! É muito divertido!"], ["B", "Let’s run and play tag!", "Vamos correr e brincar de pega-pega!"]],
+    [["A", "Do you like stories?", "Você gosta de histórias?"], ["B", "Yes! My favorite story is about a brave little girl.", "Sim! Minha história favorita é sobre uma menina muito corajosa."], ["A", "I like songs! Let’s sing a song in English!", "Eu gosto de músicas! Vamos cantar uma música em inglês!"], ["B", "Yes! I know a song about colors!", "Sim! Eu sei uma música sobre as cores!"]]
+  ],
+  esk: [
+    [["A", "¿Qué haces en la escuela?", "O que você faz na escola?"], ["B", "Leo, escribo y juego con mis amigos.", "Eu leio, escrevo e brinco com meus amigos."], ["A", "¿Cuál es tu clase favorita?", "Qual é a sua aula favorita?"], ["B", "¡Mi clase favorita es el español! ¡Me encanta cantar en español!", "Minha aula favorita é espanhol! Eu amo cantar em espanhol!"]],
+    [["A", "¿Quién es tu mejor amigo?", "Quem é o seu melhor amigo?"], ["B", "Mi mejor amiga es Sofía. Jugamos juntas todos los días.", "Minha melhor amiga é a Sofia. Nós brincamos juntas todos os dias."], ["A", "¿A qué juegan?", "Do que vocês brincam?"], ["B", "Jugamos al escondite y dibujamos.", "Nós brincamos de esconde-esconde e desenhamos."]],
+    [["A", "¿Cuándo es tu cumpleaños?", "Quando é o seu aniversário?"], ["B", "Mi cumpleaños es en junio. ¡Voy a cumplir diez años!", "Meu aniversário é em junho. Eu vou fazer dez anos!"], ["A", "¿Qué quieres para tu cumpleaños?", "O que você quer de aniversário?"], ["B", "¡Quiero una bicicleta! ¡Una bicicleta roja!", "Eu quero uma bicicleta! Uma bicicleta vermelha!"]],
+    [["A", "¿Quieres ir al parque?", "Você quer ir ao parque?"], ["B", "¡Sí! ¡Vamos a jugar en el columpio!", "Sim! Vamos brincar no balanço!"], ["A", "¡Me encanta el tobogán! ¡Es muy divertido!", "Eu amo o escorregador! É muito divertido!"], ["B", "¡Vamos a correr y a jugar al pilla-pilla!", "Vamos correr e brincar de pega-pega!"]],
+    [["A", "¿Te gustan los cuentos?", "Você gosta de histórias?"], ["B", "¡Sí! Mi cuento favorito es sobre una niña muy valiente.", "Sim! Minha história favorita é sobre uma menina muito corajosa."], ["A", "¡Me gustan las canciones! ¡Vamos a cantar una canción en español!", "Eu gosto de músicas! Vamos cantar uma música em espanhol!"], ["B", "¡Sí! ¡Conozco una canción sobre los colores!", "Sim! Eu sei uma música sobre as cores!"]]
   ]
 };
 
@@ -823,7 +1000,28 @@ const ADVANCED_EXTRA = {
     ["文化の多様性は社会を豊かにし、人々の世界の見方を広げます。", "A diversidade cultural enriquece uma sociedade e amplia a forma como as pessoas veem o mundo."],
     ["両方が新しい締め切りを守るなら、私たちは譲歩する用意があります。", "Estamos dispostos a fazer uma concessão, desde que ambos os lados se comprometam com o novo prazo."],
     ["何年もの練習のあと、彼女はついに自信を持って自然にその言語を話せるようになりました。", "Depois de anos de prática, ela finalmente fala o idioma com confiança e naturalidade."]
+  ],
+  enk: [
+    ["Yesterday I played hide and seek with my friends.", "Ontem eu brinquei de esconde-esconde com meus amigos."],
+    ["My little brother loves dinosaurs.", "Meu irmãozinho adora dinossauros."],
+    ["On Sunday, we go to the park with our dog.", "No domingo, nós vamos ao parque com nosso cachorro."],
+    ["I want to be a teacher when I grow up.", "Eu quero ser professor(a) quando crescer."],
+    ["The rainbow has many colors: red, yellow and blue.", "O arco-íris tem muitas cores: vermelho, amarelo e azul."],
+    ["I can ride my bike very fast!", "Eu sei andar de bicicleta muito rápido!"],
+    ["My grandma tells the best stories.", "Minha avó conta as melhores histórias."],
+    ["I am learning English because I love to talk with new friends.", "Eu estou aprendendo inglês porque amo conversar com novos amigos."]
+  ],
+  esk: [
+    ["Ayer jugué al escondite con mis amigos.", "Ontem eu brinquei de esconde-esconde com meus amigos."],
+    ["A mi hermanito le encantan los dinosaurios.", "Meu irmãozinho adora dinossauros."],
+    ["El domingo vamos al parque con nuestro perro.", "No domingo, nós vamos ao parque com nosso cachorro."],
+    ["Quiero ser maestro cuando sea mayor.", "Eu quero ser professor quando crescer."],
+    ["El arcoíris tiene muchos colores: rojo, amarillo y azul.", "O arco-íris tem muitas cores: vermelho, amarelo e azul."],
+    ["¡Sé montar en bicicleta muy rápido!", "Eu sei andar de bicicleta muito rápido!"],
+    ["Mi abuela cuenta las mejores historias.", "Minha avó conta as melhores histórias."],
+    ["Estoy aprendiendo español porque me encanta hablar con nuevos amigos.", "Eu estou aprendendo espanhol porque amo conversar com novos amigos."]
   ]
+
 };
 
 // Pronúncia das 8 frases novas do Avançado, no mesmo formato do
@@ -834,7 +1032,9 @@ const PRONUNCIATION_ADVANCED_EXTRA = {
   uk: ["Z odnoho boku, tsya polityka zakhyshchaye pratsivnykiv, a z inshoho — mozhe spovilnyty ekonomiku. (lê-se: z od-nô-rô bô-ku, tsia po-lí-ti-ka za-rri-chái-e pra-tsiv-ni-kív, a z ín-cho-rô — mô-je spo-víl-ni-ti ê-ko-nô-mi-ku)", "Ya khotiv by vvichlyvo poprosyty pro ofitsiynu zustrich, shchob obhovoryty umovy uhody. (lê-se: iá ro-tív bi vvítch-li-vo po-pro-sí-ti pro o-fi-tsíi-nu zús-tritch, chob ob-ro-vo-rí-ti u-mô-vi u-rô-di)", "Za ostannimy zvitamy, hromadska dumka za ostanni tyzhni znachno zminylasya. (lê-se: za os-tán-ni-mi zví-ta-mi, rro-mád-ska dúm-ka za os-tán-ni tíj-ni znátch-no zmi-ní-la-sia)", "Lehshe skazaty, nizh zrobyty, ale z praktykoyu vilne volodinnya movoyu pryyde samo. (lê-se: lér-che ska-zá-ti, nij zro-bí-ti, á-le z prac-tí-ko-iu víl-ne vo-lo-dín-nia mô-vo-iu príi-de sá-mo)", "Yakby ya znav pro krayniy termin, ya zakinchyv by proyekt nabahato ranishe. (lê-se: iák-bi iá znáv pro crái-nii tér-min, iá za-kin-tchív bi pro-iékt na-ba-rá-to rá-ni-che)", "Kulturne rozmayittya zbahachuye suspilstvo i rozshyryuye pohlyad lyudey na svit. (lê-se: cul-túr-ne roz-ma-í-tia zba-ra-tchú-ie sus-píl-stvo i roz-chi-ríu-ie pó-rliad liu-déi na svít)", "My hotovi pity na postupku, yakshcho obydvi storony dotrymayutsya novoho terminu. (lê-se: mí ro-tô-vi pí-ti na pos-túp-ku, iak-chô o-bíd-vi sto-rô-ni do-tri-má-iut-sia nô-vo-rô tér-mi-nu)", "Pislya bahatokh rokiv praktyky vona nareshti hovoryt tsiyeyu movoyu vpevneno i vilno. (lê-se: pís-lia ba-ra-tiórr rô-kív prac-tí-ki vo-ná na-réch-ti ro-vô-rít tsí-e-iu mô-vo-iu vpév-ne-no i víl-no)"],
   de: ["ái-ner-záits chú-tst dí-ze po-li-tík di ár-báit-nê-mer, án-der-er-záits kên-te zi di vírt-chaft brém-zen", "irr mêrr-te rêf-lirr um áin for-mé-les tréf-fen bí-ten, um di be-díng-unguen dér fer-áin-ba-rung tsu be-chpré-rren", "den nói-es-ten be-rírr-ten tsu-fól-gue rat zirr di êf-fent-lirre mái-nung in den léts-ten vô-rren tói-tlirr fer-ên-dert", "es ist lái-rr-ter gue-zágt als gue-tán, á-ber mit ú-bung vírt man fon zélbst flí-send chpré-rren", "vén irr di frist gue-kánt réte, réte irr das pro-iékt fil frú-er fér-tirr-gue-chtélt", "cul-tu-ré-le fílfalt be-rái-rrert áine gue-zél-chaft unt er-vái-tert di zirrtt dér mén-chen áuf di vélt", "vír zint be-ráit, áin tsú-gue-chtênt-nis tsu márren, zo-férn zirr bái-de záiten an di nói-e frist rál-ten", "narr fí-len iá-ren ú-bung chprírrt zi di chprá-rre ént-lirr mit zélbst-fer-tráu-en unt lái-rr-tirr-káit"],
   ar: ["Min nahiya, hadhihi as-siyasa tahmi al-'ummal, wa min nahiya ukhra qad tubti'u al-iqtisad. (lê-se: min na-rí-ia, rá-dji-ri as-si-iá-sa tar-mí al-um-mál, ua min na-rí-ia úr-ra cad tub-tí-u al-ic-ti-sád)", "Awaddu an atluba bi-lutf 'aqd ijtima' rasmi li-munaqashat shurut al-ittifaq. (lê-se: a-uád-du an at-lú-ba bi-lútf áqd idj-ti-má rás-mi li-mu-ná-ca-chat chu-rút al-it-ti-fác)", "Wafqan li-ahdath at-taqarir, taghayyara ar-ra'y al-'amm kathiran fi al-asabi' al-akhira. (lê-se: uaf-cán li-ár-dat at-ta-ca-rír, ta-rái-ia-ra ar-rái al-âmm ka-tí-ran fi al-a-sá-bi al-a-rí-ra)", "Min as-sahl qawl dhalik akthar min fi'lih, lakin ma'a al-mumarasa ta'ti at-talaqa bi-shakl tabi'i. (lê-se: min as-sárl cául dá-lik ák-tar min fí-li, lá-kin má-a al-mu-má-ra-sa tá-ti at-ta-lá-ca bi-chákl ta-bí-i)", "Law kuntu a'rifu al-maw'id an-niha'i, la-kuntu anhaytu al-mashru' qabla dhalik bi-kathir. (lê-se: láu kún-tu a-rí-fu al-máu-id an-ni-rá-i, la-kún-tu an-rái-tu al-mach-rú cáb-la dá-lik bi-ka-tír)", "At-tanawwu' ath-thaqafi yughni al-mujtama' wa yuwassi'u nazrat an-nas ila al-'alam. (lê-se: at-ta-náu-u at-ta-cá-fi iúr-ni al-mudj-tá-ma ua iu-uás-si-u náz-rat an-nás í-la al-á-lam)", "Nahnu musta'iddun li-taqdim tanazul, bi-shart an yaltazima at-tarafan bi-al-maw'id al-jadid. (lê-se: nár-nu mus-tá-id-dun li-tac-dím ta-ná-zul, bi-chárt an ial-tá-zi-ma at-ta-ra-fán bi-al-máu-id al-dja-díd)", "Ba'da sanawat min al-mumarasa, asbahat akhiraan tatahaddathu al-lugha bi-thiqa wa suhula. (lê-se: bá-da sa-na-uát min al-mu-má-ra-sa, as-bá-rat a-rí-ran ta-ta-rád-da-tu al-lú-ra bi-tí-ca ua su-rú-la)"],
-  ja: ["Ippou de, kono seisaku wa roudousha o mamorimasu ga, tahou de keizai o okuraseru kamoshiremasen. (lê-se: ip-pô dê, kô-nô sêi-sá-ku uá rô-dô-chá ô ma-mô-ri-más gá, tá-rô dê kêi-zái ô ô-ku-rá-sê-ru ká-mo-chi-rê-má-sên)", "Keiyaku no jouken ni tsuite hanashiau tame, seishiki na kaigi o onegai shitai to omoimasu. (lê-se: kêi-iá-ku nô djô-kên ni tsúi-tê rá-ná-chi-áu tá-mê, sêi-chi-ki na kái-gui ô ô-nê-gái chi-tái tô ô-môi-más)", "Saishin no houkoku ni yoru to, koko suushuukan de seron wa ookiku kawarimashita. (lê-se: sái-chín nô rô-kô-ku ni iô-ru tô, kô-ko sû-chû-kán dê sê-rôn uá ô-ki-ku ká-uá-ri-má-chi-tá)", "Iu wa yasuku okonau wa katashi desu ga, renshuu sureba shizen ni ryuuchou ni hanaseru you ni narimasu. (lê-se: íu uá iá-su-ku ô-kô-náu uá ka-tá-chi dês gá, rên-chû su-rê-bá chi-zên ni riú-tchô ni rá-ná-sê-ru iô ni ná-ri-más)", "Shimekiri o shitteitara, motto hayaku purojekuto o oeteita deshou. (lê-se: chi-mê-kí-ri ô chit-têi-tá-ra, mót-tô rá-iá-ku pu-rô-djê-ku-tô ô ô-ê-têi-tá dê-chô)", "Bunka no tayousei wa shakai o yutaka ni shi, hitobito no sekai no mikata o hirogemasu. (lê-se: bún-ká nô tá-iô-sêi uá chá-kái ô iu-tá-ká ni chi, ri-tô-bí-tô nô sê-kái nô mi-ká-tá ô ri-rô-guê-más)", "Ryouhou ga atarashii shimekiri o mamoru nara, watashitachi wa jouho suru youi ga arimasu. (lê-se: riô-rô gá a-tá-rá-chiii chi-mê-kí-ri ô ma-mô-ru ná-ra, uá-tá-chi-tá-tchi uá djô-rô sú-ru iôi gá a-ri-más)", "Nannen mo no renshuu no ato, kanojo wa tsuini jishin o motte shizen ni sono gengo o hanaseru you ni narimashita. (lê-se: nán-nên mô nô rên-chû nô á-tô, ká-nô-djo uá tsuí-ni djí-chín ô mót-tê chi-zên ni sô-nô guên-gô ô rá-ná-sê-ru iô ni ná-ri-má-chi-tá)"]
+  ja: ["Ippou de, kono seisaku wa roudousha o mamorimasu ga, tahou de keizai o okuraseru kamoshiremasen. (lê-se: ip-pô dê, kô-nô sêi-sá-ku uá rô-dô-chá ô ma-mô-ri-más gá, tá-rô dê kêi-zái ô ô-ku-rá-sê-ru ká-mo-chi-rê-má-sên)", "Keiyaku no jouken ni tsuite hanashiau tame, seishiki na kaigi o onegai shitai to omoimasu. (lê-se: kêi-iá-ku nô djô-kên ni tsúi-tê rá-ná-chi-áu tá-mê, sêi-chi-ki na kái-gui ô ô-nê-gái chi-tái tô ô-môi-más)", "Saishin no houkoku ni yoru to, koko suushuukan de seron wa ookiku kawarimashita. (lê-se: sái-chín nô rô-kô-ku ni iô-ru tô, kô-ko sû-chû-kán dê sê-rôn uá ô-ki-ku ká-uá-ri-má-chi-tá)", "Iu wa yasuku okonau wa katashi desu ga, renshuu sureba shizen ni ryuuchou ni hanaseru you ni narimasu. (lê-se: íu uá iá-su-ku ô-kô-náu uá ka-tá-chi dês gá, rên-chû su-rê-bá chi-zên ni riú-tchô ni rá-ná-sê-ru iô ni ná-ri-más)", "Shimekiri o shitteitara, motto hayaku purojekuto o oeteita deshou. (lê-se: chi-mê-kí-ri ô chit-têi-tá-ra, mót-tô rá-iá-ku pu-rô-djê-ku-tô ô ô-ê-têi-tá dê-chô)", "Bunka no tayousei wa shakai o yutaka ni shi, hitobito no sekai no mikata o hirogemasu. (lê-se: bún-ká nô tá-iô-sêi uá chá-kái ô iu-tá-ká ni chi, ri-tô-bí-tô nô sê-kái nô mi-ká-tá ô ri-rô-guê-más)", "Ryouhou ga atarashii shimekiri o mamoru nara, watashitachi wa jouho suru youi ga arimasu. (lê-se: riô-rô gá a-tá-rá-chiii chi-mê-kí-ri ô ma-mô-ru ná-ra, uá-tá-chi-tá-tchi uá djô-rô sú-ru iôi gá a-ri-más)", "Nannen mo no renshuu no ato, kanojo wa tsuini jishin o motte shizen ni sono gengo o hanaseru you ni narimashita. (lê-se: nán-nên mô nô rên-chû nô á-tô, ká-nô-djo uá tsuí-ni djí-chín ô mót-tê chi-zên ni sô-nô guên-gô ô rá-ná-sê-ru iô ni ná-ri-má-chi-tá)"],
+  enk: ["iés-ter-dêi ái plêid ráid ênd sík uíf mái frénds", "mái lí-tol bró-der lóvs dái-no-sors", "ón sân-dêi, uí gôu tu dê párc uíf áuar dóg", "ái uónt tu bí a tí-tcher uén ái grôu áp", "dê rêin-bôu réz mé-ni cô-lors: réd, iê-lou ênd blú", "ái kén ráid mái báik véri fést", "mái grênd-ma téls dê bést stó-ris", "ái ém lér-ning ín-glish bi-cóz ái lóv tu tólk uíf niu frénds"],
+  esk: ["a-iêr ju-guê ál ês-con-dí-tê con mis a-mí-gos", "a mi êr-ma-ní-to lê ên-cán-tan los di-no-sáu-rios", "êl do-mín-go bá-mos ál pár-ke con nuês-tro pé-rro", "kiê-ro sêr ma-ês-tro cuán-do sê-a ma-iór", "êl ar-co-í-ris tiê-nê mú-tchos co-ló-res: rô-rro, a-ma-rí-lho i a-zúl", "sê mon-tár ên bi-si-clê-ta múi rá-pi-do", "mi a-buê-la cuên-ta las mê-ró-res is-tó-rias", "ês-tói a-prên-di-ên-do ês-pa-nhól por-kê mê ên-cán-ta a-blár con nuê-vos a-mí-gos"]
 };
 
 // Mini-diálogos do Avançado: um por módulo (Debates e argumentos,
@@ -897,6 +1097,20 @@ const ADVANCED_DIALOGUES = {
     [["A", "あの有名な作家の新しい小説を読みましたか。", "Você leu o novo romance daquele autor famoso?"], ["B", "はい、先週読み終えました。結末に驚きました。", "Sim, terminei na semana passada. O final me surpreendeu."], ["A", "新聞によると、今年の本だそうです。", "Os jornais dizem que é o livro do ano."], ["B", "そう思います。言葉が美しく、物語も深いです。", "Concordo. A linguagem é bela e a história é profunda."]],
     [["A", "日本語では、「すみません」は「desculpe」と「obrigado」の両方の意味があります。", "Em japonês, 'sumimasen' significa tanto 'desculpe' quanto 'obrigado'."], ["B", "本当ですか。どうしてですか。", "Sério? Como isso é possível?"], ["A", "文脈によります。日本語にはこういうニュアンスがたくさんあります。", "Depende do contexto. O japonês está cheio de nuances como essa."], ["B", "難しいですね！でも、覚えておきます。", "Isso é complicado! Mas vou lembrar disso."]],
     [["A", "今はとても流暢に話せますね！何が変わりましたか。", "Você fala com tanta fluência agora! O que mudou?"], ["B", "間違えても、毎日話すようになりました。", "Comecei a falar todos os dias, mesmo cometendo erros."], ["A", "勇気がいりますね。文法はまだ勉強していますか。", "Isso exige coragem. Você ainda estuda gramática?"], ["B", "はい、でも今は読書と会話を通して学んでいます。", "Sim, mas agora aprendo através da leitura e da conversa."]]
+  ],
+  enk: [
+    [["A", "Yesterday I read a story about a magic castle.", "Ontem eu li uma história sobre um castelo mágico."], ["B", "Wow! What happened in the castle?", "Uau! O que aconteceu no castelo?"], ["A", "A little girl found a golden key and opened a magic door!", "Uma menina encontrou uma chave dourada e abriu uma porta mágica!"], ["B", "I love stories like that! Tell me more!", "Eu amo histórias assim! Me conta mais!"]],
+    [["A", "What do you want to be when you grow up?", "O que você quer ser quando crescer?"], ["B", "I want to be a teacher, like you, Lili!", "Eu quero ser professora, como você, Lili!"], ["A", "That is wonderful! Teachers help children learn.", "Isso é maravilhoso! Os professores ajudam as crianças a aprender."], ["B", "And I want to speak English very well!", "E eu quero falar inglês muito bem!"]],
+    [["A", "Do you know a word game? I say 'cat', you say a word with 't'!", "Você conhece um jogo de palavras? Eu digo 'cat', e você diz uma palavra com 't'!"], ["B", "Tiger! Now you say a word with 'r'!", "Tiger! Agora você diz uma palavra com 'r'!"], ["A", "Rainbow! This game is so fun!", "Rainbow! Este jogo é muito divertido!"], ["B", "Yes! I learn new words when I play!", "Sim! Eu aprendo palavras novas quando brinco!"]],
+    [["A", "Let’s imagine: we are on a big ship in the sea!", "Vamos imaginar: estamos num navio grande no mar!"], ["B", "I see a whale! And a pirate ship!", "Eu vejo uma baleia! E um navio pirata!"], ["A", "Let’s sail to a magic island with a treasure!", "Vamos navegar até uma ilha mágica com um tesouro!"], ["B", "I found the treasure! It is a box full of books!", "Eu achei o tesouro! É uma caixa cheia de livros!"]],
+    [["A", "You speak English so well now! What changed?", "Você fala inglês tão bem agora! O que mudou?"], ["B", "I study every day and I talk with my friends in English!", "Eu estudo todos os dias e converso com meus amigos em inglês!"], ["A", "That is great! Do you still play games in English?", "Isso é ótimo! Você ainda joga em inglês?"], ["B", "Yes! Now I learn new words when I play and sing!", "Sim! Agora eu aprendo palavras novas quando brinco e canto!"]]
+  ],
+  esk: [
+    [["A", "Ayer leí un cuento sobre un castillo mágico.", "Ontem eu li uma história sobre um castelo mágico."], ["B", "¡Guau! ¿Qué pasó en el castillo?", "Uau! O que aconteceu no castelo?"], ["A", "¡Una niña encontró una llave de oro y abrió una puerta mágica!", "Uma menina encontrou uma chave dourada e abriu uma porta mágica!"], ["B", "¡Me encantan los cuentos así! ¡Cuéntame más!", "Eu amo histórias assim! Me conta mais!"]],
+    [["A", "¿Qué quieres ser de mayor?", "O que você quer ser quando crescer?"], ["B", "¡Quiero ser maestro, como tú, Max!", "Eu quero ser professor, como você, Max!"], ["A", "¡Qué maravilla! Los maestros ayudan a los niños a aprender.", "Isso é maravilhoso! Os professores ajudam as crianças a aprender."], ["B", "¡Y quiero hablar español muy bien!", "E eu quero falar espanhol muito bem!"]],
+    [["A", "¿Conoces un juego de palabras? Yo digo 'gato', ¡tú dices una palabra con 't'!", "Você conhece um jogo de palavras? Eu digo 'gato', e você diz uma palavra com 't'!"], ["B", "¡Tigre! ¡Ahora tú dices una palabra con 'r'!", "Tigre! Agora você diz uma palavra com 'r'!"], ["A", "¡Arcoíris! ¡Este juego es muy divertido!", "Arco-íris! Este jogo é muito divertido!"], ["B", "¡Sí! ¡Aprendo palabras nuevas cuando juego!", "Sim! Eu aprendo palavras novas quando brinco!"]],
+    [["A", "Imaginemos: ¡estamos en un barco grande en el mar!", "Vamos imaginar: estamos num navio grande no mar!"], ["B", "¡Veo una ballena! ¡Y un barco pirata!", "Eu vejo uma baleia! E um navio pirata!"], ["A", "¡Vamos a navegar a una isla mágica con un tesoro!", "Vamos navegar até uma ilha mágica com um tesouro!"], ["B", "¡Encontré el tesoro! ¡Es una caja llena de libros!", "Eu achei o tesouro! É uma caixa cheia de livros!"]],
+    [["A", "¡Ahora hablas español muy bien! ¿Qué cambió?", "Você fala espanhol tão bem agora! O que mudou?"], ["B", "¡Estudio todos los días y hablo con mis amigos en español!", "Eu estudo todos os dias e converso com meus amigos em espanhol!"], ["A", "¡Qué bien! ¿Sigues jugando en español?", "Isso é ótimo! Você ainda joga em espanhol?"], ["B", "¡Sí! ¡Ahora aprendo palabras nuevas cuando juego y canto!", "Sim! Agora eu aprendo palavras novas quando brinco e canto!"]]
   ]
 };
 
@@ -946,6 +1160,16 @@ const READINGS = {
     title: '東京と桜',
     text: '東京は日本の首都で、とても大きな都市です。春になると、桜が咲いて、町全体がピンク色になります。日本人は桜の下で花見を楽しみます。東京には、静かな神社と高いビルが並んでいます。電車は時間どおりに来て、みんな静かに乗ります。日本語を学ぶことは、日本の美しい文化を知ることです。',
     translation: 'Tóquio é a capital do Japão e uma cidade muito grande. Na primavera, as cerejeiras florescem e a cidade inteira fica rosa. Os japoneses gostam de fazer hanami, o piquenique sob as cerejeiras. Em Tóquio, templos silenciosos ficam ao lado de prédios altos. Os trens chegam no horário e todos andam em silêncio. Aprender japonês é conhecer a bela cultura do Japão.',
+  },
+  enk: {
+    title: 'Lili and the Little Red Balloon',
+    text: 'Lili is a girl from New York. She is nine years old and she loves English. One sunny morning, Lili sees a little red balloon in the park. The balloon says: "Hello, Lili! Let’s play!" Lili laughs and runs after the balloon. She jumps, she sings and she counts: "One, two, three!" Her dog, Buddy, runs with her. At the end of the day, Lili says: "Thank you, little balloon. Today I learned new words in English!" And the balloon flies up to the blue sky.',
+    translation: 'Lili é uma menina de Nova York. Ela tem nove anos e adora inglês. Numa manhã de sol, Lili vê um balãozinho vermelho no parque. O balão diz: "Olá, Lili! Vamos brincar!" Lili ri e corre atrás do balão. Ela pula, canta e conta: "Um, dois, três!" Seu cachorro, Buddy, corre com ela. No fim do dia, Lili diz: "Obrigada, balãozinho. Hoje aprendi palavras novas em inglês!" E o balão voa para o céu azul.',
+  },
+  esk: {
+    title: 'Max y el globo rojo',
+    text: 'Max es un niño de Madrid. Tiene diez años y le encanta el español. Una mañana de sol, Max ve un globito rojo en el parque. El globito dice: "¡Hola, Max! ¡Vamos a jugar!" Max se ríe y corre detrás del globito. Salta, canta y cuenta: "¡Uno, dos, tres!" Su perro, Toby, corre con él. Al final del día, Max dice: "Gracias, globito. ¡Hoy aprendí palabras nuevas en español!" Y el globito vuela hacia el cielo azul.',
+    translation: 'Max é um menino de Madri. Ele tem dez anos e adora espanhol. Numa manhã de sol, Max vê um balãozinho vermelho no parque. O balão diz: "Olá, Max! Vamos brincar!" Max ri e corre atrás do balão. Ele pula, canta e conta: "Um, dois, três!" Seu cachorro, Toby, corre com ele. No fim do dia, Max diz: "Obrigada, balãozinho. Hoje aprendi palavras novas em espanhol!" E o balão voa para o céu azul.',
   },
 };
 
@@ -1006,6 +1230,20 @@ const MUSIC = {
     youtube: 'https://www.youtube.com/results?search_query=Sakura+Sakura+traditional+Japanese+song',
     spotify: 'https://open.spotify.com/search/Sakura%20Sakura%20Japanese%20traditional',
   },
+  enk: {
+    title: 'If You’re Happy and You Know It',
+    artist: 'Canção infantil tradicional (Traditional children’s song)',
+    description: 'A canção infantil mais famosa em inglês: as crianças batem palmas, batem os pés e gritam "hurray!" a cada verso. É cantada em escolas do mundo inteiro para aprender inglês brincando.',
+    youtube: 'https://www.youtube.com/results?search_query=If+You%27re+Happy+and+You+Know+It+kids+song',
+    spotify: 'https://open.spotify.com/search/If%20You%27re%20Happy%20and%20You%20Know%20It',
+  },
+  esk: {
+    title: 'Los Pollitos Dicen',
+    artist: 'Canção infantil tradicional',
+    description: 'A canção infantil mais famosa em espanhol: os pintinhos dizem "pío, pío, pío" quando têm fome e quando têm frio. É cantada em escolas de toda a América Latina e da Espanha.',
+    youtube: 'https://www.youtube.com/results?search_query=Los+Pollitos+Dicen+cancion+infantil',
+    spotify: 'https://open.spotify.com/search/Los%20Pollitos%20Dicen',
+  },
 };
 
 const MODULE_NAMES = {
@@ -1014,8 +1252,20 @@ const MODULE_NAMES = {
   avancado: ['Debates e argumentos', 'Negócios e formalidade', 'Literatura e mídia', 'Nuances e expressões', 'Fluência e revisão'],
 };
 
+// Nomes dos módulos dos cursos Kids (9 a 10 anos): só temas de criança
+// (escola, amigos, festa, parque, histórias) — nunca trabalho, dinheiro,
+// viagens ou negócios, que são os módulos dos cursos de adultos.
+const KIDS_MODULE_NAMES = {
+  iniciante: ['Olá, eu sou...', 'Cores e números', 'Minha família', 'Brinquedos e escola', 'Animais e comida'],
+  intermediario: ['Meu dia na escola', 'Meus amigos', 'Aniversário e festas', 'Parque e brincadeiras', 'Histórias e músicas'],
+  avancado: ['Contando histórias', 'Meu mundo e meus sonhos', 'Brincando com palavras', 'Aventuras e imaginação', 'Eu já falo inglês!'],
+};
+
 function buildLessons(code) {
   const lang = LANGUAGES.find(x => x.code === code);
+  // Cursos Kids usam os módulos com temas de criança (KIDS_MODULE_NAMES);
+  // os cursos de adultos usam MODULE_NAMES. Nada mais muda no construtor.
+  const moduleNames = lang.kids ? KIDS_MODULE_NAMES : MODULE_NAMES;
   const pool = PHRASES[code];
   // Iniciante: banco de 20 frases (12 originais + 8 novas).
   const beginnerPool = [...pool, ...BEGINNER_EXTRA[code]];
@@ -1033,7 +1283,7 @@ function buildLessons(code) {
           // antes — nada muda nelas nem nos outros níveis.
           let phrases;
           let dialogue;
-          let title = `Lição ${n} — ${MODULE_NAMES[level.id][m]}`;
+          let title = `Lição ${n} — ${moduleNames[level.id][m]}`;
           if (n === 1) {
             phrases = LESSON1_PHRASES[code].map(([text, translation], i) => {
               const pron = LESSON1_PRONUNCIATION[code] && LESSON1_PRONUNCIATION[code][i];
@@ -1060,7 +1310,7 @@ function buildLessons(code) {
             id: `${code}-l${n}`,
             number: n,
             level: level.id,
-            module: MODULE_NAMES[level.id][m],
+            module: moduleNames[level.id][m],
             title,
             durationMinutes: 50,
             phrases,
@@ -1093,8 +1343,8 @@ function buildLessons(code) {
             id: `${code}-l${n}`,
             number: n,
             level: level.id,
-            module: MODULE_NAMES[level.id][m],
-            title: `Lição ${n} — ${MODULE_NAMES[level.id][m]}`,
+            module: moduleNames[level.id][m],
+            title: `Lição ${n} — ${moduleNames[level.id][m]}`,
             durationMinutes: 50,
             phrases,
             dialogue: INTERMEDIATE_DIALOGUES[code][m].map(([speaker, text, translation]) => ({ speaker, text, translation })),
@@ -1126,8 +1376,8 @@ function buildLessons(code) {
           id: `${code}-l${n}`,
           number: n,
           level: level.id,
-          module: MODULE_NAMES[level.id][m],
-          title: `Lição ${n} — ${MODULE_NAMES[level.id][m]}`,
+          module: moduleNames[level.id][m],
+          title: `Lição ${n} — ${moduleNames[level.id][m]}`,
           durationMinutes: 50,
           phrases,
           dialogue: ADVANCED_DIALOGUES[code][m].map(([speaker, text, translation]) => ({ speaker, text, translation })),
@@ -1160,6 +1410,8 @@ function buildCourses() {
     character: lang.character,
     characterGender: lang.characterGender,
     lang: lang.lang,
+    kids: lang.kids || false,
+    ageRange: lang.ageRange || null,
     reading: READINGS[lang.code],
     music: MUSIC[lang.code],
     levels: LEVELS,
