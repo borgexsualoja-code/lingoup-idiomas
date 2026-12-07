@@ -24,6 +24,8 @@ function isOwner() {
 //     (boas-vindas, cursos, certificados); o cadastro não reaparece
 //     enquanto o aluno estiver logado. Sair volta para o login.
 function showRegister() {
+  closeNavMenu();
+  closeAccountMenu();
   if (user) { showAccount(); return; }
   hideLogoutNotice();
   $('auth').classList.remove('hidden');
@@ -33,6 +35,8 @@ function showRegister() {
   $('auth').scrollIntoView();
 }
 function showLogin(message) {
+  closeNavMenu();
+  closeAccountMenu();
   if (user) { showAccount(); return; }
   hideLogoutNotice();
   $('auth').classList.remove('hidden');
@@ -48,6 +52,8 @@ function showLogin(message) {
 }
 function showAccount() {
   if (!user) { showLogin(); return; }
+  closeNavMenu();
+  closeAccountMenu();
   hideLogoutNotice();
   // Dentro do curso (modo focado), a conta não reaparece por cima do
   // curso: o aluno continua estudando; a conta fica na aba anterior.
@@ -62,11 +68,9 @@ function showAccount() {
   $('account-title').textContent = 'Bem-vindo(a), ' + user.name + '!';
   refreshUserArea();
   loadCertificates();
-  loadProfileHeader();
   loadLevelTracker();
   loadOwnerPanel();
   loadMyAccess();
-  loadSettings();
   $('account').scrollIntoView();
 }
 function refreshUserArea() {
@@ -78,9 +82,10 @@ function refreshUserArea() {
   // O item "Painel do dono" só aparece no menu para o dono.
   const navOwner = $('nav-owner');
   if (navOwner) navOwner.classList.toggle('hidden', !isOwner());
-  // O item "Configurações" só aparece no menu para quem está logado.
-  const navSettings = $('nav-settings');
-  if (navSettings) navSettings.classList.toggle('hidden', !user);
+  // O botão "⋮" do menu da conta só aparece para quem está logado.
+  const menuBtn = $('account-menu-btn');
+  if (menuBtn) menuBtn.classList.toggle('hidden', !user);
+  if (!user) closeAccountMenu();
   // O formulário de depoimento só aparece para quem está logado.
   if (typeof setupTestimonialForm === 'function' && setupTestimonialForm.sync) setupTestimonialForm.sync();
 }
@@ -101,6 +106,8 @@ function hideLogoutNotice() {
   if (el) el.classList.add('hidden');
 }
 function logout() {
+  closeNavMenu();
+  closeAccountMenu();
   token = ''; user = null;
   localStorage.removeItem('lingoup_token'); localStorage.removeItem('lingoup_user');
   refreshUserArea();
@@ -121,6 +128,12 @@ function openCourseInNewTab(code) {
   window.open(location.pathname + '?course=' + code, '_blank', 'noopener');
 }
 const COURSE_IMAGES = { en: 'assets/ingles.webp', es: 'assets/espanhol.jpg', pt: 'assets/portugues.jpg', fr: 'assets/frances.jpg', uk: 'assets/ucraniano.jpg', de: 'assets/alemao.jpg', ar: 'assets/arabe.jpg', ja: 'assets/japones.jpg' };
+// Cursos Kids (contrato do servidor: kids: true e ageRange no curso):
+// Inglês Kids (enk, Lili) e Espanhol Kids (esk, Max), para 9 a 10 anos.
+// O código entra como reserva, caso o campo kids ainda não venha na API.
+function isKidsCourse(c) {
+  return !!c && (c.kids === true || c.code === 'enk' || c.code === 'esk');
+}
 async function loadCourses() {
   const courses = await api('/api/courses');
   // Nível do aluno em cada curso (só quando logado): aparece no cartão.
@@ -128,19 +141,25 @@ async function loadCourses() {
   if (token) {
     try { summaries = Object.fromEntries((await api('/api/progress/summary')).map(s => [s.courseCode, s])); } catch { summaries = {}; }
   }
-  $('course-list').innerHTML = courses.map(c => `
-    <div class="course" onclick="handleCourseTap('${c.code}', '${c.name.replace(/'/g, "\\'")}')" onkeydown="if(event.key==='Enter')handleCourseTap('${c.code}', '${c.name.replace(/'/g, "\\'")}')" role="link" tabindex="0" title="Toque para ver o pagamento deste curso">
+  $('course-list').innerHTML = courses.map(c => {
+    const kids = isKidsCourse(c);
+    const ageRange = c.ageRange || '9 a 10 anos';
+    return `
+    <div class="course${kids ? ' kids' : ''}" onclick="handleCourseTap('${c.code}', '${c.name.replace(/'/g, "\\'")}')" onkeydown="if(event.key==='Enter')handleCourseTap('${c.code}', '${c.name.replace(/'/g, "\\'")}')" role="link" tabindex="0" title="Toque para ver o pagamento deste curso">
       ${COURSE_IMAGES[c.code] ? `<img src="${COURSE_IMAGES[c.code]}" alt="Foto de ${c.city}" loading="lazy">` : `<div class="course-img-ph">${c.flag}</div>`}
       <div class="course-body">
+        ${kids ? `<span class="kids-badge">🧒 Kids • ${esc(ageRange)}</span>` : ''}
         <h3>${c.code === 'ja' ? '' : c.flag + ' '}${c.name} <span class="native">${c.priceNote || ''}</span></h3>
         <p>${c.city} • Personagem: ${c.character} (voz ${c.characterGender === 'male' ? 'masculina' : 'feminina'})</p>
+        ${kids ? `<p>🧒 Para crianças de ${esc(ageRange)} — aulas divertidas, com brincadeiras e frases do dia a dia.</p>` : ''}
         <p class="course-meta"><span><b>${c.modules}</b> módulos</span><span><b>${c.lessonCount}</b> lições</span><span>50 min cada</span></p>
         <div class="levels"><span>Iniciante</span><span>Intermediário</span><span>Avançado</span></div>
         ${summaries[c.code] && summaries[c.code].done > 0 ? `<div class="level-mini"><div class="level-bar"><div class="level-fill" style="width:${summaries[c.code].percent}%"></div></div><p class="muted">Seu nível: <strong>${summaries[c.code].currentLevel.name} (${summaries[c.code].currentLevel.range})</strong> • ${summaries[c.code].done}/${summaries[c.code].total} lições • ${summaries[c.code].percent}%</p></div>` : ''}
         <p>📖 Leitura e 🎵 música do país incluídas</p>
         <p><strong>Certificado ao concluir o Avançado</strong></p>
       </div>
-    </div>`).join('');
+    </div>`;
+  }).join('');
 }
 
 // ---------- Voz do personagem (fala) ----------
@@ -479,6 +498,8 @@ function exitCourseMode() {
   currentCourse = null;
   currentLesson = null;
   courseAccess = false;
+  courseDoneIds = new Set();
+  openLessonGlobal = null;
   rerenderCurrentLesson = null;
   $('course-detail').classList.add('hidden');
   $('course-detail').innerHTML = '';
@@ -504,7 +525,7 @@ async function refreshCourseAccess() {
 }
 // Sincroniza a tela do curso com o acesso pago: com acesso liberado, o
 // banner "1ª lição grátis / assine" some, o texto das lições vira
-// "todas liberadas" e o seletor perde os 🔒 das lições 2 a 30.
+// "todas liberadas" e os 🔒 das lições 2 a 30 somem nas seções por nível.
 function syncCourseAccessUI() {
   if (!currentCourse) return;
   const banner = document.getElementById('trial-banner');
@@ -515,12 +536,8 @@ function syncCourseAccessUI() {
       ? '✅ <strong>Acesso liberado!</strong> Todas as 30 lições estão abertas para você — escolha qualquer lição abaixo e estude. No nível Avançado, o treino da lição também pede para você <strong>DIGITAR</strong> a resposta no idioma.'
       : 'Escolha a lição e estude as frases. A <strong>Lição 1 é grátis</strong> para experimentar; as lições 2 a 30 são pagas e aparecem com 🔒 até você assinar. No nível Avançado, o treino da lição também pede para você <strong>DIGITAR</strong> a resposta no idioma.';
   }
-  const sel = document.getElementById('lesson-select');
-  if (sel) {
-    const cur = sel.value;
-    sel.innerHTML = currentCourse.lessons.map(l => `<option value="${l.number}">${l.number > 1 && !courseAccess ? '🔒 ' : ''}${l.title}</option>`).join('');
-    sel.value = cur;
-  }
+  // Os 🔒 das lições 2 a 30 somem (ou voltam) nas seções por nível.
+  renderLessonGroups();
 }
 // Assina o curso aberto (Pix, manual): um curso ou todos os cursos.
 // Sem nenhum alerta: depois de criar a assinatura pendente, o painel da
@@ -593,7 +610,7 @@ function lockedLessonHTML(lesson) {
   if (pendingPlan) {
     const qr = PIX_QR[pendingPlan];
     const planLabel = pendingPlan === 'all'
-      ? 'Todos os 8 cursos — <strong>R$ 29,90<small>/mês</small></strong>'
+      ? 'Todos os 10 cursos (incluindo Kids) — <strong>R$ 29,90<small>/mês</small></strong>'
       : 'Só este curso (' + currentCourse.name + ') — <strong>R$ 19,90<small>/mês</small></strong>';
     return `
     <div class="locked-lesson">
@@ -624,12 +641,96 @@ function lockedLessonHTML(lesson) {
       <p><strong>A 1ª lição é grátis</strong> para experimentar. Para continuar estudando da Lição 2 em diante, assine um plano:</p>
       <div class="locked-prices">
         <div class="locked-plan"><strong>R$ 19,90<small>/mês</small></strong><span>Só este curso (${currentCourse.name})</span><button class="btn primary" onclick="subscribeCourse('single')">Assinar este curso</button></div>
-        <div class="locked-plan"><strong>R$ 29,90<small>/mês</small></strong><span>Todos os 8 cursos</span><button class="btn primary" onclick="subscribeCourse('all')">Assinar todos os cursos</button></div>
+        <div class="locked-plan"><strong>R$ 29,90<small>/mês</small></strong><span>Todos os 10 cursos (incluindo Kids)</span><button class="btn primary" onclick="subscribeCourse('all')">Assinar todos os cursos</button></div>
       </div>
       <p>Escolha um plano: o QR Code e a chave Pix aparecem na hora, aqui mesmo. O pagamento é conferido pela escola e, assim que for confirmado, as lições 2 a 30 abrem para você.</p>
       <p id="locked-subscribe-msg" class="msg"></p>
       ${!token ? '<p><strong>Faça login primeiro</strong> para assinar e salvar seu progresso.</p>' : ''}
     </div>`;
+}
+
+// ---------- Lições agrupadas por nível (visão do curso) ----------
+// A navegação principal do curso: três seções visíveis — Iniciante
+// (Lições 1–10), Intermediário (11–20) e Avançado (21–30) — cada uma
+// com as suas 10 lições, o progresso do nível e a prova do Avançado
+// com o certificado DENTRO da seção do Avançado. Não há bloqueio por
+// nível: a única trava é a assinatura (lições 2–30 sem acesso pago).
+// As lições concluídas vêm de GET /api/progress (só quando logado).
+let courseDoneIds = new Set(); // ids das lições concluídas no curso aberto
+let openLessonGlobal = null; // abre uma lição do curso aberto (definida em openCourse)
+const LEVEL_GROUPS = [
+  { id: 'iniciante', icon: '🟢', name: 'Iniciante', range: 'A1–A2', from: 1, to: 10 },
+  { id: 'intermediario', icon: '🟡', name: 'Intermediário', range: 'B1–B2', from: 11, to: 20 },
+  { id: 'avancado', icon: '🔴', name: 'Avançado', range: 'C1', from: 21, to: 30 },
+];
+function lessonDisplayTitle(lesson) {
+  return lesson.title.replace(/^Lição \d+ — /, '');
+}
+function lessonRowHTML(l) {
+  const done = courseDoneIds.has(l.id);
+  const locked = l.number > 1 && !courseAccess;
+  const state = done ? '✅' : locked ? '🔒' : '▶';
+  return `<li><button type="button" class="lesson-row${locked ? ' locked' : ''}${done ? ' done' : ''}" data-lesson="${l.number}" onclick="openLessonGlobal(${l.number})"><span class="lesson-num">${l.number}</span><span class="lesson-title">${esc(lessonDisplayTitle(l))}</span><span class="lesson-state" aria-label="${done ? 'Concluída' : locked ? 'Bloqueada — precisa de assinatura' : 'Abrir lição'}">${state}</span></button></li>`;
+}
+function renderLessonGroups() {
+  const wrap = document.getElementById('lesson-groups');
+  if (!wrap || !currentCourse) return;
+  // Já montado: só atualiza os estados, sem reconstruir a prova nem o
+  // certificado (uma prova em andamento não pode perder as respostas).
+  if (wrap.dataset.built === '1') { updateLessonGroups(); return; }
+  wrap.dataset.built = '1';
+  wrap.innerHTML = LEVEL_GROUPS.map(g => {
+    const lessons = currentCourse.lessons.filter(l => l.number >= g.from && l.number <= g.to);
+    return `
+    <section class="level-group" data-level="${g.id}">
+      <h4>${g.icon} ${g.name} (${g.range}) — Lições ${g.from}–${g.to} <span class="level-group-progress" data-progress="${g.id}"></span></h4>
+      <ul class="lesson-list">
+        ${lessons.map(l => lessonRowHTML(l)).join('')}
+      </ul>
+      ${g.id === 'avancado' ? `
+      <div class="level-exam">
+        <h4>🎓 Prova do Avançado (C1)</h4>
+        <p class="muted">A prova do Avançado tem 20 questões (15 de múltipla escolha e 5 para digitar a resposta), precisa de 14 acertos e só fica disponível depois de concluir as 30 lições do curso.</p>
+        <div id="exam-gate"><p class="muted">Carregando a prova do Avançado...</p></div>
+        <div id="exam-area"></div>
+        <p id="exam-msg" class="msg"></p>
+        <h4>🎓 Certificado</h4>
+        <p id="cert-progress" class="muted">Carregando seu progresso...</p>
+        <div id="course-cert"></div>
+      </div>` : ''}
+    </section>`;
+  }).join('');
+  updateLessonGroups();
+  markActiveLesson(currentLesson ? currentLesson.number : 1);
+}
+// Atualiza só os estados das linhas (✅ / 🔒) e o progresso de cada
+// nível, sem tocar na prova nem no certificado.
+function updateLessonGroups() {
+  const wrap = document.getElementById('lesson-groups');
+  if (!wrap || !currentCourse) return;
+  for (const g of LEVEL_GROUPS) {
+    const lessons = currentCourse.lessons.filter(l => l.number >= g.from && l.number <= g.to);
+    const done = lessons.filter(l => courseDoneIds.has(l.id)).length;
+    const prog = wrap.querySelector(`[data-progress="${g.id}"]`);
+    if (prog) prog.textContent = `${done}/${lessons.length} lições`;
+  }
+  wrap.querySelectorAll('.lesson-row').forEach(btn => {
+    const n = Number(btn.dataset.lesson);
+    const lesson = currentCourse.lessons.find(l => l.number === n);
+    if (!lesson) return;
+    const done = courseDoneIds.has(lesson.id);
+    const locked = n > 1 && !courseAccess;
+    btn.classList.toggle('locked', locked);
+    btn.classList.toggle('done', done);
+    const state = btn.querySelector('.lesson-state');
+    if (state) {
+      state.textContent = done ? '✅' : locked ? '🔒' : '▶';
+      state.setAttribute('aria-label', done ? 'Concluída' : locked ? 'Bloqueada — precisa de assinatura' : 'Abrir lição');
+    }
+  });
+}
+function markActiveLesson(n) {
+  document.querySelectorAll('#lesson-groups .lesson-row').forEach(btn => btn.classList.toggle('active', Number(btn.dataset.lesson) === n));
 }
 
 async function openCourse(code) {
@@ -643,19 +744,29 @@ async function openCourse(code) {
   if (token) {
     try { courseAccess = !!(await api('/api/access/' + code)).hasAccess; } catch { courseAccess = false; }
   }
+  // Lições já concluídas neste curso (para os ✅ das seções por nível).
+  courseDoneIds = new Set();
+  if (token) {
+    try {
+      const rows = await api('/api/progress');
+      courseDoneIds = new Set(rows.filter(r => r.course_code === code && r.completed).map(r => r.lesson_id));
+    } catch { courseDoneIds = new Set(); }
+  }
   enterCourseMode();
   const first = c.lessons[0];
   const genderLabel = c.characterGender === 'male' ? 'masculina' : 'feminina';
+  const kids = isKidsCourse(c);
+  const ageRange = c.ageRange || '9 a 10 anos';
   $('course-detail').classList.remove('hidden');
   $('course-detail').innerHTML = `
     <p><button class="btn outline" onclick="exitCourseMode()">← Voltar para todos os cursos</button></p>
-    <h2>${c.flag} ${c.name} — com ${c.character}</h2>
-    <p class="muted">${c.city} • ${c.modules} módulos • ${c.lessons.length} lições • 3 níveis</p>
-    ${courseAccess ? '' : `<p class="trial-banner" id="trial-banner">🎉 <strong>1ª lição grátis!</strong> Na Lição 1 você já aprende a se apresentar em ${c.name} — seu nome, de onde você é, e a dizer que está aprendendo o idioma. Para continuar da Lição 2 em diante, assine: <strong>R$ 19,90/mês</strong> só este curso ou <strong>R$ 29,90/mês</strong> todos os cursos, pagando por Pix.</p>`}
+    <h2>${c.flag} ${c.name} — com ${c.character}${kids ? ` <span class="kids-badge">🧒 Kids • ${esc(ageRange)}</span>` : ''}</h2>
+    <p class="muted">${c.city} • ${c.modules} módulos • ${c.lessons.length} lições • 3 níveis${kids ? ` • Para crianças de ${esc(ageRange)}` : ''}</p>
+    ${courseAccess ? '' : `<p class="trial-banner" id="trial-banner">🎉 <strong>1ª lição grátis!</strong> Na Lição 1 você já aprende a se apresentar em ${c.name} — seu nome, de onde você é, e a dizer que está aprendendo o idioma. Para continuar da Lição 2 em diante, assine: <strong>R$ 19,90/mês</strong> só este curso ou <strong>R$ 29,90/mês</strong> todos os 10 cursos, incluindo os Kids, pagando por Pix.</p>`}
     <div id="level-panel"></div>
     <h3>📚 Lições do curso</h3>
     <p class="muted" id="lessons-note">Escolha a lição e estude as frases. A <strong>Lição 1 é grátis</strong> para experimentar${courseAccess ? '' : '; as lições 2 a 30 são pagas e aparecem com 🔒 até você assinar'}. No nível Avançado, o treino da lição também pede para você <strong>DIGITAR</strong> a resposta no idioma.</p>
-    <label class="lesson-select-label">Lição: <select id="lesson-select">${c.lessons.map(l => `<option value="${l.number}">${l.number > 1 && !courseAccess ? '🔒 ' : ''}${l.title}</option>`).join('')}</select></label>
+    <div id="lesson-groups"></div>
     <div id="lesson-area"></div>
     <h3>💬 Converse com ${c.character}</h3>
     <p class="muted">É como uma <strong>videochamada</strong> com ${c.character}, seu professor${c.characterGender === 'male' ? '' : 'a'} de ${c.name}: ${c.characterGender === 'male' ? 'ele' : 'ela'} aparece na tela, como na foto, e conversa com você — responda <strong>falando no microfone</strong> ou <strong>digitando</strong>, como no WhatsApp. ${c.characterGender === 'male' ? 'Ele' : 'Ela'} responde falando em ${c.name}, corrige seus erros com carinho, faz perguntas para a conversa continuar e mostra a tradução em português abaixo.</p>
@@ -669,7 +780,7 @@ async function openCourse(code) {
       </div>
       <div id="vc-screen" class="vc-screen">
         <div id="chat-avatar" class="vc-avatar" title="Professor${c.characterGender === 'male' ? '' : 'a'} de IA — ${c.character}">
-          <img src="/teachers/${c.character.toLowerCase()}.jpg" alt="Rosto do professor de IA ${c.character}" loading="lazy">
+          <img src="/teachers/${c.character.toLowerCase()}.jpg" alt="Rosto do professor de IA ${c.character}" loading="lazy" onerror="this.style.display='none'">
         </div>
         <div class="vc-teacher-name">${c.character}</div>
         <div class="vc-teacher-sub">Professor${c.characterGender === 'male' ? '' : 'a'} de ${c.name} • voz ${genderLabel} • ${c.city}</div>
@@ -714,20 +825,14 @@ async function openCourse(code) {
         <a class="btn primary" href="${c.music.youtube}" target="_blank" rel="noopener">▶ Ouvir no YouTube</a>
         <a class="btn outline" href="${c.music.spotify}" target="_blank" rel="noopener">🎧 Ouvir no Spotify</a>
       </p>
-    </div>` : '<p class="muted">Música em breve.</p>'}
-    <h3>🎓 Certificado</h3>
-    <p id="cert-progress" class="muted">Carregando seu progresso...</p>
-    <div id="exam-gate"><p class="muted">Carregando a prova do Avançado...</p></div>
-    <div id="exam-area"></div>
-    <p id="exam-msg" class="msg"></p>
-    <div id="course-cert"></div>
-    <p class="muted">A prova do Avançado tem 20 questões (15 de múltipla escolha e 5 para digitar a resposta), precisa de 14 acertos e só fica disponível depois de concluir as 30 lições do curso.</p>`;
+    </div>` : '<p class="muted">Música em breve.</p>'}`;
   // Lição exibida + treino da lição: o aluno escolhe a lição no seletor
   // (as 30 lições) e vê as frases e o treino dela. No Avançado, o treino
   // inclui uma pergunta para DIGITAR a resposta no idioma.
   function showLesson(n) {
     const lesson = c.lessons.find(l => l.number === n) || c.lessons[0];
     currentLesson = lesson;
+    markActiveLesson(lesson.number);
     const area = document.getElementById('lesson-area');
     if (!area) return;
     // Lição paga sem assinatura: mostra o bloqueio com preços e Pix,
@@ -750,7 +855,10 @@ async function openCourse(code) {
       <p><button class="btn primary" onclick="completeLesson('${c.code}', '${lesson.id}')">Concluir lição e salvar progresso</button></p>
       <p id="lesson-msg" class="msg"></p>`;
   }
-  document.getElementById('lesson-select').addEventListener('change', e => showLesson(Number(e.target.value)));
+  // Abre uma lição a partir das seções por nível (também usado pelo
+  // botão "Continuar" da Lição 1 e pelo link direto ?lesson=N).
+  openLessonGlobal = n => showLesson(n);
+  renderLessonGroups();
   rerenderCurrentLesson = () => showLesson(currentLesson ? currentLesson.number : 1);
   showLesson(1);
   document.getElementById('autospeak-toggle').addEventListener('change', e => {
@@ -857,8 +965,7 @@ async function completeLesson(courseCode, lessonId) {
     msgEl.innerHTML = `🎉 <strong>Parabéns! Você já consegue se apresentar em ${currentCourse.name}!</strong><br>Na Lição 2 você vai falar da sua família, pedir comida e fazer sua primeira conversa completa — e ainda faltam 29 lições até o certificado. <button id="lesson1-continue" class="btn primary">Quero continuar — ver a Lição 2 →</button>${gainLine ? `<p class="study-stats-line">${gainLine}</p>` : ''}`;
     const btn = document.getElementById('lesson1-continue');
     if (btn) btn.addEventListener('click', () => {
-      const sel = document.getElementById('lesson-select');
-      if (sel) { sel.value = '2'; sel.dispatchEvent(new Event('change')); }
+      if (typeof openLessonGlobal === 'function') openLessonGlobal(2);
       const area = document.getElementById('lesson-area');
       if (area) area.scrollIntoView();
     });
@@ -1035,7 +1142,7 @@ async function loadProfileHeader() {
       ${nextHTML}
     </div>
     <div class="profile-actions">
-      <button class="btn outline" type="button" onclick="openSettings()">⚙️ Editar perfil</button>
+      <button class="btn outline" type="button" onclick="document.getElementById('settings-name-form').scrollIntoView({behavior:'smooth',block:'center'});document.getElementById('settings-name-input').focus()">✏️ Alterar nome</button>
       <button class="btn outline" type="button" onclick="document.getElementById('certificates').scrollIntoView()">🎓 Meus certificados</button>
     </div>
     ${coursesHTML}`;
@@ -1221,13 +1328,88 @@ async function cancelSubscription(id, btn) {
     if (row) row.insertAdjacentHTML('beforeend', `<p class="owner-error">${esc(e.message || 'Não foi possível cancelar. Tente de novo.')}</p>`);
   }
 }
-// ---------- Configurações (dentro da conta) ----------
-// Abre a conta e rola até a seção de configurações.
-function openSettings() {
+// ---------- Menu "⋮" da conta (topo, só logado) ----------
+// Abre um menu suspenso com 4 opções; cada uma mostra SÓ o seu painel
+// dentro da conta — os painéis ficam escondidos até serem escolhidos.
+function closeAccountMenu() {
+  const m = $('account-menu');
+  if (m) m.classList.add('hidden');
+  const b = $('account-menu-btn');
+  if (b) b.setAttribute('aria-expanded', 'false');
+}
+function toggleAccountMenu() {
+  if (!user) return;
+  const m = $('account-menu');
+  if (!m) return;
+  if (m.classList.contains('hidden')) {
+    closeNavMenu();
+    m.classList.remove('hidden');
+    $('account-menu-btn').setAttribute('aria-expanded', 'true');
+  } else {
+    closeAccountMenu();
+  }
+}
+// Os 4 painéis da conta: só um aparece por vez, quando escolhido no ⋮.
+// Cada painel carrega os seus dados na hora de aparecer — nada é
+// carregado à toa em cada login.
+function showAccountPanel(name) {
   if (!user) { showLogin(); return; }
-  showAccount();
-  const el = $('settings');
-  if (el) el.scrollIntoView();
+  closeAccountMenu();
+  // Dentro de um curso, a conta está escondida: sai do curso e mostra a conta.
+  if (document.body.classList.contains('course-mode')) exitCourseMode();
+  else showAccount();
+  document.querySelectorAll('.account-panel').forEach(p => p.classList.add('hidden'));
+  const panel = $('panel-' + name);
+  if (!panel) return;
+  panel.classList.remove('hidden');
+  if (name === 'profile') loadPanelProfile();
+  if (name === 'preferences') loadPanelPreferences();
+  if (name === 'plan') loadPanelPlan();
+  panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+// "Meu perfil": cartão do perfil + alterar nome + apagar conta.
+async function loadPanelProfile() {
+  loadProfileHeader();
+  // A conta do dono não pode ser apagada por aqui: o botão some e entra
+  // um aviso no lugar.
+  const deleteArea = $('settings-delete-area');
+  if (deleteArea && isOwner()) deleteArea.innerHTML = '<p class="muted">A conta do dono da escola não pode ser apagada por aqui — ela é necessária para o Painel do dono.</p>';
+  try {
+    const me = await api('/api/me');
+    const u = me.user || {};
+    const nameInput = $('settings-name-input');
+    if (nameInput && document.activeElement !== nameInput) nameInput.value = u.name || user.name || '';
+  } catch { /* sem perfil carregado: o cartão mostra o que deu */ }
+}
+// "Preferências": estado atual da voz do professor.
+function loadPanelPreferences() {
+  const voiceToggle = $('settings-autospeak');
+  if (voiceToggle) voiceToggle.checked = autoSpeak;
+}
+// "Meu plano": o que o aluno já tem (ativo, aguardando ou nada).
+async function loadPanelPlan() {
+  const planBox = $('settings-plan');
+  if (!planBox || !user) return;
+  try {
+    const me = await api('/api/me');
+    const subs = me.subscriptions || [];
+    if (!subs.length) {
+      planBox.innerHTML = '<p class="muted">Você ainda não tem um plano. Escolha um curso ou todos os cursos na área de preços e pague por Pix — a 1ª lição é grátis.</p>';
+      return;
+    }
+    let courses = [];
+    try { courses = await api('/api/courses'); } catch { courses = []; }
+    const courseName = code => {
+      const c = courses.find(x => x.code === code);
+      return c ? c.name : (code || '');
+    };
+    const fmtBRL = v => Number(v / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const statusLabel = { pending: '⏳ Aguardando liberação', active: '✅ Ativo', cancelled: '🚫 Cancelado' };
+    planBox.innerHTML = subs.map(s => {
+      const label = s.plan === 'all' ? 'Todos os cursos' : courseName(s.course_code);
+      return `<p><strong>${esc(label)}</strong> — ${fmtBRL(s.price_cents)} • ${statusLabel[s.status] || esc(s.status)}</p>`;
+    }).join('');
+  } catch { planBox.innerHTML = '<p class="muted">Não consegui carregar seu plano agora. Tente de novo em alguns minutos.</p>'; }
 }
 // Formata a data de cadastro (SQLite 'YYYY-MM-DD HH:MM:SS' ou ISO do
 // Postgres) sem deixar o fuso mudar o dia.
@@ -1238,48 +1420,6 @@ function formatMemberSince(value) {
   else d = new Date(value);
   if (Number.isNaN(d.getTime())) return '—';
   return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
-}
-// Carrega o perfil, o plano e as preferências na seção de configurações.
-async function loadSettings() {
-  const box = $('settings');
-  if (!box || !user) return;
-  // Preferência da voz: mostra o estado atual da chave já usada no curso.
-  const voiceToggle = $('settings-autospeak');
-  if (voiceToggle) voiceToggle.checked = autoSpeak;
-  // A conta do dono não pode ser apagada por aqui: o botão some e entra
-  // um aviso no lugar.
-  const deleteArea = $('settings-delete-area');
-  if (deleteArea && isOwner()) deleteArea.innerHTML = '<p class="muted">A conta do dono da escola não pode ser apagada por aqui — ela é necessária para o Painel do dono.</p>';
-  try {
-    const me = await api('/api/me');
-    const u = me.user || {};
-    $('settings-name').textContent = u.name || user.name || '—';
-    $('settings-email').textContent = u.email || user.email || '—';
-    $('settings-since').textContent = formatMemberSince(u.created_at);
-    const nameInput = $('settings-name-input');
-    if (nameInput && !document.activeElement.isSameNode?.(nameInput)) nameInput.value = u.name || user.name || '';
-    // Meu plano: o que o aluno já tem (ativo, aguardando ou nada).
-    const planBox = $('settings-plan');
-    if (planBox) {
-      const subs = me.subscriptions || [];
-      if (!subs.length) {
-        planBox.innerHTML = '<p class="muted">Você ainda não tem um plano. Escolha um curso ou todos os cursos na área de preços e pague por Pix — a 1ª lição é grátis.</p>';
-      } else {
-        let courses = [];
-        try { courses = await api('/api/courses'); } catch { courses = []; }
-        const courseName = code => {
-          const c = courses.find(x => x.code === code);
-          return c ? c.name : (code || '');
-        };
-        const fmtBRL = v => Number(v / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-        const statusLabel = { pending: '⏳ Aguardando liberação', active: '✅ Ativo', cancelled: '🚫 Cancelado' };
-        planBox.innerHTML = subs.map(s => {
-          const label = s.plan === 'all' ? 'Todos os cursos' : courseName(s.course_code);
-          return `<p><strong>${esc(label)}</strong> — ${fmtBRL(s.price_cents)} • ${statusLabel[s.status] || esc(s.status)}</p>`;
-        }).join('');
-      }
-    }
-  } catch { /* sem perfil carregado: a seção fica com os traços */ }
 }
 // Trocar o nome: salva no servidor e atualiza as boas-vindas na hora.
 $('settings-name-form').addEventListener('submit', async e => {
@@ -1292,7 +1432,6 @@ $('settings-name-form').addEventListener('submit', async e => {
     user = r.user;
     localStorage.setItem('lingoup_user', JSON.stringify(user));
     $('account-title').textContent = 'Bem-vindo(a), ' + user.name + '!';
-    $('settings-name').textContent = user.name;
     if (typeof loadProfileHeader === 'function') loadProfileHeader();
     msg.textContent = r.message || 'Nome alterado com sucesso!';
     if (typeof setupTestimonialForm === 'function' && setupTestimonialForm.sync) setupTestimonialForm.sync();
@@ -1353,6 +1492,8 @@ async function confirmDeleteAccount(btn) {
   try {
     await api('/api/account', { method: 'DELETE', body: JSON.stringify({ password }) });
     // Conta apagada: sai automaticamente e volta ao início do site.
+    closeNavMenu();
+    closeAccountMenu();
     token = ''; user = null;
     localStorage.removeItem('lingoup_token'); localStorage.removeItem('lingoup_user');
     refreshUserArea();
@@ -1488,6 +1629,9 @@ async function updateCertProgress() {
     const rows = await api('/api/progress');
     const done = rows.filter(r => r.course_code === currentCourse.code && r.completed).length;
     const total = currentCourse.lessons.length;
+    // Mantém os ✅ das seções por nível em dia com o progresso salvo.
+    courseDoneIds = new Set(rows.filter(r => r.course_code === currentCourse.code && r.completed).map(r => r.lesson_id));
+    updateLessonGroups();
     el.textContent = `Seu progresso: ${done} de ${total} lições concluídas. ${done >= total ? 'Curso concluído! Faça a prova do Avançado para receber o certificado. 🎓' : 'Faltam ' + (total - done) + ' lições para o certificado.'}`;
     refreshExamGate();
     // Se o certificado já existe, mostra o botão para ver o certificado
@@ -1645,7 +1789,7 @@ async function loadPaymentMethods() {
 
 // ---------- Pagamento some para quem já pagou ----------
 // O que o aluno logado já tem liberado (GET /api/my-access): plano "all"
-// (todos os 8 cursos) e os cursos do plano "single". A página inicial
+// (todos os 10 cursos) e os cursos do plano "single". A página inicial
 // usa isso para NÃO mostrar o QR Code Pix de um curso/plano que o aluno
 // já pagou: depois de liberado, o pagamento some e as aulas abrem.
 let myAccess = { hasAll: false, courses: [] };
@@ -1680,7 +1824,7 @@ function syncPaymentSection() {
   if (planBox) planBox.classList.toggle('hidden', hideAllPay || covered || !selectedPlan);
   if (note) {
     if (hideAllPay) {
-      note.textContent = '✅ Você já tem acesso a todos os 8 cursos! É só escolher um curso e começar a estudar — sem pagar de novo.';
+      note.textContent = '✅ Você já tem acesso a todos os 10 cursos! É só escolher um curso e começar a estudar — sem pagar de novo.';
       note.classList.remove('hidden');
     } else if (covered) {
       note.textContent = '✅ Você já tem acesso a ' + (selectedCourseName || 'este curso') + '! É só entrar no curso e estudar — sem pagar de novo.';
@@ -1714,7 +1858,7 @@ function updateSelectedPlanBox() {
   const methodLabel = 'Pix';
   if (selectedPlan === 'all') {
     $('selected-plan-title').textContent = 'Você escolheu: Todos os cursos';
-    $('selected-plan-text').textContent = 'Acesso completo aos 8 idiomas — R$ 29,90/mês. Pague por ' + methodLabel + ' abaixo.';
+    $('selected-plan-text').textContent = 'Acesso completo aos 10 cursos — 8 idiomas, incluindo Inglês Kids e Espanhol Kids — R$ 29,90/mês. Pague por ' + methodLabel + ' abaixo.';
     $('enter-course-free').textContent = 'Ver os cursos';
   } else {
     $('selected-plan-title').textContent = 'Você escolheu: ' + (selectedCourseName || 'um curso');
@@ -1805,6 +1949,7 @@ function closeNavMenu() {
   if (toggle) toggle.setAttribute('aria-expanded', 'false');
 }
 $('nav-toggle').addEventListener('click', () => {
+  closeAccountMenu();
   const nav = $('main-nav');
   const open = nav.classList.toggle('open');
   $('nav-toggle').setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -1816,13 +1961,25 @@ $('nav-testimonials').addEventListener('click', () => { closeNavMenu(); $('depoi
 $('nav-prices').addEventListener('click', () => { closeNavMenu(); $('prices').scrollIntoView(); });
 $('nav-instagram').addEventListener('click', () => { closeNavMenu(); $('instagram').scrollIntoView(); });
 $('nav-account').addEventListener('click', () => { closeNavMenu(); if (user) showAccount(); else showLogin(); });
-$('nav-settings').addEventListener('click', () => { closeNavMenu(); if (user) openSettings(); else showLogin(); });
 $('nav-owner').addEventListener('click', () => {
   closeNavMenu();
   if (!user) { showLogin(); return; }
   showAccount();
   const panel = $('owner-panel');
   if (panel) panel.scrollIntoView();
+});
+
+// Botão "⋮" do topo: abre/fecha o menu da conta. Toque fora do menu
+// ou Escape fecha; cada opção mostra só o seu painel e fecha o menu.
+$('account-menu-btn').addEventListener('click', () => toggleAccountMenu());
+document.querySelectorAll('#account-menu [data-panel]').forEach(b => b.addEventListener('click', () => showAccountPanel(b.dataset.panel)));
+document.addEventListener('click', e => {
+  const menu = $('account-menu');
+  if (!menu || menu.classList.contains('hidden')) return;
+  if (!e.target.closest('#account-menu') && !e.target.closest('#account-menu-btn')) closeAccountMenu();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeAccountMenu(); closeNavMenu(); }
 });
 
 // ---------- Depoimentos enviados pelos alunos ----------
@@ -1857,7 +2014,7 @@ async function setupTestimonialForm() {
   const box = $('testimonial-form-box');
   const note = $('testimonial-login-note');
   if (!form || !box) return;
-  // Cursos do formulário: os 8 idiomas, vindos da API.
+  // Cursos do formulário: os 10 cursos, vindos da API.
   try {
     const courses = await api('/api/courses');
     $('testimonial-course').innerHTML = courses.map(c => `<option value="${c.code}">${esc(c.name)}</option>`).join('');
@@ -1930,8 +2087,9 @@ loadCourses().then(() => {
   const lesson = Number(params.get('lesson'));
   if (code) openCourse(code).then(() => {
     if (lesson >= 1 && lesson <= 30) {
-      const sel = document.getElementById('lesson-select');
-      if (sel) { sel.value = String(lesson); sel.dispatchEvent(new Event('change')); }
+      if (typeof openLessonGlobal === 'function') openLessonGlobal(lesson);
+      const area = document.getElementById('lesson-area');
+      if (area) area.scrollIntoView();
     }
   }).catch(err => { $('course-detail').innerHTML = '<p>' + err.message + '</p>'; });
 }).catch(err => { $('course-list').innerHTML = '<p>' + err.message + '</p>'; });
@@ -1993,7 +2151,7 @@ function waShowTyping() {
 function waFaq(text) {
   const t = String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   if (/preco|preço|custa|valor|quanto|19,90|19.90|29,90|29.90|mensal/.test(t)) {
-    return 'Os preços são: R$ 19,90/mês para um curso (um idioma à sua escolha) ou R$ 29,90/mês para todos os 8 cursos. O pagamento é por Pix, com a chave Borgex.sualoja@gmail.com. E a 1ª lição de cada curso é grátis, para experimentar antes de assinar. 🙂';
+    return 'Os preços são: R$ 19,90/mês para um curso (um idioma à sua escolha) ou R$ 29,90/mês para todos os 10 cursos (8 idiomas, incluindo Inglês Kids e Espanhol Kids). O pagamento é por Pix, com a chave Borgex.sualoja@gmail.com. E a 1ª lição de cada curso é grátis, para experimentar antes de assinar. 🙂';
   }
   if (/pix|pagamento|pagar|cartao|debito|credito/.test(t)) {
     return 'O pagamento é somente por Pix, com a chave Borgex.sualoja@gmail.com (também tem o QR Code na área de pagamento do site). O pagamento por Pix é manual: a escola confere e libera o acesso. 🙂';
@@ -2005,7 +2163,7 @@ function waFaq(text) {
     return 'A 1ª lição de cada curso é grátis! 🎉 É só criar sua conta no site, escolher o idioma e começar — sem pagar nada. As lições 2 a 30 são pagas (R$ 19,90 um curso ou R$ 29,90 todos os cursos).';
   }
   if (/idioma|curso|quais|lingua/.test(t)) {
-    return 'São 8 idiomas: inglês, espanhol, português, francês, ucraniano, alemão, árabe e japonês. Cada curso vai do zero ao avançado, com 15 módulos e 30 lições, e um professor de IA para conversar em cada idioma. 🌍';
+    return 'São 8 idiomas em 10 cursos: inglês, espanhol, português, francês, ucraniano, alemão, árabe e japonês, mais Inglês Kids e Espanhol Kids para crianças de 9 a 10 anos. Cada curso vai do zero ao avançado, com 15 módulos e 30 lições, e um professor de IA para conversar em cada idioma. 🌍';
   }
   if (/como funciona|horario|estudar|aula/.test(t)) {
     return 'Você estuda no seu ritmo, 100% online: 30 lições por curso, do Iniciante ao Avançado, com frases, pronúncia, leitura, música do país e conversa com o professor de IA. No final, prova e certificado. 📚';
@@ -2066,7 +2224,7 @@ function waToggle(open) {
   panel.classList.toggle('hidden', !willOpen);
   if (willOpen && !waGreeted) {
     waGreeted = true;
-    waAddMessage('char', 'Olá! 👋 Sou a Assistente IA da LINGOUP IDIOMAS. Posso falar sobre os 8 cursos, os preços (R$ 19,90 um curso, R$ 29,90 todos os cursos), a 1ª lição grátis e o certificado. O que você quer saber?', '', null);
+    waAddMessage('char', 'Olá! 👋 Sou a Assistente IA da LINGOUP IDIOMAS. Posso falar sobre os 10 cursos (8 idiomas, incluindo os Kids), os preços (R$ 19,90 um curso, R$ 29,90 todos os cursos), a 1ª lição grátis e o certificado. O que você quer saber?', '', null);
   }
   if (willOpen) { const input = $('wa-input'); if (input) input.focus(); }
 }

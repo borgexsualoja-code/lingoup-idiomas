@@ -45,10 +45,16 @@
     <button id="nav-prices">Preços</button>
     <button id="nav-instagram">Instagram</button>
     <button id="nav-account">Minha Conta</button>
-    <button id="nav-settings" class="hidden">Configurações</button>
     <button id="nav-owner" class="hidden">Painel do dono</button>
     <span id="user-area"></span>
   </nav>
+  <button id="account-menu-btn" class="hidden" aria-label="Menu da conta" aria-haspopup="true" aria-expanded="false" title="Menu da conta">⋮</button>
+  <div id="account-menu" class="account-menu hidden" role="menu" aria-label="Menu da conta">
+    <button type="button" data-panel="profile" role="menuitem">👤 Meu perfil</button>
+    <button type="button" data-panel="password" role="menuitem">🔑 Trocar senha</button>
+    <button type="button" data-panel="preferences" role="menuitem">⚙️ Preferências</button>
+    <button type="button" data-panel="plan" role="menuitem">💳 Meu plano</button>
+  </div>
 </header>
 
 <main>
@@ -58,13 +64,14 @@
       <div>
         <h1>Aprenda um idioma <span class="hl">do zero ao avançado</span></h1>
         <p class="hero-slogan">O mundo fala, você conquista.</p>
-        <p class="lead">8 idiomas, lições de 50 minutos, provas por nível e certificado no final. Converse abertamente com um professor de IA em cada idioma — por voz ou digitando.</p>
+        <p class="lead">8 idiomas em 10 cursos, lições de 50 minutos, provas por nível e certificado no final. Converse abertamente com um professor de IA em cada idioma — por voz ou digitando.</p>
         <div class="hero-actions">
           <button class="btn primary" id="cta-start">Começar agora</button>
           <button class="btn outline" id="cta-prices">Ver preços</button>
         </div>
         <div class="hero-stats">
           <div><b>8</b><span>idiomas</span></div>
+          <div><b>10</b><span>cursos, incluindo Kids</span></div>
           <div><b>15</b><span>módulos por curso</span></div>
           <div><b>30</b><span>lições por curso</span></div>
           <div><b>3</b><span>níveis: iniciante a avançado</span></div>
@@ -82,53 +89,56 @@
   <section id="account" class="card hidden">
     <h2 id="account-title">Bem-vindo(a) à LINGOUP IDIOMAS!</h2>
     <p class="muted">Você já está dentro da sua conta. Escolha um curso e continue de onde parou.</p>
-    <div id="profile-header"></div>
     <p>
       <button class="btn primary" onclick="document.getElementById('courses').scrollIntoView()">Ver meus cursos</button>
       <button class="btn outline" onclick="document.getElementById('certificates').scrollIntoView()">Meus certificados</button>
-      <button class="btn outline" onclick="openSettings()">⚙️ Configurações</button>
       <button class="btn outline" onclick="logout()">Sair da conta</button>
     </p>
-    <div id="level-tracker"></div>
-    <div id="owner-panel"></div>
-    <div id="settings">
-      <h3>⚙️ Configurações</h3>
-      <h4>Meu perfil</h4>
-      <p>Nome: <strong id="settings-name">—</strong></p>
-      <p>E-mail: <strong id="settings-email">—</strong> <span class="muted">(o e-mail identifica a sua conta e não pode ser alterado)</span></p>
-      <p>Aluno(a) desde: <span id="settings-since">—</span></p>
-      <form id="settings-name-form">
-        <label class="form-label">Alterar nome
-          <input name="name" id="settings-name-input" maxlength="100" placeholder="Seu nome" required>
-        </label>
-        <button class="btn primary" type="submit">Salvar nome</button>
-      </form>
-      <p id="settings-name-msg" class="msg"></p>
-      <h4>Trocar senha</h4>
-      <form id="settings-password-form">
-        <label class="form-label">Senha atual
-          <input name="currentPassword" type="password" inputmode="numeric" maxlength="6" placeholder="Senha atual (até 6 dígitos)" required>
-        </label>
-        <label class="form-label">Nova senha (no máximo 6 dígitos)
-          <input name="newPassword" type="password" inputmode="numeric" maxlength="6" placeholder="Nova senha (até 6 dígitos)" required>
-        </label>
-        <button class="btn primary" type="submit">Trocar senha</button>
-      </form>
-      <p id="settings-password-msg" class="msg"></p>
-      <h4>Preferências</h4>
-      <label class="autospeak"><input type="checkbox" id="settings-autospeak"> Ouvir as respostas do professor automaticamente</label>
-      <p class="muted">Quando ligada, a voz do professor de cada idioma toca sozinha depois de cada resposta dele.</p>
-      <h4>Meu plano</h4>
-      <div id="settings-plan"><p class="muted">Carregando seu plano...</p></div>
-      <h4>Apagar minha conta</h4>
-      <div class="danger-zone">
-        <p class="muted">Apagar a conta remove para sempre o seu nome, e-mail, progresso, pontos, certificados e assinaturas. Esta ação não pode ser desfeita.</p>
-        <div id="settings-delete-area">
-          <button class="btn danger" id="settings-delete-btn" type="button" onclick="askDeleteAccount()">Apagar minha conta</button>
+    <div id="account-panels">
+      <div id="panel-profile" class="account-panel hidden">
+        <div id="profile-header"></div>
+        <h4>Alterar nome</h4>
+        <form id="settings-name-form">
+          <label class="form-label">Alterar nome
+            <input name="name" id="settings-name-input" maxlength="100" placeholder="Seu nome" required>
+          </label>
+          <button class="btn primary" type="submit">Salvar nome</button>
+        </form>
+        <p id="settings-name-msg" class="msg"></p>
+        <h4>Apagar minha conta</h4>
+        <div class="danger-zone">
+          <p class="muted">Apagar a conta remove para sempre o seu nome, e-mail, progresso, pontos, certificados e assinaturas. Esta ação não pode ser desfeita.</p>
+          <div id="settings-delete-area">
+            <button class="btn danger" id="settings-delete-btn" type="button" onclick="askDeleteAccount()">Apagar minha conta</button>
+          </div>
+          <p id="settings-delete-msg" class="msg"></p>
         </div>
-        <p id="settings-delete-msg" class="msg"></p>
+      </div>
+      <div id="panel-password" class="account-panel hidden">
+        <h3>🔑 Trocar senha</h3>
+        <form id="settings-password-form">
+          <label class="form-label">Senha atual
+            <input name="currentPassword" type="password" inputmode="numeric" maxlength="6" placeholder="Senha atual (até 6 dígitos)" required>
+          </label>
+          <label class="form-label">Nova senha (no máximo 6 dígitos)
+            <input name="newPassword" type="password" inputmode="numeric" maxlength="6" placeholder="Nova senha (até 6 dígitos)" required>
+          </label>
+          <button class="btn primary" type="submit">Trocar senha</button>
+        </form>
+        <p id="settings-password-msg" class="msg"></p>
+      </div>
+      <div id="panel-preferences" class="account-panel hidden">
+        <h3>⚙️ Preferências</h3>
+        <label class="autospeak"><input type="checkbox" id="settings-autospeak"> Ouvir as respostas do professor automaticamente</label>
+        <p class="muted">Quando ligada, a voz do professor de cada idioma toca sozinha depois de cada resposta dele.</p>
+      </div>
+      <div id="panel-plan" class="account-panel hidden">
+        <h3>💳 Meu plano</h3>
+        <div id="settings-plan"><p class="muted">Carregando seu plano...</p></div>
       </div>
     </div>
+    <div id="level-tracker"></div>
+    <div id="owner-panel"></div>
   </section>
 
   <section id="auth" class="card auth-hero">
@@ -161,7 +171,7 @@
   <section id="courses" class="block">
     <div class="sec-head">
       <h2>Nossos cursos</h2>
-      <p>Cada curso vai do zero ao avançado, em três níveis — Iniciante, Intermediário e Avançado — com 15 módulos e 30 lições. Toque em um curso e a página rola direto para o pagamento (Pix), já com esse curso escolhido — e dali mesmo você entra no curso para experimentar a primeira lição de graça.</p>
+      <p>Cada curso vai do zero ao avançado, em três níveis — Iniciante, Intermediário e Avançado — com 15 módulos e 30 lições. São 10 cursos em 8 idiomas, incluindo Inglês Kids e Espanhol Kids, para crianças de 9 a 10 anos. Toque em um curso e a página rola direto para o pagamento (Pix), já com esse curso escolhido — e dali mesmo você entra no curso para experimentar a primeira lição de graça.</p>
     </div>
     <div id="course-list" class="grid"></div>
   </section>
@@ -172,7 +182,7 @@
       <p>Um caminho claro, do primeiro “olá” até o certificado.</p>
     </div>
     <div class="steps">
-      <div class="step"><div class="num">1</div><h3>Escolha o idioma</h3><p>Um curso por R$ 19,90 ou todos os 8 por R$ 29,90. Pagamento por Pix, com a chave da escola.</p></div>
+      <div class="step"><div class="num">1</div><h3>Escolha o idioma</h3><p>Um curso por R$ 19,90 ou todos os 10 cursos por R$ 29,90 — incluindo Inglês Kids e Espanhol Kids. Pagamento por Pix, com a chave da escola.</p></div>
       <div class="step"><div class="num">2</div><h3>Estude as lições</h3><p>30 lições de 50 minutos com frases, tradução e áudio de pronúncia, módulo a módulo, nível a nível.</p></div>
       <div class="step"><div class="num">3</div><h3>Converse e pratique</h3><p>Em cada idioma, um professor de IA com rosto conversa com você na língua que está estudando, com tradução e áudio — por voz ou digitando.</p></div>
       <div class="step"><div class="num">4</div><h3>Provas e certificado</h3><p>Prova ao fim de cada nível. Aprovado no Avançado com 70% ou mais, você recebe o certificado do curso.</p></div>
@@ -216,12 +226,12 @@
         <span class="tag">Mais escolhido</span>
         <h3>Todos os cursos</h3>
         <div class="price">R$ 29,90<small>/mês</small></div>
-        <p class="muted">Acesso completo aos 8 idiomas</p>
+        <p class="muted">Acesso completo aos 10 cursos — 8 idiomas, incluindo Inglês Kids e Espanhol Kids</p>
         <ul>
-          <li>Inglês, espanhol, português, francês, ucraniano, alemão, árabe e japonês</li>
+          <li>Inglês, espanhol, português, francês, ucraniano, alemão, árabe e japonês, mais Inglês Kids e Espanhol Kids (9 a 10 anos)</li>
           <li>15 módulos e 30 lições em cada curso</li>
           <li>Provas e certificados em todos os cursos</li>
-          <li>Conversa com os 8 professores</li>
+          <li>Conversa com os 10 professores</li>
         </ul>
         <button class="btn primary" data-plan="all">Quero todos os cursos</button>
       </div>
