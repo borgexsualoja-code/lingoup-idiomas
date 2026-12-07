@@ -62,6 +62,7 @@ function showAccount() {
   $('account-title').textContent = 'Bem-vindo(a), ' + user.name + '!';
   refreshUserArea();
   loadCertificates();
+  loadProfileHeader();
   loadLevelTracker();
   loadOwnerPanel();
   loadMyAccess();
@@ -941,6 +942,104 @@ async function loadLevelTracker() {
     box.innerHTML = '<h3>📊 Meu nível de estudo</h3>' + statsHTML + perfectHTML + started.map(s => `<h4>${s.flag} ${s.course}</h4>` + levelBarHTML(s)).join('');
   } catch { box.innerHTML = ''; }
 }
+// ---------- Perfil do aluno (cartão no topo da conta) ----------
+// Reúne num só cartão o que hoje estava espalhado pela conta: foto com
+// as iniciais do nome, nome, e-mail, desde quando é aluno, pontos e
+// sequência, plano e o botão para continuar de onde parou. Usa só dados
+// que o site já tem (GET /api/me, /api/study-stats e
+// /api/progress/summary); se algum deles falhar, o cartão mostra o que
+// deu para carregar, sem apagar o resto da conta.
+function profileInitials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '👤';
+  return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
+}
+// Abre o curso numa aba nova, já na lição indicada (?course=xx&lesson=N).
+function continueCourse(code, lesson) {
+  const n = Number(lesson);
+  const q = '?course=' + encodeURIComponent(code) + (n >= 1 && n <= 30 ? '&lesson=' + n : '');
+  window.open(location.pathname + q, '_blank', 'noopener');
+}
+async function loadProfileHeader() {
+  const box = $('profile-header');
+  if (!box || !user || !token) { if (box) box.innerHTML = ''; return; }
+  let me = null, stats = null, summaries = [], certCount = null;
+  try { me = await api('/api/me'); } catch { me = null; }
+  try { stats = await api('/api/study-stats'); } catch { stats = null; }
+  try { summaries = await api('/api/progress/summary'); } catch { summaries = []; }
+  try { const certs = await api('/api/certificates'); certCount = certs.count; } catch { certCount = null; }
+  const u = (me && me.user) || user;
+  const name = u.name || user.name || 'Aluno(a)';
+  const since = formatMemberSince(u.created_at);
+  const subs = (me && me.subscriptions) || [];
+  const active = subs.filter(s => s.status === 'active');
+  const pending = subs.filter(s => s.status === 'pending');
+  const courseName = code => { const s = (summaries || []).find(x => x.courseCode === code); return s ? s.course : (code || ''); };
+  // Preços publicados do site: R$ 19,90/mês um curso, R$ 29,90/mês todos.
+  const planText = active.length
+    ? (active.some(s => s.plan === 'all')
+      ? '✅ Plano: Todos os cursos — R$ 29,90/mês'
+      : '✅ Plano: ' + active.length + (active.length === 1 ? ' curso' : ' cursos') + ' (' + active.map(s => esc(courseName(s.course_code))).join(', ') + ') — R$ 19,90/mês')
+    : pending.length ? '⏳ Aguardando liberação (Pix) — ' + (pending.some(s => s.plan === 'all') ? 'Todos os cursos' : pending.map(s => esc(courseName(s.course_code))).join(', '))
+    : 'Sem plano ativo — 1ª lição grátis em qualquer curso';
+  const started = (summaries || []).filter(s => s.done > 0).sort((a, b) => b.done - a.done);
+  const next = started.find(s => !s.completed) || started[0] || null;
+  let nextHTML = '';
+  if (next) {
+    const nextLesson = next.completed ? null : Math.min(next.done + 1, next.total);
+    const hasAccess = active.some(s => s.plan === 'all' || s.course_code === next.courseCode);
+    const label = next.completed
+      ? `🎓 ${esc(next.course)} concluído — fazer a prova do Avançado`
+      : nextLesson === 1 ? `▶ Começar ${esc(next.course)} — Lição 1 grátis`
+      : hasAccess ? `▶ Continuar ${esc(next.course)} — Lição ${nextLesson} de ${next.total}`
+      : `🔒 ${esc(next.course)} — Lição ${nextLesson} de ${next.total} (ver planos)`;
+    nextHTML = `<p class="profile-next"><button class="btn primary" type="button" onclick="continueCourse('${esc(next.courseCode)}', ${nextLesson || 0})">${label}</button></p>`;
+  } else {
+    nextHTML = `<p class="profile-next muted">Você ainda não começou nenhum curso — a 1ª lição é grátis.</p><p class="profile-next"><button class="btn primary" type="button" onclick="document.getElementById('courses').scrollIntoView()">Escolher um curso</button></p>`;
+  }
+  const chips = stats
+    ? `<span>⭐ <b>${stats.points}</b> pontos</span><span>🔥 <b>${stats.streakDays}</b> ${pluralPt(stats.streakDays, 'dia seguido', 'dias seguidos')}</span><span class="muted">🏆 recorde: ${stats.bestStreak} ${pluralPt(stats.bestStreak, 'dia', 'dias')}</span><span>📚 <b>${stats.lessonsCompleted}</b> ${pluralPt(stats.lessonsCompleted, 'lição concluída', 'lições concluídas')}</span>${certCount == null ? '' : `<span>🎓 <b>${certCount}</b> ${pluralPt(certCount, 'certificado', 'certificados')}</span>`}`
+    : '';
+  // Selos "acertou tudo" na 1ª lição (mesmos do nível de estudo): ficam
+  // também no cartão do perfil, para o aluno ver logo ao entrar.
+  const perfectHTML = (stats && stats.perfectLessons && stats.perfectLessons.length)
+    ? stats.perfectLessons.map(p => {
+        const sum = (summaries || []).find(s => s.courseCode === p.courseCode);
+        const label = sum ? sum.flag + ' ' + sum.course : p.courseName;
+        return `<p class="perfect-badge">🌟 Acertou tudo na 1ª lição de ${esc(label)}</p>`;
+      }).join('')
+    : '';
+  // Progresso por curso dentro do cartão: cursos começados ou com acesso
+  // ativo (plano "all" ou single do curso). Curso sem acesso e sem lição
+  // feita nem aparece aqui — o aluno o encontra na lista de cursos.
+  const hasAccessTo = s => active.some(a => a.plan === 'all' || a.course_code === s.courseCode);
+  const profileCourses = (summaries || []).filter(s => s.done > 0 || hasAccessTo(s)).sort((a, b) => b.done - a.done);
+  const coursesHTML = '<div class="profile-courses"><h4>📚 Meu progresso</h4>' + (profileCourses.length
+    ? profileCourses.map(s => `
+      <div class="profile-course-row">
+        <div class="profile-course-head"><span>${s.flag} <b>${esc(s.course)}</b> <span class="muted">• ${esc(s.currentLevel.name)} (${esc(s.currentLevel.range)})</span></span><span><b>${s.done}/${s.total}</b> lições • <b>${s.percent}%</b></span></div>
+        ${s.done > 0
+          ? `<div class="level-bar"><div class="level-fill" style="width:${s.percent}%"></div></div>`
+          : '<p class="muted profile-not-started">Ainda não começou — a 1ª lição é grátis.</p>'}
+      </div>`).join('')
+    : '<p class="muted">Ainda não começou nenhum curso — a 1ª lição é grátis em qualquer idioma.</p>') + '</div>';
+  box.innerHTML = `
+    <h3 class="profile-title">👤 Meu perfil</h3>
+    <div class="profile-avatar" aria-hidden="true">${esc(profileInitials(name))}</div>
+    <div class="profile-info">
+      <h3>${esc(name)}</h3>
+      <p class="muted">${esc(u.email || user.email || '')}${since && since !== '—' ? ' • Aluno(a) desde ' + esc(since) : ''}</p>
+      <p>${planText}</p>
+      ${chips ? `<p class="profile-chips">${chips}</p>` : ''}
+      ${perfectHTML}
+      ${nextHTML}
+    </div>
+    <div class="profile-actions">
+      <button class="btn outline" type="button" onclick="openSettings()">⚙️ Editar perfil</button>
+      <button class="btn outline" type="button" onclick="document.getElementById('certificates').scrollIntoView()">🎓 Meus certificados</button>
+    </div>
+    ${coursesHTML}`;
+}
 // ---------- Painel do dono ----------
 // Só aparece para o dono (e-mail Borgex.sualoja@gmail.com): lista quem
 // pagou e aguarda liberação, com um botão "Liberar acesso" por aluno. O
@@ -1194,6 +1293,7 @@ $('settings-name-form').addEventListener('submit', async e => {
     localStorage.setItem('lingoup_user', JSON.stringify(user));
     $('account-title').textContent = 'Bem-vindo(a), ' + user.name + '!';
     $('settings-name').textContent = user.name;
+    if (typeof loadProfileHeader === 'function') loadProfileHeader();
     msg.textContent = r.message || 'Nome alterado com sucesso!';
     if (typeof setupTestimonialForm === 'function' && setupTestimonialForm.sync) setupTestimonialForm.sync();
   } catch (err) { msg.textContent = err.message; }
@@ -1824,8 +1924,16 @@ setupTestimonialForm();
 loadCourses().then(() => {
   // Link direto do curso (?course=en): abre o curso na hora, usado pela
   // nova aba que abre quando o aluno escolhe um curso na conta.
-  const code = new URLSearchParams(location.search).get('course');
-  if (code) openCourse(code).catch(err => { $('course-detail').innerHTML = '<p>' + err.message + '</p>'; });
+  // ?lesson=N (do botão "Continuar" do perfil) já abre direto na lição.
+  const params = new URLSearchParams(location.search);
+  const code = params.get('course');
+  const lesson = Number(params.get('lesson'));
+  if (code) openCourse(code).then(() => {
+    if (lesson >= 1 && lesson <= 30) {
+      const sel = document.getElementById('lesson-select');
+      if (sel) { sel.value = String(lesson); sel.dispatchEvent(new Event('change')); }
+    }
+  }).catch(err => { $('course-detail').innerHTML = '<p>' + err.message + '</p>'; });
 }).catch(err => { $('course-list').innerHTML = '<p>' + err.message + '</p>'; });
 
 // ---------- Botão flutuante de WhatsApp da escola (chat com a IA) ----------
