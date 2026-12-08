@@ -127,9 +127,9 @@ function logout() {
 function openCourseInNewTab(code) {
   window.open(location.pathname + '?course=' + code, '_blank', 'noopener');
 }
-const COURSE_IMAGES = { en: 'assets/ingles.webp', es: 'assets/espanhol.jpg', pt: 'assets/portugues.jpg', fr: 'assets/frances.jpg', uk: 'assets/ucraniano.jpg', de: 'assets/alemao.jpg', ar: 'assets/arabe.jpg', ja: 'assets/japones.jpg' };
+const COURSE_IMAGES = { en: 'assets/ingles.webp', es: 'assets/espanhol.jpg', pt: 'assets/portugues.jpg', fr: 'assets/frances.jpg', uk: 'assets/ucraniano.jpg', de: 'assets/alemao.jpg', ar: 'assets/arabe.jpg', ja: 'assets/japones.jpg', enk: 'assets/ingles-kids.jpg', esk: 'assets/espanhol-kids.jpg' };
 // Cursos Kids (contrato do servidor: kids: true e ageRange no curso):
-// Inglês Kids (enk, Lili) e Espanhol Kids (esk, Max), para 9 a 10 anos.
+// Inglês Kids (enk, Lili) e Espanhol Kids (esk, Max), para 3 a 10 anos.
 // O código entra como reserva, caso o campo kids ainda não venha na API.
 function isKidsCourse(c) {
   return !!c && (c.kids === true || c.code === 'enk' || c.code === 'esk');
@@ -143,7 +143,7 @@ async function loadCourses() {
   }
   $('course-list').innerHTML = courses.map(c => {
     const kids = isKidsCourse(c);
-    const ageRange = c.ageRange || '9 a 10 anos';
+    const ageRange = c.ageRange || '3 a 10 anos';
     return `
     <div class="course${kids ? ' kids' : ''}" onclick="handleCourseTap('${c.code}', '${c.name.replace(/'/g, "\\'")}')" onkeydown="if(event.key==='Enter')handleCourseTap('${c.code}', '${c.name.replace(/'/g, "\\'")}')" role="link" tabindex="0" title="Toque para ver o pagamento deste curso">
       ${COURSE_IMAGES[c.code] ? `<img src="${COURSE_IMAGES[c.code]}" alt="Foto de ${c.city}" loading="lazy">` : `<div class="course-img-ph">${c.flag}</div>`}
@@ -756,7 +756,7 @@ async function openCourse(code) {
   const first = c.lessons[0];
   const genderLabel = c.characterGender === 'male' ? 'masculina' : 'feminina';
   const kids = isKidsCourse(c);
-  const ageRange = c.ageRange || '9 a 10 anos';
+  const ageRange = c.ageRange || '3 a 10 anos';
   $('course-detail').classList.remove('hidden');
   $('course-detail').innerHTML = `
     <p><button class="btn outline" onclick="exitCourseMode()">← Voltar para todos os cursos</button></p>
