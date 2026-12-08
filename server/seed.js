@@ -1,5 +1,5 @@
 // Dados-base da LINGOUP IDIOMAS.
-// Estrutura: 10 cursos (8 idiomas para adultos + 2 Kids, 9 a 10 anos)
+// Estrutura: 10 cursos (8 idiomas para adultos + 2 Kids, 3 a 10 anos)
 // x 3 níveis (Iniciante, Intermediário, Avançado)
 // x 5 módulos por nível = 15 módulos, 30 lições por idioma.
 // Cada uma das 30 lições tem 12 frases com tradução, quiz com 4
@@ -17,8 +17,8 @@ const LANGUAGES = [
   { code: 'de', name: 'Alemão',    flag: '🇩🇪', city: 'Berlim',       character: 'Felix', characterGender: 'male',   lang: 'de-DE', priceNote: 'Deutsch' },
   { code: 'ar', name: 'Árabe',     flag: '🇸🇦', city: 'Cairo',        character: 'Layla', characterGender: 'female', lang: 'ar-SA', priceNote: 'العربية' },
   { code: 'ja', name: 'Japonês',   flag: '🇯🇵', city: 'Tóquio',       character: 'Kenji', characterGender: 'male',   lang: 'ja-JP', priceNote: '日本語' },
-  { code: 'enk', name: 'Inglês Kids', flag: '🇺🇸', city: 'Nova York',    character: 'Lili',  characterGender: 'female', lang: 'en-US', priceNote: 'English Kids', kids: true, ageRange: '9 a 10 anos' },
-  { code: 'esk', name: 'Espanhol Kids', flag: '🇪🇸', city: 'Madri',       character: 'Max',   characterGender: 'male',   lang: 'es-ES', priceNote: 'Español Kids', kids: true, ageRange: '9 a 10 anos' },
+  { code: 'enk', name: 'Inglês Kids', flag: '🇺🇸', city: 'Nova York',    character: 'Lili',  characterGender: 'female', lang: 'en-US', priceNote: 'English Kids', kids: true, ageRange: '3 a 10 anos' },
+  { code: 'esk', name: 'Espanhol Kids', flag: '🇪🇸', city: 'Madri',       character: 'Max',   characterGender: 'male',   lang: 'es-ES', priceNote: 'Español Kids', kids: true, ageRange: '3 a 10 anos' },
 ];
 
 const LEVELS = [
@@ -465,14 +465,14 @@ const BEGINNER_DIALOGUES = {
     [["A", "すみません、駅はどこですか？", "Com licença, onde fica a estação?"], ["B", "駅はこの近く、右側です。", "A estação fica perto daqui, à direita."], ["A", "ありがとうございます！", "Muito obrigado(a)!"], ["B", "どういたしまして。よい一日を！", "Por nada. Tenha um bom dia!"]]
   ],
   enk: [
-    [["A", "Hello! My name is Lili. What is your name?", "Olá! Meu nome é Lili. Qual é o seu nome?"], ["B", "My name is ... . Nice to meet you!", "Meu nome é ... . Prazer em conhecer você!"], ["A", "Nice to meet you too! How old are you?", "Prazer em conhecer você também! Quantos anos você tem?"], ["B", "I am nine years old. I love English!", "Eu tenho nove anos. Eu amo inglês!"]],
+    [["A", "Hello! My name is Lili. What is your name?", "Olá! Meu nome é Lili. Qual é o seu nome?"], ["B", "My name is ... . Nice to meet you!", "Meu nome é ... . Prazer em conhecer você!"], ["A", "Nice to meet you too! Where are you from?", "Prazer em conhecer você também! De onde você é?"], ["B", "I am from Brazil. I love English!", "Eu sou do Brasil. Eu amo inglês!"]],
     [["A", "What is your favorite color?", "Qual é a sua cor favorita?"], ["B", "My favorite color is blue. And yours?", "Minha cor favorita é azul. E a sua?"], ["A", "I like red! One, two, three red balloons!", "Eu gosto de vermelho! Um, dois, três balões vermelhos!"], ["B", "I see three balloons! Red, blue and yellow!", "Eu vejo três balões! Vermelho, azul e amarelo!"]],
     [["A", "This is my family. This is my mom and my dad.", "Esta é a minha família. Esta é a minha mãe e este é o meu pai."], ["B", "How many people are in your family?", "Quantas pessoas há na sua família?"], ["A", "Four people: my mom, my dad, my little brother and me.", "Quatro pessoas: minha mãe, meu pai, meu irmãozinho e eu."], ["B", "I love my family too!", "Eu também amo a minha família!"]],
     [["A", "What is your favorite toy?", "Qual é o seu brinquedo favorito?"], ["B", "My favorite toy is my teddy bear. His name is Teddy.", "Meu brinquedo favorito é o meu ursinho. O nome dele é Teddy."], ["A", "I like my ball. I play with my ball at school.", "Eu gosto da minha bola. Eu brinco com a minha bola na escola."], ["B", "Let’s play together at school tomorrow!", "Vamos brincar juntos na escola amanhã!"]],
     [["A", "Do you have a pet?", "Você tem um animal de estimação?"], ["B", "Yes! I have a dog. His name is Buddy.", "Sim! Eu tenho um cachorro. O nome dele é Buddy."], ["A", "I love dogs! Do you like ice cream?", "Eu amo cachorros! Você gosta de sorvete?"], ["B", "Yes! I love chocolate ice cream!", "Sim! Eu amo sorvete de chocolate!"]]
   ],
   esk: [
-    [["A", "¡Hola! Me llamo Max. ¿Cómo te llamas?", "Olá! Meu nome é Max. Qual é o seu nome?"], ["B", "Me llamo ... . ¡Mucho gusto!", "Meu nome é ... . Prazer em conhecer você!"], ["A", "¡Mucho gusto! ¿Cuántos años tienes?", "Prazer em conhecer você também! Quantos anos você tem?"], ["B", "Tengo nueve años. ¡Me encanta el español!", "Eu tenho nove anos. Eu amo espanhol!"]],
+    [["A", "¡Hola! Me llamo Max. ¿Cómo te llamas?", "Olá! Meu nome é Max. Qual é o seu nome?"], ["B", "Me llamo ... . ¡Mucho gusto!", "Meu nome é ... . Prazer em conhecer você!"], ["A", "¡Mucho gusto! ¿De dónde eres?", "Prazer em conhecer você também! De onde você é?"], ["B", "Soy de Brasil. ¡Me encanta el español!", "Eu sou do Brasil. Eu amo espanhol!"]],
     [["A", "¿Cuál es tu color favorito?", "Qual é a sua cor favorita?"], ["B", "Mi color favorito es el azul. ¿Y el tuyo?", "Minha cor favorita é azul. E a sua?"], ["A", "¡Me gusta el rojo! ¡Uno, dos, tres globos rojos!", "Eu gosto de vermelho! Um, dois, três balões vermelhos!"], ["B", "¡Veo tres globos! ¡Rojo, azul y amarillo!", "Eu vejo três balões! Vermelho, azul e amarelo!"]],
     [["A", "Esta es mi familia. Esta es mi mamá y mi papá.", "Esta é a minha família. Esta é a minha mãe e este é o meu pai."], ["B", "¿Cuántas personas hay en tu familia?", "Quantas pessoas há na sua família?"], ["A", "Cuatro personas: mi mamá, mi papá, mi hermanito y yo.", "Quatro pessoas: minha mãe, meu pai, meu irmãozinho e eu."], ["B", "¡Yo también quiero a mi familia!", "Eu também amo a minha família!"]],
     [["A", "¿Cuál es tu juguete favorito?", "Qual é o seu brinquedo favorito?"], ["B", "Mi juguete favorito es mi osito. Se llama Osito.", "Meu brinquedo favorito é o meu ursinho. O nome dele é Osito."], ["A", "Me gusta mi pelota. Juego con mi pelota en la escuela.", "Eu gosto da minha bola. Eu brinco com a minha bola na escola."], ["B", "¡Vamos a jugar juntos en la escuela mañana!", "Vamos brincar juntos na escola amanhã!"]],
@@ -604,8 +604,8 @@ const LESSON1_PHRASES = {
   enk: [
     ["Hello! I am Lili!", "Olá! Eu sou a Lili!"],
     ["My name is ...", "Meu nome é ..."],
-    ["I am nine years old.", "Eu tenho nove anos."],
-    ["I am ten years old.", "Eu tenho dez anos."],
+    ["I am a student.", "Eu sou aluno(a)."],
+    ["I like to learn!", "Eu gosto de aprender!"],
     ["I am from Brazil.", "Eu sou do Brasil."],
     ["Nice to meet you!", "Prazer em conhecer você!"],
     ["How are you?", "Como você está?"],
@@ -618,8 +618,8 @@ const LESSON1_PHRASES = {
   esk: [
     ["¡Hola! ¡Soy Max!", "Olá! Eu sou o Max!"],
     ["Me llamo ...", "Meu nome é ..."],
-    ["Tengo nueve años.", "Eu tenho nove anos."],
-    ["Tengo diez años.", "Eu tenho dez anos."],
+    ["Soy estudiante.", "Eu sou aluno(a)."],
+    ["¡Me gusta aprender!", "Eu gosto de aprender!"],
     ["Soy de Brasil.", "Eu sou do Brasil."],
     ["¡Mucho gusto!", "Prazer em conhecer você!"],
     ["¿Cómo estás?", "Como você está?"],
@@ -640,8 +640,8 @@ const LESSON1_PRONUNCIATION = {
   de: ["rálô", "irr rái-se ...", "irr kôme aus bra-zílien", "fróit mir", "vi guêt es dir?", "mía guêt es zér gut, dánke", "irr chprérre áin bís-chen dóitch", "irr lérne dóitch", "fílen dank", "bíte", "irr líbe es, dóitch tsu lérnen", "bis balt"],
   ar: ["Marhaban! (lê-se: mar-rá-bam)", "Ismi ... (lê-se: ís-mi)", "Ana min al-Brazil. (lê-se: ána min al-bra-zíl)", "Tasharraftu bima'rifatik! (lê-se: ta-char-ráf-tu bi-ma-ri-fá-tik)", "Kaifa haluk? (lê-se: kêifa rá-luk)", "Ana bikhair jiddan, shukran! (lê-se: ána bi-ráir djíd-dam, chuc-rán)", "Atahaddathu al-qalil min al-'arabiyya. (lê-se: a-ta-rád-da-tu al-ca-líl min al-a-ra-bí-ia)", "Ana ata'allamu al-'arabiyya. (lê-se: ána a-ta-á-la-mu al-a-ra-bí-ia)", "Shukran jazeelan! (lê-se: chuc-rán dja-zí-lam)", "Min fadlik. (lê-se: min fád-lik)", "Uhibbu ta'allum al-'arabiyya! (lê-se: u-ríb-bu ta-á-lum al-a-ra-bí-ia)", "Ila al-liqa! (lê-se: íla al-li-cá)"],
   ja: ["Konnichiwa! (lê-se: con-níti-uá)", "Watashi no namae wa ... desu. (lê-se: uá-tá-chi nô na-máe uá ... dês)", "Watashi wa Burajiru kara kimashita. (lê-se: uá-tá-chi uá bu-rá-jí-ru ká-ra ki-má-chi-tá)", "Hajimemashite! (lê-se: rá-dji-mê-má-chi-tê)", "Ogenki desu ka? (lê-se: ô-guên-ki dês ká)", "Genki desu, arigatou gozaimasu! (lê-se: guên-ki dês, a-ri-gá-tô go-zái-más)", "Nihongo o sukoshi hanasemasu. (lê-se: ni-rôn-gô ô su-kô-chi ra-ná-sê-más)", "Watashi wa Nihongo o benkyou shiteimasu. (lê-se: uá-tá-chi uá ni-rôn-gô ô bên-kiô chi-têi-más)", "Arigatou gozaimasu! (lê-se: a-ri-gá-tô go-zái-más)", "Onegaishimasu. (lê-se: ô-nê-gái-chi-más)", "Nihongo o benkyou suru no ga daisuki desu! (lê-se: ni-rôn-gô ô bên-kiô sú-ru nô gá dai-sú-ki dês)", "Mata ne! (lê-se: má-tá nê)"],
-  enk: ["rélou! ái ém líli", "mái nêim íz ...", "ái ém náin íers óuld", "ái ém tén íers óuld", "ái ém from brã-zíl", "náis tu mít iu", "râu ár iu?", "ái ém répi", "ái lóv ín-glish", "ái ém lér-ning ín-glish", "tchênk iu", "sí iu súm"],
-  esk: ["óla! sói máks", "mê iá-mo ...", "tén-go nuê-vê á-nhos", "tén-go diêis á-nhos", "sói dê bra-zíl", "mú-tcho gús-to", "cô-mo ês-tás?", "ês-tói múi fê-líz", "mê ên-cán-ta êl ês-pa-nhól", "ês-tói a-prên-di-ên-do ês-pa-nhól", "grá-cias", "ás-ta prôn-to"]
+  enk: ["rélou! ái ém líli", "mái nêim íz ...", "ái ém a stiú-dent", "ái láik tu lérn", "ái ém from brã-zíl", "náis tu mít iu", "râu ár iu?", "ái ém répi", "ái lóv ín-glish", "ái ém lér-ning ín-glish", "tchênk iu", "sí iu súm"],
+  esk: ["óla! sói máks", "mê iá-mo ...", "sói ês-tu-diân-te", "mê gús-ta a-prên-dêr", "sói dê bra-zíl", "mú-tcho gús-to", "cô-mo ês-tás?", "ês-tói múi fê-líz", "mê ên-cán-ta êl ês-pa-nhól", "ês-tói a-prên-di-ên-do ês-pa-nhól", "grá-cias", "ás-ta prôn-to"]
 };
 
 // Diálogo de estreia da Lição 1: a primeira conversa do aluno com o
@@ -698,13 +698,13 @@ const LESSON1_DIALOGUES = {
   ],
   enk: [
     ["A", "Hello! I am Lili, your teacher. Welcome to your first lesson!", "Olá! Eu sou a Lili, sua professora. Bem-vindo(a) à sua primeira lição!"],
-    ["B", "Hello, Lili! My name is ... . I am nine years old!", "Olá, Lili! Meu nome é ... . Eu tenho nove anos!"],
+    ["B", "Hello, Lili! My name is ... . I am a student!", "Olá, Lili! Meu nome é ... . Eu sou aluno(a)!"],
     ["A", "Nice to meet you! Where are you from?", "Prazer em conhecer você! De onde você é?"],
     ["B", "I am from Brazil. I love learning English!", "Eu sou do Brasil. Eu amo aprender inglês!"],
   ],
   esk: [
     ["A", "¡Hola! Soy Max, tu profesor. ¡Bienvenido(a) a tu primera clase!", "Olá! Eu sou o Max, seu professor. Bem-vindo(a) à sua primeira aula!"],
-    ["B", "¡Hola, Max! Me llamo ... . ¡Tengo nueve años!", "Olá, Max! Meu nome é ... . Eu tenho nove anos!"],
+    ["B", "¡Hola, Max! Me llamo ... . ¡Soy estudiante!", "Olá, Max! Meu nome é ... . Eu sou aluno(a)!"],
     ["A", "¡Mucho gusto! ¿De dónde eres?", "Prazer em conhecer você também! De onde você é?"],
     ["B", "Soy de Brasil. ¡Me encanta aprender español!", "Eu sou do Brasil. Eu amo aprender espanhol!"],
   ],
@@ -898,14 +898,14 @@ const INTERMEDIATE_DIALOGUES = {
   enk: [
     [["A", "What do you do at school?", "O que você faz na escola?"], ["B", "I read, I write and I play with my friends.", "Eu leio, escrevo e brinco com meus amigos."], ["A", "What is your favorite class?", "Qual é a sua aula favorita?"], ["B", "My favorite class is English! I love to sing in English!", "Minha aula favorita é inglês! Eu amo cantar em inglês!"]],
     [["A", "Who is your best friend?", "Quem é o seu melhor amigo?"], ["B", "My best friend is Sofia. We play together every day.", "Minha melhor amiga é a Sofia. Nós brincamos juntas todos os dias."], ["A", "What do you play?", "Do que vocês brincam?"], ["B", "We play hide and seek and we draw pictures.", "Nós brincamos de esconde-esconde e desenhamos."]],
-    [["A", "When is your birthday?", "Quando é o seu aniversário?"], ["B", "My birthday is in June. I will be ten years old!", "Meu aniversário é em junho. Eu vou fazer dez anos!"], ["A", "What do you want for your birthday?", "O que você quer de aniversário?"], ["B", "I want a bike! A red bike!", "Eu quero uma bicicleta! Uma bicicleta vermelha!"]],
+    [["A", "When is your birthday?", "Quando é o seu aniversário?"], ["B", "My birthday is in June. I will have a party!", "Meu aniversário é em junho. Eu vou ter uma festa!"], ["A", "What do you want for your birthday?", "O que você quer de aniversário?"], ["B", "I want a bike! A red bike!", "Eu quero uma bicicleta! Uma bicicleta vermelha!"]],
     [["A", "Do you want to go to the park?", "Você quer ir ao parque?"], ["B", "Yes! Let’s play on the swing!", "Sim! Vamos brincar no balanço!"], ["A", "I love the slide! It is so fun!", "Eu amo o escorregador! É muito divertido!"], ["B", "Let’s run and play tag!", "Vamos correr e brincar de pega-pega!"]],
     [["A", "Do you like stories?", "Você gosta de histórias?"], ["B", "Yes! My favorite story is about a brave little girl.", "Sim! Minha história favorita é sobre uma menina muito corajosa."], ["A", "I like songs! Let’s sing a song in English!", "Eu gosto de músicas! Vamos cantar uma música em inglês!"], ["B", "Yes! I know a song about colors!", "Sim! Eu sei uma música sobre as cores!"]]
   ],
   esk: [
     [["A", "¿Qué haces en la escuela?", "O que você faz na escola?"], ["B", "Leo, escribo y juego con mis amigos.", "Eu leio, escrevo e brinco com meus amigos."], ["A", "¿Cuál es tu clase favorita?", "Qual é a sua aula favorita?"], ["B", "¡Mi clase favorita es el español! ¡Me encanta cantar en español!", "Minha aula favorita é espanhol! Eu amo cantar em espanhol!"]],
     [["A", "¿Quién es tu mejor amigo?", "Quem é o seu melhor amigo?"], ["B", "Mi mejor amiga es Sofía. Jugamos juntas todos los días.", "Minha melhor amiga é a Sofia. Nós brincamos juntas todos os dias."], ["A", "¿A qué juegan?", "Do que vocês brincam?"], ["B", "Jugamos al escondite y dibujamos.", "Nós brincamos de esconde-esconde e desenhamos."]],
-    [["A", "¿Cuándo es tu cumpleaños?", "Quando é o seu aniversário?"], ["B", "Mi cumpleaños es en junio. ¡Voy a cumplir diez años!", "Meu aniversário é em junho. Eu vou fazer dez anos!"], ["A", "¿Qué quieres para tu cumpleaños?", "O que você quer de aniversário?"], ["B", "¡Quiero una bicicleta! ¡Una bicicleta roja!", "Eu quero uma bicicleta! Uma bicicleta vermelha!"]],
+    [["A", "¿Cuándo es tu cumpleaños?", "Quando é o seu aniversário?"], ["B", "Mi cumpleaños es en junio. ¡Voy a tener una fiesta!", "Meu aniversário é em junho. Eu vou ter uma festa!"], ["A", "¿Qué quieres para tu cumpleaños?", "O que você quer de aniversário?"], ["B", "¡Quiero una bicicleta! ¡Una bicicleta roja!", "Eu quero uma bicicleta! Uma bicicleta vermelha!"]],
     [["A", "¿Quieres ir al parque?", "Você quer ir ao parque?"], ["B", "¡Sí! ¡Vamos a jugar en el columpio!", "Sim! Vamos brincar no balanço!"], ["A", "¡Me encanta el tobogán! ¡Es muy divertido!", "Eu amo o escorregador! É muito divertido!"], ["B", "¡Vamos a correr y a jugar al pilla-pilla!", "Vamos correr e brincar de pega-pega!"]],
     [["A", "¿Te gustan los cuentos?", "Você gosta de histórias?"], ["B", "¡Sí! Mi cuento favorito es sobre una niña muy valiente.", "Sim! Minha história favorita é sobre uma menina muito corajosa."], ["A", "¡Me gustan las canciones! ¡Vamos a cantar una canción en español!", "Eu gosto de músicas! Vamos cantar uma música em espanhol!"], ["B", "¡Sí! ¡Conozco una canción sobre los colores!", "Sim! Eu sei uma música sobre as cores!"]]
   ]
@@ -1163,13 +1163,13 @@ const READINGS = {
   },
   enk: {
     title: 'Lili and the Little Red Balloon',
-    text: 'Lili is a girl from New York. She is nine years old and she loves English. One sunny morning, Lili sees a little red balloon in the park. The balloon says: "Hello, Lili! Let’s play!" Lili laughs and runs after the balloon. She jumps, she sings and she counts: "One, two, three!" Her dog, Buddy, runs with her. At the end of the day, Lili says: "Thank you, little balloon. Today I learned new words in English!" And the balloon flies up to the blue sky.',
-    translation: 'Lili é uma menina de Nova York. Ela tem nove anos e adora inglês. Numa manhã de sol, Lili vê um balãozinho vermelho no parque. O balão diz: "Olá, Lili! Vamos brincar!" Lili ri e corre atrás do balão. Ela pula, canta e conta: "Um, dois, três!" Seu cachorro, Buddy, corre com ela. No fim do dia, Lili diz: "Obrigada, balãozinho. Hoje aprendi palavras novas em inglês!" E o balão voa para o céu azul.',
+    text: 'Lili is a girl from New York. She loves English. One sunny morning, Lili sees a little red balloon in the park. The balloon says: "Hello, Lili! Let’s play!" Lili laughs and runs after the balloon. She jumps, she sings and she counts: "One, two, three!" Her dog, Buddy, runs with her. At the end of the day, Lili says: "Thank you, little balloon. Today I learned new words in English!" And the balloon flies up to the blue sky.',
+    translation: 'Lili é uma menina de Nova York. Ela adora inglês. Numa manhã de sol, Lili vê um balãozinho vermelho no parque. O balão diz: "Olá, Lili! Vamos brincar!" Lili ri e corre atrás do balão. Ela pula, canta e conta: "Um, dois, três!" Seu cachorro, Buddy, corre com ela. No fim do dia, Lili diz: "Obrigada, balãozinho. Hoje aprendi palavras novas em inglês!" E o balão voa para o céu azul.',
   },
   esk: {
     title: 'Max y el globo rojo',
-    text: 'Max es un niño de Madrid. Tiene diez años y le encanta el español. Una mañana de sol, Max ve un globito rojo en el parque. El globito dice: "¡Hola, Max! ¡Vamos a jugar!" Max se ríe y corre detrás del globito. Salta, canta y cuenta: "¡Uno, dos, tres!" Su perro, Toby, corre con él. Al final del día, Max dice: "Gracias, globito. ¡Hoy aprendí palabras nuevas en español!" Y el globito vuela hacia el cielo azul.',
-    translation: 'Max é um menino de Madri. Ele tem dez anos e adora espanhol. Numa manhã de sol, Max vê um balãozinho vermelho no parque. O balão diz: "Olá, Max! Vamos brincar!" Max ri e corre atrás do balão. Ele pula, canta e conta: "Um, dois, três!" Seu cachorro, Toby, corre com ele. No fim do dia, Max diz: "Obrigada, balãozinho. Hoje aprendi palavras novas em espanhol!" E o balão voa para o céu azul.',
+    text: 'Max es un niño de Madrid. Le encanta el español. Una mañana de sol, Max ve un globito rojo en el parque. El globito dice: "¡Hola, Max! ¡Vamos a jugar!" Max se ríe y corre detrás del globito. Salta, canta y cuenta: "¡Uno, dos, tres!" Su perro, Toby, corre con él. Al final del día, Max dice: "Gracias, globito. ¡Hoy aprendí palabras nuevas en español!" Y el globito vuela hacia el cielo azul.',
+    translation: 'Max é um menino de Madri. Ele adora espanhol. Numa manhã de sol, Max vê um balãozinho vermelho no parque. O balão diz: "Olá, Max! Vamos brincar!" Max ri e corre atrás do balão. Ele pula, canta e conta: "Um, dois, três!" Seu cachorro, Toby, corre com ele. No fim do dia, Max diz: "Obrigada, balãozinho. Hoje aprendi palavras novas em espanhol!" E o balão voa para o céu azul.',
   },
 };
 
@@ -1252,7 +1252,7 @@ const MODULE_NAMES = {
   avancado: ['Debates e argumentos', 'Negócios e formalidade', 'Literatura e mídia', 'Nuances e expressões', 'Fluência e revisão'],
 };
 
-// Nomes dos módulos dos cursos Kids (9 a 10 anos): só temas de criança
+// Nomes dos módulos dos cursos Kids (3 a 10 anos): só temas de criança
 // (escola, amigos, festa, parque, histórias) — nunca trabalho, dinheiro,
 // viagens ou negócios, que são os módulos dos cursos de adultos.
 const KIDS_MODULE_NAMES = {

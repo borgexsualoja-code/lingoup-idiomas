@@ -39,6 +39,13 @@ function publicCourse(row) {
   // com o conteúdo atual do seed, sem precisar recriar o banco.
   if (!data.reading) data.reading = READINGS[data.code];
   if (!data.music) data.music = MUSIC[data.code];
+  // Idade dos Kids corrigida para 3 a 10 anos (antes 9 a 10): o seed antigo
+  // gravou a faixa errada no banco, então completa aqui com o valor atual,
+  // sem precisar recriar o banco — igual a leitura/música acima.
+  if (data.kids) data.ageRange = '3 a 10 anos';
+  // Leitura dos Kids corrigida (a Lili e o Max não têm mais idade fixa):
+  // o seed antigo gravou "nine years old"/"diez años" no banco.
+  if (data.kids && data.reading && /nine years old|diez años/.test(data.reading.text || '')) data.reading = READINGS[data.code];
   return {
     code: data.code, name: data.name, flag: data.flag, city: data.city,
     character: data.character, characterGender: data.characterGender || CHARACTER_GENDER[data.character] || 'female', lang: data.lang,
@@ -95,6 +102,10 @@ async function courseData(code) {
   if (!data.characterGender) data.characterGender = CHARACTER_GENDER[data.character] || 'female';
   if (!data.reading) data.reading = READINGS[data.code];
   if (!data.music) data.music = MUSIC[data.code];
+  // Idade dos Kids corrigida para 3 a 10 anos (antes 9 a 10) — ver publicCourse.
+  if (data.kids) data.ageRange = '3 a 10 anos';
+  // Leitura dos Kids corrigida (a Lili e o Max não têm mais idade fixa) — ver publicCourse.
+  if (data.kids && data.reading && /nine years old|diez años/.test(data.reading.text || '')) data.reading = READINGS[data.code];
   return ensureFreshLessons(ensurePronunciation(data));
 }
 async function hasAccess(userId, courseCode) {
