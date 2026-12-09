@@ -312,9 +312,34 @@ app.post('/api/account/change-password', authMiddleware, async (req, res) => {
   await db.run('UPDATE users SET password_hash = ? WHERE id = ?', [hash, req.user.id]);
   res.json({ message: 'Senha alterada com sucesso!' });
 });
+// Apaga TODOS os dados de uma conta (progresso, assinaturas, dias de
+// estudo, provas, selos, certificados e depoimentos) e a conta em si.
+// Usado tanto pela exclusão do próprio aluno quanto pela exclusão feita
+// pelo dono no Painel do dono — o resultado é o mesmo nos dois casos.
+async function deleteUserAccount(userId) {
+  await db.run('DELETE FROM progress WHERE user_id = ?', [userId]);
+  await db.run('DELETE FROM subscriptions WHERE user_id = ?', [userId]);
+  await db.run('DELETE FROM study_days WHERE user_id = ?', [userId]);
+  await db.run('DELETE FROM quiz_attempts WHERE user_id = ?', [userId]);
+  await db.run('DELETE FROM quiz_perfect WHERE user_id = ?', [userId]);
+  await db.run('DELETE FROM certificates WHERE user_id = ?', [userId]);
+  await db.run('DELETE FROM testimonials WHERE user_id = ?', [userId]);
+  await db.run('DELETE FROM users WHERE id = ?', [userId]);
+}
+// Registro das contas excluídas: nome, e-mail, motivo e quem excluiu
+// ('owner' = o dono, no Painel do dono; 'self' = o próprio aluno).
+// O registro fica na tabela account_deletions e aparece no painel.
+async function logAccountDeletion(name, email, reason, deletedBy) {
+  await db.run('INSERT INTO account_deletions (name, email, reason, deleted_by) VALUES (?, ?, ?, ?)',
+    [String(name || ''), String(email || ''), String(reason || ''), deletedBy === 'self' ? 'self' : 'owner']);
+}
 app.delete('/api/account', authMiddleware, async (req, res) => {
-  const { password } = req.body || {};
+  const { password, reason } = req.body || {};
   if (!password) return res.status(400).json({ error: 'Informe sua senha para confirmar.' });
+  // O motivo é obrigatório: sem ele, a conta não é apagada.
+  const cleanReason = String(reason || '').trim();
+  if (!cleanReason) return res.status(400).json({ error: 'Informe o motivo da sua saída para continuar.' });
+  if (cleanReason.length > 500) return res.status(400).json({ error: 'O motivo deve ter até 500 caracteres.' });
   const user = await db.get('SELECT * FROM users WHERE id = ?', [req.user.id]);
   if (!user) return res.status(404).json({ error: 'Conta não encontrada.' });
   if (String(user.email).toLowerCase() === OWNER_EMAIL) {
@@ -323,14 +348,8 @@ app.delete('/api/account', authMiddleware, async (req, res) => {
   if (!(await checkPassword(password, user.password_hash))) {
     return res.status(401).json({ error: 'Senha incorreta. A conta não foi apagada.' });
   }
-  const id = req.user.id;
-  await db.run('DELETE FROM progress WHERE user_id = ?', [id]);
-  await db.run('DELETE FROM subscriptions WHERE user_id = ?', [id]);
-  await db.run('DELETE FROM study_days WHERE user_id = ?', [id]);
-  await db.run('DELETE FROM quiz_attempts WHERE user_id = ?', [id]);
-  await db.run('DELETE FROM certificates WHERE user_id = ?', [id]);
-  await db.run('DELETE FROM testimonials WHERE user_id = ?', [id]);
-  await db.run('DELETE FROM users WHERE id = ?', [id]);
+  await deleteUserAccount(req.user.id);
+  await logAccountDeletion(user.name, user.email, cleanReason, 'self');
   res.json({ message: 'Sua conta foi apagada. Até logo!' });
 });
 
@@ -510,6 +529,58 @@ app.post('/api/admin/subscriptions/:id/cancel', authMiddleware, ownerOnly, async
   res.json({ message: 'Acesso cancelado. O aluno não consegue mais abrir as lições deste curso.', subscription: { id: updated.id, status: updated.status, plan: updated.plan, courseCode: updated.course_code } });
 });
 
+// Excluir um acesso para sempre (só o dono): apaga o registro da
+// assinatura (pendente, ativa ou cancelada). A CONTA do aluno NÃO é
+// apagada — só o acesso some. Sem a assinatura, o aluno perde o acesso
+// ao curso na hora (hasAccess só conta status='active').
+app.delete('/api/admin/subscriptions/:id', authMiddleware, ownerOnly, async (req, res) => {
+  const sub = await db.get('SELECT * FROM subscriptions WHERE id = ?', [req.params.id]);
+  if (!sub) return res.status(404).json({ error: 'Assinatura não encontrada.' });
+  await db.run('DELETE FROM subscriptions WHERE id = ?', [req.params.id]);
+  res.json({ message: 'Acesso excluído para sempre. A conta do aluno não foi apagada.' });
+});
+
+// Excluir a conta de um aluno (só o dono): o motivo é obrigatório e a
+// exclusão fica registrada em account_deletions. A conta do dono nunca
+// pode ser apagada por aqui. Apaga os mesmos dados da exclusão feita
+// pelo próprio aluno (progresso, assinaturas, certificados etc.).
+app.delete('/api/admin/students/:id', authMiddleware, ownerOnly, async (req, res) => {
+  const { reason } = req.body || {};
+  const cleanReason = String(reason || '').trim();
+  if (!cleanReason) return res.status(400).json({ error: 'Informe o motivo da exclusão.' });
+  if (cleanReason.length > 500) return res.status(400).json({ error: 'O motivo deve ter até 500 caracteres.' });
+  const target = await db.get('SELECT id, name, email FROM users WHERE id = ?', [req.params.id]);
+  if (!target) return res.status(404).json({ error: 'Aluno não encontrado.' });
+  if (String(target.email).toLowerCase() === OWNER_EMAIL) {
+    return res.status(403).json({ error: 'A conta do dono da escola não pode ser apagada.' });
+  }
+  await deleteUserAccount(target.id);
+  await logAccountDeletion(target.name, target.email, cleanReason, 'owner');
+  res.json({ message: 'Conta do aluno excluída.' });
+});
+
+// Contas excluídas (só o dono): nome, e-mail, motivo, quem excluiu e
+// data/hora de São Paulo, das mais recentes para as mais antigas.
+app.get('/api/admin/account-deletions', authMiddleware, ownerOnly, async (req, res) => {
+  const rows = await db.all('SELECT * FROM account_deletions ORDER BY created_at DESC, id DESC');
+  const fmt = new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit',
+  });
+  res.json({
+    deletions: rows.map(r => ({
+      id: r.id,
+      name: r.name,
+      email: r.email,
+      reason: r.reason,
+      deletedBy: r.deleted_by,
+      deletedByLabel: r.deleted_by === 'self' ? 'Excluída pelo próprio aluno' : 'Excluída pelo dono',
+      createdAt: r.created_at,
+      createdAtSaoPaulo: fmt.format(new Date(r.created_at)),
+    })),
+  });
+});
+
 // ---------- Alunos do Painel do dono ----------
 // Quantos alunos há e quem está estudando: resumo + lista de alunos
 // (nunca a conta do dono), com cursos ativos, lições concluídas, pontos,
@@ -543,6 +614,7 @@ app.get('/api/admin/students', authMiddleware, ownerOnly, async (req, res) => {
     const status = last === today ? 'today' : (last && last >= weekAgo ? 'week' : 'inactive');
     const statusLabel = status === 'today' ? '🟢 Estudando hoje' : (status === 'week' ? '🟡 Estudou esta semana' : '⚪ Inativo');
     students.push({
+      id: u.id,
       name: u.name, email: u.email,
       registeredAt: fmtDay(studyDateFromTimestamp(u.created_at)),
       hasAll, courses,

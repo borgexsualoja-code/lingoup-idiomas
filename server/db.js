@@ -126,6 +126,16 @@ const SQLITE_SCHEMA = `
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     UNIQUE(user_id, course_code)
   );
+  -- Contas excluídas (pelo dono ou pelo próprio aluno): nome, e-mail,
+  -- motivo e data da exclusão, para o dono conferir depois no painel.
+  CREATE TABLE IF NOT EXISTS account_deletions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    deleted_by TEXT NOT NULL DEFAULT 'owner' CHECK (deleted_by IN ('owner','self')),
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
 `;
 
 // O schema do Postgres é o próprio arquivo de migração — uma única fonte
