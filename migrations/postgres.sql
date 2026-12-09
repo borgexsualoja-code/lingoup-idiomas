@@ -125,3 +125,14 @@ CREATE TABLE IF NOT EXISTS quiz_perfect (
 );
 
 CREATE INDEX IF NOT EXISTS idx_quiz_perfect_user ON quiz_perfect(user_id);
+
+-- Contas excluídas (pelo dono ou pelo próprio aluno): nome, e-mail,
+-- motivo e data/hora da exclusão, para o dono conferir depois no painel.
+CREATE TABLE IF NOT EXISTS account_deletions (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  deleted_by TEXT NOT NULL DEFAULT 'owner' CHECK (deleted_by IN ('owner','self')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
