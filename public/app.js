@@ -1148,9 +1148,10 @@ async function loadProfileHeader() {
     ${coursesHTML}`;
 }
 // ---------- Painel do dono ----------
-// Só aparece para o dono (e-mail Borgex.sualoja@gmail.com): lista quem
-// pagou e aguarda liberação, com um botão "Liberar acesso" por aluno. O
-// servidor confere o e-mail de novo — sem ele, a lista vem vazia (403).
+// Só aparece para o dono (e-mail Borgex.sualoja@gmail.com): menu com
+// abas — Pendentes, Acessos liberados, Cancelados, Alunos e Contas
+// excluídas. O servidor confere o e-mail de novo — sem ele, a lista vem
+// vazia (403).
 async function loadOwnerPanel() {
   const box = $('owner-panel');
   if (!box) return;
@@ -1174,18 +1175,20 @@ async function loadOwnerPanel() {
     const pending = subs.filter(s => s.status === 'pending');
     const active = subs.filter(s => s.status === 'active');
     const cancelled = subs.filter(s => s.status === 'cancelled');
-    // Quantos alunos há e quem está estudando (seção "Alunos"). Se a
+    // Quantos alunos há e quem está estudando (aba "Alunos"). Se a
     // lista de alunos falhar, o painel continua com as assinaturas.
     let studentsHTML = '';
+    let studentsCount = 0;
     try {
       const studentsData = await api('/api/admin/students');
       const summary = studentsData.summary || {};
       const students = studentsData.students || [];
+      studentsCount = summary.totalStudents || students.length;
       const studentRowHTML = st => {
         const coursesText = st.hasAll ? 'Todos os cursos' : (st.courses.length ? st.courses.map(c => esc(c.name)).join(', ') : 'Sem assinatura ativa');
         const statusClass = st.status === 'today' ? 'active' : (st.status === 'week' ? 'pending' : 'inactive');
         return `
-      <div class="owner-row student-row">
+      <div class="owner-row student-row" data-student-id="${st.id}">
         <div class="owner-info">
           <strong>${esc(st.name)}</strong>
           <span class="muted">${esc(st.email)}</span>
@@ -1193,11 +1196,14 @@ async function loadOwnerPanel() {
           <span class="muted">⭐ ${st.points} pontos • 🔥 ${st.streakDays} dias seguidos • 📚 ${st.lessonsCompleted} lições concluídas</span>
           <span class="muted">📅 Último estudo: ${esc(st.lastStudyDayFormatted)} • Cadastrado em ${esc(st.registeredAt || '—')}</span>
         </div>
+        <div class="owner-action">
+          <button class="btn danger" onclick="askDeleteStudent(${st.id}, this)">🗑️ Excluir conta</button>
+        </div>
       </div>`;
       };
       studentsHTML = `
-      <div id="owner-students-wrap">
-        <h4>👥 Alunos (${summary.totalStudents || 0})</h4>
+      <div id="owner-students-wrap" class="owner-tab-panel hidden">
+        <h4>👥 Alunos (${studentsCount})</h4>
         <div class="owner-stats">
           <div class="owner-stat"><strong>${summary.totalStudents || 0}</strong><span>Total de alunos</span></div>
           <div class="owner-stat"><strong>${summary.activeSubscribers || 0}</strong><span>Assinantes ativos</span></div>
@@ -1207,46 +1213,102 @@ async function loadOwnerPanel() {
         ${students.length ? students.map(studentRowHTML).join('') : '<p class="muted owner-empty">Nenhum aluno cadastrado ainda.</p>'}
       </div>`;
     } catch { studentsHTML = ''; }
+    // Contas excluídas (aba "Contas excluídas"): nome, e-mail, motivo,
+    // quem excluiu e data/hora. Se a lista falhar, a aba fica vazia.
+    let deletionsHTML = '';
+    let deletionsCount = 0;
+    try {
+      const delData = await api('/api/admin/account-deletions');
+      const deletions = delData.deletions || [];
+      deletionsCount = deletions.length;
+      const deletionRowHTML = d => `
+      <div class="owner-row">
+        <div class="owner-info">
+          <strong>${esc(d.name)}</strong>
+          <span class="muted">${esc(d.email)}</span>
+          <span>📝 Motivo: ${esc(d.reason)}</span>
+          <span class="muted">📅 ${esc(d.createdAtSaoPaulo)} • ${esc(d.deletedByLabel)}</span>
+        </div>
+      </div>`;
+      deletionsHTML = `
+      <div id="owner-deletions-wrap" class="owner-tab-panel hidden">
+        <h4>🗑️ Contas excluídas (${deletionsCount})</h4>
+        ${deletions.length ? deletions.map(deletionRowHTML).join('') : '<p class="muted owner-empty">Nenhuma conta excluída.</p>'}
+      </div>`;
+    } catch { deletionsHTML = ''; }
     box.innerHTML = `
       <h3>👑 Painel do dono</h3>
-      <p class="muted">Confira no aplicativo do Mercado Pago o Pix recebido (valor R$ 19,90 ou R$ 29,90) e a data/hora — o nome e o e-mail do aluno estão na lista abaixo. Depois de conferir, toque em Liberar acesso. Para tirar o acesso de um aluno, toque em Cancelar.</p>
-      ${studentsHTML}
-      <div id="owner-pending-wrap">
+      <p class="muted">Confira no aplicativo do Mercado Pago o Pix recebido (valor R$ 19,90 ou R$ 29,90) e a data/hora — o nome e o e-mail do aluno estão na lista abaixo. Depois de conferir, toque em Liberar acesso. Para tirar o acesso de um aluno, toque em Cancelar. Para apagar um acesso de vez (a conta do aluno continua), toque em Excluir.</p>
+      <div class="owner-tabs" role="tablist" aria-label="Seções do Painel do dono">
+        <button type="button" class="owner-tab active" data-owner-tab="pending" onclick="showOwnerTab('pending', this)">⏳ Pendentes (<span id="owner-count-pending">${pending.length}</span>)</button>
+        <button type="button" class="owner-tab" data-owner-tab="active" onclick="showOwnerTab('active', this)">✅ Acessos liberados (<span id="owner-count-active">${active.length}</span>)</button>
+        <button type="button" class="owner-tab" data-owner-tab="cancelled" onclick="showOwnerTab('cancelled', this)">🚫 Cancelados (<span id="owner-count-cancelled">${cancelled.length}</span>)</button>
+        <button type="button" class="owner-tab" data-owner-tab="students" onclick="showOwnerTab('students', this)">👥 Alunos (<span id="owner-count-students">${studentsCount}</span>)</button>
+        <button type="button" class="owner-tab" data-owner-tab="deletions" onclick="showOwnerTab('deletions', this)">🗑️ Contas excluídas (<span id="owner-count-deletions">${deletionsCount}</span>)</button>
+      </div>
+      <div id="owner-pending-wrap" class="owner-tab-panel">
         <h4>⏳ Aguardando liberação (${pending.length})</h4>
         ${pending.length ? pending.map(rowHTML).join('') : '<p class="muted owner-empty">Ninguém aguardando liberação no momento.</p>'}
       </div>
-      <div id="owner-active-wrap">
+      <div id="owner-active-wrap" class="owner-tab-panel hidden">
         <h4>✅ Acessos liberados (${active.length})</h4>
         ${active.length ? active.map(rowHTML).join('') : '<p class="muted owner-empty">Nenhum acesso liberado ainda.</p>'}
       </div>
-      <div id="owner-cancelled-wrap">
+      <div id="owner-cancelled-wrap" class="owner-tab-panel hidden">
         <h4>🚫 Cancelados (${cancelled.length})</h4>
         ${cancelled.length ? cancelled.map(rowHTML).join('') : '<p class="muted owner-empty">Nenhum acesso cancelado.</p>'}
-      </div>`;
+      </div>
+      ${studentsHTML}
+      ${deletionsHTML}`;
   } catch { box.innerHTML = ''; }
 }
-// Botões de cada linha do painel do dono, conforme o status da assinatura.
-function ownerActionHTML(s) {
-  if (s.status === 'pending') return `<span class="owner-status pending">⏳ Aguardando pagamento</span><button class="btn primary" onclick="activateSubscription(${s.id}, this)">✅ Liberar acesso</button><button class="btn outline" onclick="askCancelSubscription(${s.id}, this)">❌ Cancelar</button>`;
-  if (s.status === 'cancelled') return `<span class="owner-status cancelled">🚫 Cancelado</span><button class="btn primary" onclick="activateSubscription(${s.id}, this)">✅ Liberar novamente</button>`;
-  return `<span class="owner-status active">✅ Ativo</span><button class="btn outline" onclick="askCancelSubscription(${s.id}, this)">❌ Cancelar acesso</button>`;
+// Troca a aba do Painel do dono: só a seção escolhida aparece.
+function showOwnerTab(name, btn) {
+  document.querySelectorAll('.owner-tab').forEach(t => t.classList.toggle('active', t === btn || t.dataset.ownerTab === name));
+  const wraps = { pending: 'owner-pending-wrap', active: 'owner-active-wrap', cancelled: 'owner-cancelled-wrap', students: 'owner-students-wrap', deletions: 'owner-deletions-wrap' };
+  for (const [key, wrapId] of Object.entries(wraps)) {
+    const w = document.getElementById(wrapId);
+    if (w) w.classList.toggle('hidden', key !== name);
+  }
 }
-// Reconta as linhas dos três grupos do painel e mostra/esconde o texto
-// de "vazio" de cada um, sem recarregar a página.
+// Botões de cada linha do painel do dono, conforme o status da assinatura.
+// Toda linha tem "Excluir": apaga o acesso para sempre (a conta do aluno
+// continua — só o registro da assinatura some).
+function ownerActionHTML(s) {
+  if (s.status === 'pending') return `<span class="owner-status pending">⏳ Aguardando pagamento</span><button class="btn primary" onclick="activateSubscription(${s.id}, this)">✅ Liberar acesso</button><button class="btn outline" onclick="askCancelSubscription(${s.id}, this)">❌ Cancelar</button><button class="btn danger" onclick="askDeleteSubscription(${s.id}, this)">🗑️ Excluir</button>`;
+  if (s.status === 'cancelled') return `<span class="owner-status cancelled">🚫 Cancelado</span><button class="btn primary" onclick="activateSubscription(${s.id}, this)">✅ Liberar novamente</button><button class="btn danger" onclick="askDeleteSubscription(${s.id}, this)">🗑️ Excluir</button>`;
+  return `<span class="owner-status active">✅ Ativo</span><button class="btn outline" onclick="askCancelSubscription(${s.id}, this)">❌ Cancelar acesso</button><button class="btn danger" onclick="askDeleteSubscription(${s.id}, this)">🗑️ Excluir</button>`;
+}
+// Reconta as linhas dos grupos do painel e os números das abas, e
+// mostra/esconde o texto de "vazio" de cada um, sem recarregar a página.
 function refreshOwnerGroups() {
   const groups = [
-    ['owner-pending-wrap', '⏳ Aguardando liberação', 'Ninguém aguardando liberação no momento.'],
-    ['owner-active-wrap', '✅ Acessos liberados', 'Nenhum acesso liberado ainda.'],
-    ['owner-cancelled-wrap', '🚫 Cancelados', 'Nenhum acesso cancelado.'],
+    ['owner-pending-wrap', 'owner-count-pending', '⏳ Aguardando liberação', 'Ninguém aguardando liberação no momento.'],
+    ['owner-active-wrap', 'owner-count-active', '✅ Acessos liberados', 'Nenhum acesso liberado ainda.'],
+    ['owner-cancelled-wrap', 'owner-count-cancelled', '🚫 Cancelados', 'Nenhum acesso cancelado.'],
   ];
-  for (const [wrapId, title, emptyText] of groups) {
+  for (const [wrapId, countId, title, emptyText] of groups) {
     const w = document.getElementById(wrapId);
     if (!w) continue;
     const n = w.querySelectorAll('.owner-row').length;
     const h = w.querySelector('h4');
     if (h) h.textContent = `${title} (${n})`;
+    const count = document.getElementById(countId);
+    if (count) count.textContent = n;
     const empty = w.querySelector('.owner-empty');
     if (n === 0 && !empty) w.insertAdjacentHTML('beforeend', `<p class="muted owner-empty">${emptyText}</p>`);
+    if (n > 0 && empty) empty.remove();
+  }
+  // Contagem de alunos na aba (as linhas de aluno ficam no wrap).
+  const studentsWrap = document.getElementById('owner-students-wrap');
+  if (studentsWrap) {
+    const n = studentsWrap.querySelectorAll('.student-row').length;
+    const count = document.getElementById('owner-count-students');
+    if (count) count.textContent = n;
+    const h = studentsWrap.querySelector('h4');
+    if (h) h.textContent = `👥 Alunos (${n})`;
+    const empty = studentsWrap.querySelector('.owner-empty');
+    if (n === 0 && !empty) studentsWrap.insertAdjacentHTML('beforeend', '<p class="muted owner-empty">Nenhum aluno cadastrado ainda.</p>');
     if (n > 0 && empty) empty.remove();
   }
 }
@@ -1270,12 +1332,14 @@ async function activateSubscription(id, btn) {
     const row = btn.closest('.owner-row');
     const action = row ? row.querySelector('.owner-action') : null;
     if (row) row.dataset.status = 'active';
-    if (action) action.innerHTML = `<span class="owner-status active">✅ Ativo</span><span class="owner-released">Acesso liberado! O aluno já pode estudar.</span><button class="btn outline" onclick="askCancelSubscription(${id}, this)">❌ Cancelar acesso</button>`;
+    if (action) action.innerHTML = `<span class="owner-status active">✅ Ativo</span><span class="owner-released">Acesso liberado! O aluno já pode estudar.</span><button class="btn outline" onclick="askCancelSubscription(${id}, this)">❌ Cancelar acesso</button><button class="btn danger" onclick="askDeleteSubscription(${id}, this)">🗑️ Excluir</button>`;
     if (row) {
       row.classList.add('released');
       // Move a linha para a seção de liberados e atualiza as contagens,
-      // sem recarregar a página e sem refazer a lista inteira.
+      // sem recarregar a página e sem refazer a lista inteira. Depois
+      // abre a aba de liberados, para o dono ver o acesso na lista.
       moveOwnerRow(row, 'owner-active-wrap');
+      showOwnerTab('active', document.querySelector('.owner-tab[data-owner-tab="active"]'));
     }
   } catch (e) {
     btn.disabled = false;
@@ -1318,6 +1382,8 @@ async function cancelSubscription(id, btn) {
       const action = row.querySelector('.owner-action');
       if (action) action.innerHTML = ownerActionHTML({ id, status: 'cancelled' });
       moveOwnerRow(row, 'owner-cancelled-wrap');
+      // Abre a aba de cancelados, para o dono ver o acesso na lista.
+      showOwnerTab('cancelled', document.querySelector('.owner-tab[data-owner-tab="cancelled"]'));
     }
   } catch (e) {
     const row = btn.closest('.owner-row');
@@ -1326,6 +1392,88 @@ async function cancelSubscription(id, btn) {
     const msg = row ? row.querySelector('.owner-error') : null;
     if (msg) msg.remove();
     if (row) row.insertAdjacentHTML('beforeend', `<p class="owner-error">${esc(e.message || 'Não foi possível cancelar. Tente de novo.')}</p>`);
+  }
+}
+// Pede confirmação NA LINHA antes de excluir o acesso para sempre
+// (nunca confirm/alert do navegador): os botões viram "Tem certeza?
+// Sim, excluir / Voltar". Excluir o acesso NÃO apaga a conta do aluno
+// — só o registro da assinatura some, e não tem volta.
+function askDeleteSubscription(id, btn) {
+  const row = btn.closest('.owner-row');
+  const action = row ? row.querySelector('.owner-action') : null;
+  if (!action) return;
+  action.innerHTML = `<span class="owner-confirm">Tem certeza? O acesso some para sempre (a conta do aluno continua).</span><button class="btn danger" onclick="deleteSubscription(${id}, this)">Sim, excluir</button><button class="btn outline" onclick="restoreOwnerAction(${id}, this)">Voltar</button>`;
+}
+// Exclui o acesso de um aluno (só o dono): a linha some da lista na
+// hora, sem recarregar a página. A conta do aluno não é apagada.
+async function deleteSubscription(id, btn) {
+  if (!btn) return;
+  btn.disabled = true;
+  btn.textContent = 'Excluindo...';
+  try {
+    await api('/api/admin/subscriptions/' + id, { method: 'DELETE' });
+    const row = btn.closest('.owner-row');
+    if (row) row.remove();
+    refreshOwnerGroups();
+  } catch (e) {
+    const row = btn.closest('.owner-row');
+    const action = row ? row.querySelector('.owner-action') : null;
+    if (action) action.innerHTML = ownerActionHTML({ id, status: row ? (row.dataset.status || 'pending') : 'pending' });
+    const msg = row ? row.querySelector('.owner-error') : null;
+    if (msg) msg.remove();
+    if (row) row.insertAdjacentHTML('beforeend', `<p class="owner-error">${esc(e.message || 'Não foi possível excluir. Tente de novo.')}</p>`);
+  }
+}
+// Pede confirmação NA LINHA antes de excluir a conta de um aluno
+// (nunca confirm/alert do navegador): o dono precisa escrever o motivo
+// da exclusão — sem motivo, a conta não é apagada. A conta, o progresso
+// e os certificados somem para sempre; a exclusão fica registrada na aba
+// "Contas excluídas".
+function askDeleteStudent(id, btn) {
+  const row = btn.closest('.owner-row');
+  const action = row ? row.querySelector('.owner-action') : null;
+  if (!action) return;
+  action.innerHTML = `
+    <span class="owner-confirm">Tem certeza? A conta, o progresso e os certificados somem para sempre.</span>
+    <label class="form-label">Motivo da exclusão (obrigatório)
+      <input class="owner-reason-input" type="text" maxlength="500" placeholder="Ex.: pediu para sair, conta duplicada...">
+    </label>
+    <p class="owner-error hidden"></p>
+    <button class="btn danger" onclick="deleteStudentAccount(${id}, this)">Sim, excluir conta</button>
+    <button class="btn outline" onclick="restoreStudentAction(${id}, this)">Voltar</button>`;
+  const input = action.querySelector('.owner-reason-input');
+  if (input) input.focus();
+}
+// Volta o botão original da linha do aluno.
+function restoreStudentAction(id, btn) {
+  const row = btn.closest('.owner-row');
+  const action = row ? row.querySelector('.owner-action') : null;
+  if (!action) return;
+  action.innerHTML = `<button class="btn danger" onclick="askDeleteStudent(${id}, this)">🗑️ Excluir conta</button>`;
+}
+// Exclui a conta de um aluno (só o dono): com o motivo vazio, a
+// exclusão é BLOQUEADA com uma mensagem na linha. Depois de excluir,
+// o painel recarrega (listas de alunos e de contas excluídas) e volta
+// para a aba de alunos.
+async function deleteStudentAccount(id, btn) {
+  const row = btn.closest('.owner-row');
+  const action = row ? row.querySelector('.owner-action') : null;
+  const input = action ? action.querySelector('.owner-reason-input') : null;
+  const errEl = action ? action.querySelector('.owner-error') : null;
+  const reason = input ? input.value.trim() : '';
+  if (!reason) {
+    if (errEl) { errEl.textContent = 'Informe o motivo da exclusão para continuar.'; errEl.classList.remove('hidden'); }
+    if (input) input.focus();
+    return;
+  }
+  if (btn) { btn.disabled = true; btn.textContent = 'Excluindo...'; }
+  try {
+    await api('/api/admin/students/' + id, { method: 'DELETE', body: JSON.stringify({ reason }) });
+    await loadOwnerPanel();
+    showOwnerTab('students', document.querySelector('.owner-tab[data-owner-tab="students"]'));
+  } catch (e) {
+    if (errEl) { errEl.textContent = e.message || 'Não foi possível excluir. Tente de novo.'; errEl.classList.remove('hidden'); }
+    if (btn) { btn.disabled = false; btn.textContent = 'Sim, excluir conta'; }
   }
 }
 // ---------- Menu "⋮" da conta (topo, só logado) ----------
@@ -1461,12 +1609,16 @@ $('settings-autospeak').addEventListener('change', e => {
   if (b) { b.textContent = autoSpeak ? '🔊 Voz ligada' : '🔇 Voz desligada'; b.classList.toggle('off', !autoSpeak); }
 });
 // Apagar a conta: confirmação em dois passos, na própria tela (sem
-// alerta do navegador), e a senha atual é obrigatória para confirmar.
+// alerta do navegador), com o motivo da saída OBRIGATÓRIO e a senha
+// atual obrigatória para confirmar. Sem motivo, a conta não é apagada.
 function askDeleteAccount() {
   const area = $('settings-delete-area');
   if (!area) return;
   area.innerHTML = `
     <p class="owner-confirm">Tem certeza? Esta ação apaga sua conta, seu progresso e seus certificados.</p>
+    <label class="form-label">Por que você está saindo? (obrigatório)
+      <textarea id="settings-delete-reason" rows="3" maxlength="500" placeholder="Conte o motivo da sua saída — isso ajuda a escola a melhorar."></textarea>
+    </label>
     <label class="form-label">Confirme com sua senha atual
       <input id="settings-delete-password" type="password" inputmode="numeric" maxlength="6" placeholder="Senha atual (até 6 dígitos)" required>
     </label>
@@ -1474,7 +1626,7 @@ function askDeleteAccount() {
       <button class="btn danger" type="button" onclick="confirmDeleteAccount(this)">Sim, apagar minha conta</button>
       <button class="btn outline" type="button" onclick="restoreDeleteArea()">Voltar</button>
     </p>`;
-  const input = $('settings-delete-password');
+  const input = $('settings-delete-reason');
   if (input) input.focus();
 }
 function restoreDeleteArea() {
@@ -1485,12 +1637,14 @@ function restoreDeleteArea() {
 }
 async function confirmDeleteAccount(btn) {
   const password = $('settings-delete-password') ? $('settings-delete-password').value : '';
+  const reason = $('settings-delete-reason') ? $('settings-delete-reason').value.trim() : '';
   const msg = $('settings-delete-msg');
   msg.textContent = '';
+  if (!reason) { msg.textContent = 'Informe o motivo da sua saída para continuar.'; const r = $('settings-delete-reason'); if (r) r.focus(); return; }
   if (!password) { msg.textContent = 'Informe sua senha atual para confirmar.'; return; }
   if (btn) { btn.disabled = true; btn.textContent = 'Apagando...'; }
   try {
-    await api('/api/account', { method: 'DELETE', body: JSON.stringify({ password }) });
+    await api('/api/account', { method: 'DELETE', body: JSON.stringify({ password, reason }) });
     // Conta apagada: sai automaticamente e volta ao início do site.
     closeNavMenu();
     closeAccountMenu();
@@ -2163,7 +2317,7 @@ function waFaq(text) {
     return 'A 1ª lição de cada curso é grátis! 🎉 É só criar sua conta no site, escolher o idioma e começar — sem pagar nada. As lições 2 a 30 são pagas (R$ 19,90 um curso ou R$ 29,90 todos os cursos).';
   }
   if (/idioma|curso|quais|lingua/.test(t)) {
-    return 'São 8 idiomas em 10 cursos: inglês, espanhol, português, francês, ucraniano, alemão, árabe e japonês, mais Inglês Kids e Espanhol Kids para crianças de 9 a 10 anos. Cada curso vai do zero ao avançado, com 15 módulos e 30 lições, e um professor de IA para conversar em cada idioma. 🌍';
+    return 'São 8 idiomas em 10 cursos: inglês, espanhol, português, francês, ucraniano, alemão, árabe e japonês, mais Inglês Kids e Espanhol Kids para crianças de 3 a 10 anos. Cada curso vai do zero ao avançado, com 15 módulos e 30 lições, e um professor de IA para conversar em cada idioma. 🌍';
   }
   if (/como funciona|horario|estudar|aula/.test(t)) {
     return 'Você estuda no seu ritmo, 100% online: 30 lições por curso, do Iniciante ao Avançado, com frases, pronúncia, leitura, música do país e conversa com o professor de IA. No final, prova e certificado. 📚';
