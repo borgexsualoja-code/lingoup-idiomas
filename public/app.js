@@ -76,9 +76,11 @@ function showAccount() {
 function refreshUserArea() {
   // Na barra do topo, o nome do aluno NÃO aparece: logado, só "Sair".
   // O nome continua nas boas-vindas dentro da seção da conta (showAccount).
+  // Deslogado, NADA aparece no topo: o botão amarelo "Entrar / Criar
+  // conta" foi removido daqui — o login continua pela "Minha Conta".
   $('user-area').innerHTML = user
     ? '<button onclick="logout()">Sair</button>'
-    : '<button onclick="showLogin()">Entrar / Criar conta</button>';
+    : '';
   // O item "Painel do dono" só aparece no menu para o dono.
   const navOwner = $('nav-owner');
   if (navOwner) navOwner.classList.toggle('hidden', !isOwner());
@@ -114,8 +116,8 @@ function logout() {
   loadCertificates();
   loadMyAccess();
   // Sair leva de volta ao início do site (topo da página), e não deixa
-  // o aluno parado na tela de login. A barra do topo volta a mostrar
-  // "Entrar / Criar conta".
+  // o aluno parado na tela de login. A barra do topo fica sem botão —
+  // o login continua pela "Minha Conta" do menu.
   $('account').classList.add('hidden');
   window.scrollTo({ top: 0, behavior: 'smooth' });
   showLogoutNotice('Você saiu da sua conta. Até logo! 👋');
@@ -839,6 +841,9 @@ async function openCourse(code) {
     // em vez do conteúdo da lição. A Lição 1 sempre abre, para todos.
     if (lesson.number > 1 && !courseAccess) {
       area.innerHTML = lockedLessonHTML(lesson);
+      // Tocar na lição leva direto a ela: rola até o conteúdo (ou o
+      // aviso de lição paga), em vez de deixar o aluno parado na lista.
+      area.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
     area.innerHTML = `
@@ -854,6 +859,9 @@ async function openCourse(code) {
       <p><button class="btn outline" onclick="checkLessonQuiz()">Verificar respostas</button></p>
       <p><button class="btn primary" onclick="completeLesson('${c.code}', '${lesson.id}')">Concluir lição e salvar progresso</button></p>
       <p id="lesson-msg" class="msg"></p>`;
+    // Tocar na lição leva direto a ela: rola até o conteúdo, em vez de
+    // deixar o aluno parado na lista de lições.
+    area.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   // Abre uma lição a partir das seções por nível (também usado pelo
   // botão "Continuar" da Lição 1 e pelo link direto ?lesson=N).
@@ -951,6 +959,7 @@ async function openCourse(code) {
 async function completeLesson(courseCode, lessonId) {
   if (!token) { $('lesson-msg').textContent = 'Faça login primeiro para salvar o progresso.'; return; }
   if (currentLesson && currentLesson.number > 1 && !courseAccess) { $('lesson-msg').textContent = 'Esta lição é paga. Assine para continuar estudando.'; return; }
+  const finishedNumber = currentLesson ? currentLesson.number : 0;
   const before = await loadStudyStats();
   const saved = await api('/api/progress', { method: 'POST', body: JSON.stringify({ courseCode, lessonId, completed: true }) });
   const stats = (saved && saved.studyStats) || await loadStudyStats();
@@ -958,9 +967,13 @@ async function completeLesson(courseCode, lessonId) {
   // uma lição já feita não dá ponto novo (os pontos contam lições únicas).
   const gained = !!(stats && before && stats.lessonsCompleted > before.lessonsCompleted);
   const gainLine = stats ? studyGainLine(stats, gained) : '';
-  // Lição 1 concluída: celebração + gancho para a Lição 2 (paga), com
-  // botão que abre o painel da Lição 2, onde estão os planos e o Pix.
-  if (currentLesson && currentLesson.number === 1 && currentCourse) {
+  // A linha da lição concluída vira ✅ na hora, sem recarregar a página.
+  courseDoneIds.add(lessonId);
+  if (typeof updateLessonGroups === 'function') updateLessonGroups();
+  // Lição 1 concluída SEM assinatura: celebração + gancho para a Lição 2
+  // (paga), com botão que abre o painel da Lição 2, onde estão os
+  // planos e o Pix. A Lição 2 continua trancada até assinar.
+  if (finishedNumber === 1 && currentCourse && !courseAccess) {
     const msgEl = $('lesson-msg');
     msgEl.innerHTML = `🎉 <strong>Parabéns! Você já consegue se apresentar em ${currentCourse.name}!</strong><br>Na Lição 2 você vai falar da sua família, pedir comida e fazer sua primeira conversa completa — e ainda faltam 29 lições até o certificado. <button id="lesson1-continue" class="btn primary">Quero continuar — ver a Lição 2 →</button>${gainLine ? `<p class="study-stats-line">${gainLine}</p>` : ''}`;
     const btn = document.getElementById('lesson1-continue');
@@ -969,6 +982,31 @@ async function completeLesson(courseCode, lessonId) {
       const area = document.getElementById('lesson-area');
       if (area) area.scrollIntoView();
     });
+  } else if (finishedNumber >= 30) {
+    // Última lição: celebração + prova do Avançado no lugar da
+    // "lição 31" — não existe lição depois da 30. O botão abre a prova
+    // e a página rola até a seção da prova, onde ela também aparece.
+    $('lesson-msg').innerHTML = `🎉 <strong>Você concluiu as 30 lições de ${currentCourse ? currentCourse.name : 'o curso'}!</strong><br>Agora só falta a prova do Avançado para receber o certificado. <button id="lesson30-exam" class="btn primary">Fazer a prova do Avançado →</button>${gainLine ? `<p class="study-stats-line">${gainLine}</p>` : ''}`;
+    const btn = document.getElementById('lesson30-exam');
+    if (btn) btn.addEventListener('click', () => { if (typeof takeAdvancedExam === 'function') takeAdvancedExam(); });
+    setTimeout(() => {
+      const gate = document.getElementById('exam-gate');
+      if (gate) gate.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 1800);
+  } else if (finishedNumber > 0) {
+    // Com assinatura, a próxima lição abre sozinha depois da
+    // celebração — o aluno não precisa tocar em nada para continuar.
+    // Se ele já tiver ido para outra lição (ou saído do curso), o
+    // avanço é cancelado: currentLesson já não é mais esta lição.
+    $('lesson-msg').innerHTML = `✅ Lição concluída! ${gainLine ? gainLine + '<br>' : ''}Abrindo a próxima lição... ➡️`;
+    const next = finishedNumber + 1;
+    setTimeout(() => {
+      if (!currentLesson || currentLesson.number !== finishedNumber) return;
+      if (typeof openLessonGlobal !== 'function') return;
+      openLessonGlobal(next);
+      const area = document.getElementById('lesson-area');
+      if (area) area.scrollIntoView();
+    }, 2200);
   } else {
     $('lesson-msg').innerHTML = gainLine ? `✅ Lição concluída! ${gainLine}` : 'Progresso salvo no servidor! ✓';
   }

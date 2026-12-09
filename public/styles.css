@@ -70,6 +70,10 @@ main{max-width:1120px;margin:0 auto;padding:0 20px 20px}
 
 /* ---------- Seções e cartões ---------- */
 section{scroll-margin-top:84px}
+/* A área da lição e a prova também rolam para baixo da barra fixa do
+   topo (sticky) — sem isso, o título da lição ficava escondido atrás
+   dela quando o aluno tocava numa lição da lista. */
+#lesson-area, #exam-gate, #exam-area{scroll-margin-top:84px}
 section.block{padding:46px 0 8px}
 .sec-head{max-width:44rem;margin-bottom:24px}
 .sec-head h2{font-size:clamp(1.6rem,3.4vw,2.2rem);font-weight:800}
