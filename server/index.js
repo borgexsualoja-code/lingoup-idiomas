@@ -366,7 +366,7 @@ app.get('/api/courses/:code', optionalAuthMiddleware, async (req, res) => {
   // acesso pago ao curso (assinatura ativa). Sem acesso, o aluno vê só
   // os títulos das lições pagas, com locked: true — o conteúdo (frases
   // e treino) não vaza pela API. A Lição 1 vai completa para todo mundo. Exceção: a lição que o próprio aluno já concluiu vai completa, para rever quando quiser, mesmo sem assinatura ativa.
-  const access = req.user ? await hasAccess(req.user.id, req.params.code) : false; const doneLessons = new Set((req.user ? await db.all('SELECT lesson_id FROM progress WHERE user_id = ? AND course_code = ? AND completed = 1', [req.user.id, req.params.code]) : []).map(r => r.lesson_id)); // Lição concluída fica aberta para sempre, mesmo sem assinatura ativa
+  const access = req.user ? await hasAccess(req.user.id, req.params.code) : false; const doneLessons = new Set((req.user ? await db.all('SELECT lesson_id FROM progress WHERE user_id = ? AND course_code = ? AND completed = ?', [req.user.id, req.params.code, true]) : []).map(r => r.lesson_id)); // Lição concluída fica aberta para sempre, mesmo sem assinatura ativa
   if (access) return res.json(data);
   res.json({
     ...data,
