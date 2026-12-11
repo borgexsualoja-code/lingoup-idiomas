@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400" role="img" aria-label="Lili, professora de Inglês Kids">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#ffe7c7"/>
+<stop offset="1" stop-color="#ffc79e"/>
+</linearGradient>
+</defs>
+<rect width="400" height="400" fill="url(#bg)"/>
+<path d="M55 400c8-72 70-96 145-96s137 24 145 96z" fill="#e85d75"/>
+<path d="M200 296l-14 34h28z" fill="#ffffff" opacity=".85"/>
+<rect x="184" y="272" width="32" height="42" rx="12" fill="#eeb184"/>
+<ellipse cx="200" cy="185" rx="112" ry="122" fill="#5b3418"/>
+<ellipse cx="200" cy="208" rx="80" ry="90" fill="#f7c9a0"/>
+<path d="M122 200c8-72 38-98 78-98s70 26 78 98c-16-32-44-46-78-46s-62 14-78 46z" fill="#5b3418"/>
+<path d="M120 195c-8 55-4 105 12 128 6 8 16 6 17-4 2-38 0-82 6-118z" fill="#5b3418"/>
+<path d="M280 195c8 55 4 105-12 128-6 8-16 6-17-4-2-38 0-82-6-118z" fill="#5b3418"/>
+<circle cx="148" cy="238" r="13" fill="#f49b8a" opacity=".55"/>
+<circle cx="252" cy="238" r="13" fill="#f49b8a" opacity=".55"/>
+<ellipse cx="168" cy="212" rx="10" ry="13" fill="#2b2118"/>
+<ellipse cx="232" cy="212" rx="10" ry="13" fill="#2b2118"/>
+<circle cx="171" cy="208" r="3.5" fill="#ffffff"/>
+<circle cx="235" cy="208" r="3.5" fill="#ffffff"/>
+<path d="M152 192q16-10 32 0" stroke="#5b3418" stroke-width="5" fill="none" stroke-linecap="round"/>
+<path d="M216 192q16-10 32 0" stroke="#5b3418" stroke-width="5" fill="none" stroke-linecap="round"/>
+<path d="M196 226q6 8 0 14" stroke="#d99a6c" stroke-width="5" fill="none" stroke-linecap="round"/>
+<path d="M176 252q24 20 48 0" stroke="#b3543f" stroke-width="6" fill="none" stroke-linecap="round"/>
+<ellipse cx="262" cy="92" rx="16" ry="10" transform="rotate(-25 262 92)" fill="#e85d75"/>
+<ellipse cx="290" cy="92" rx="16" ry="10" transform="rotate(25 290 92)" fill="#e85d75"/>
+<circle cx="276" cy="92" r="8" fill="#c7435c"/>
+</svg>
