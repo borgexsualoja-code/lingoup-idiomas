@@ -781,7 +781,7 @@ async function openCourse(code) {
       </div>
       <div id="vc-screen" class="vc-screen">
         <div id="chat-avatar" class="vc-avatar" title="Professor${c.characterGender === 'male' ? '' : 'a'} de IA — ${c.character}">
-          <img src="/teachers/${c.character.toLowerCase()}.jpg" alt="Rosto do professor de IA ${c.character}" loading="lazy" onerror="this.style.display='none'">
+          <img src="/teachers/${['lili','max'].includes(c.character.toLowerCase())?c.character.toLowerCase()+'.svg':c.character.toLowerCase()+'.jpg'}" alt="Rosto do professor de IA ${c.character}" loading="lazy" onerror="this.style.display='none'">
         </div>
         <div class="vc-teacher-name">${c.character}</div>
         <div class="vc-teacher-sub">Professor${c.characterGender === 'male' ? '' : 'a'} de ${c.name} • voz ${genderLabel} • ${c.city}</div>
