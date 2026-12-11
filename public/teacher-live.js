@@ -369,3 +369,21 @@
     setTimeout(function () { var a2 = avatar(); if (a2) a2.classList.remove('tl-blink'); }, 320);
   }, 3800);
 })();
+
+/* Correcao: o retrato do professor nao pode continuar oval/circulo. O
+   container antigo (.vc-avatar) tem border-radius de 50% e borda dourada
+   no styles.css; este bloco final remove o circulo, tira o selo "Você"
+   duplicado do PiP e alinha a legenda a esquerda. */
+(function () {
+  'use strict';
+  var css = [
+    '.vc-screen .vc-avatar{border:none!important;border-radius:24px!important;overflow:visible!important;background:transparent!important;box-shadow:none!important;outline:none!important}',
+    '.vc-screen .vc-avatar img{border-radius:24px!important}',
+    '.vc-screen .vc-selfview::after{content:none!important}',
+    '.vc-caption{text-align:left}'
+  ].join('\n');
+  var s = document.createElement('style');
+  s.id = 'tl-style-fix';
+  s.textContent = css;
+  document.head.appendChild(s);
+})();
