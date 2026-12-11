@@ -2040,7 +2040,7 @@ function syncPaymentSection() {
 function highlightPaymentArea() {
   const area = $('payment-methods');
   if (!area) return;
-  scrollToLessonPart('lesson-area');
+  scrollToLessonPart('payment-methods');
   area.classList.add('payment-highlight');
   setTimeout(() => area.classList.remove('payment-highlight'), 2600);
   document.querySelectorAll('[data-plan-card]').forEach(el => el.classList.toggle('selected', !!selectedPlan && el.dataset.planCard === selectedPlan));
