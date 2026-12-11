@@ -582,7 +582,7 @@ function copyLockedPixCode() {
 // "Já paguei": confere se a escola já liberou o acesso. Se liberou, as
 // lições abrem e o QR Code/pagamento some na hora — sem recarregar a
 // página; se ainda não, avisa na tela para tentar de novo depois.
-async function checkPaymentReleased() {
+async function checkPaymentReleasedHome() { const hb = document.getElementById('home-paid-btn'); const hm = document.getElementById('home-paid-msg'); const say = t => { if (hm) { hm.classList.remove('hidden'); hm.textContent = t; } }; if (!user) { showLogin('Faça login para verificar a liberação do seu acesso.'); return; } const code = selectedCourseCode; if (!code && selectedPlan !== 'all') { say('Escolha um curso acima para verificar a liberação do acesso.'); return; } if (hb) { hb.disabled = true; hb.textContent = 'Verificando…'; } try { const d = code ? await api('/api/access/' + code) : await api('/api/my-access'); const ok = code ? !!(d && d.hasAccess) : !!(d && d.hasAll); if (ok) { say('✅ Acesso liberado! O pagamento foi confirmado e o acesso ao curso está ativo.'); if (code) setTimeout(() => openCourseInNewTab(code), 900); else setTimeout(() => { const el = document.getElementById('courses'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 900); } else say('Ainda não confirmado — a escola confere o pagamento e libera. Tente de novo em alguns minutos.'); } catch (e) { say('Não foi possível verificar agora. Tente de novo em alguns minutos.'); } if (hb) { hb.disabled = false; hb.textContent = 'Já paguei — verificar liberação'; } } async function checkPaymentReleased() {
   if (!currentCourse) return;
   const btn = document.getElementById('locked-paid-btn');
   if (btn) btn.disabled = true;
@@ -674,7 +674,7 @@ function lessonRowHTML(l) {
   const state = done ? '✅' : locked ? '🔒' : '▶';
   return `<li><button type="button" class="lesson-row${locked ? ' locked' : ''}${done ? ' done' : ''}" data-lesson="${l.number}" onclick="openLessonGlobal(${l.number})"><span class="lesson-num">${l.number}</span><span class="lesson-title">${esc(lessonDisplayTitle(l))}</span><span class="lesson-state" aria-label="${done ? 'Concluída' : locked ? 'Bloqueada — precisa de assinatura' : 'Abrir lição'}">${state}</span></button></li>`;
 }
-function renderLessonGroups() {
+function insertContinueButton() { const cd = $('course-detail'); const lp = $('level-panel'); if (!cd || !lp || document.getElementById('continue-lesson-btn')) return; const b = document.createElement('button'); b.id = 'continue-lesson-btn'; b.type = 'button'; b.className = 'btn primary continue-btn'; b.textContent = '▶ Continuar de onde parei'; b.addEventListener('click', () => { const ls = currentCourse.lessons || []; const f = ls.find(l => !courseDoneIds.has(l.id)); const n = f ? f.number : 1; const row = document.querySelector('#lesson-groups .lesson-row[data-lesson="' + n + '"]'); if (row) { row.scrollIntoView({ behavior: 'smooth', block: 'center' }); row.click(); } else if (typeof openLessonGlobal === 'function') openLessonGlobal(n); }); cd.insertBefore(b, lp); } function renderLessonGroups() {
   const wrap = document.getElementById('lesson-groups');
   if (!wrap || !currentCourse) return;
   // Já montado: só atualiza os estados, sem reconstruir a prova nem o
@@ -703,7 +703,7 @@ function renderLessonGroups() {
     </section>`;
   }).join('');
   updateLessonGroups();
-  markActiveLesson(currentLesson ? currentLesson.number : 1);
+  markActiveLesson(currentLesson ? currentLesson.number : 1); insertContinueButton();
 }
 // Atualiza só os estados das linhas (✅ / 🔒) e o progresso de cada
 // nível, sem tocar na prova nem no certificado.
@@ -714,7 +714,7 @@ function updateLessonGroups() {
     const lessons = currentCourse.lessons.filter(l => l.number >= g.from && l.number <= g.to);
     const done = lessons.filter(l => courseDoneIds.has(l.id)).length;
     const prog = wrap.querySelector(`[data-progress="${g.id}"]`);
-    if (prog) prog.textContent = `${done}/${lessons.length} lições`;
+    if (prog) { const pct = lessons.length ? Math.round(done / lessons.length * 100) : 0; const nx = (currentCourse.lessons || []).find(l => !courseDoneIds.has(l.id)); const isHere = nx && lessons.some(l => l.number === nx.number); prog.innerHTML = `${done}/${lessons.length} lições` + (isHere ? ' <span class="level-here">📍 Você está aqui</span>' : '') + `<span class="level-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso do nível ${g.name}"><span class="level-fill" style="width:${pct}%"></span></span>`; }
   }
   wrap.querySelectorAll('.lesson-row').forEach(btn => {
     const n = Number(btn.dataset.lesson);
@@ -1159,9 +1159,9 @@ async function loadProfileHeader() {
   // feita nem aparece aqui — o aluno o encontra na lista de cursos.
   const hasAccessTo = s => active.some(a => a.plan === 'all' || a.course_code === s.courseCode);
   const profileCourses = (summaries || []).filter(s => s.done > 0 || hasAccessTo(s)).sort((a, b) => b.done - a.done);
-  const coursesHTML = '<div class="profile-courses"><h4>📚 Meu progresso</h4>' + (profileCourses.length
+  const coursesHTML = '<div class="profile-courses profile-highlight"><h4>📚 Meu progresso</h4>' + (profileCourses.length
     ? profileCourses.map(s => `
-      <div class="profile-course-row">
+      <div class="profile-course-row" role="button" tabindex="0" title="Abrir o curso" onclick="continueCourse('${s.courseCode}', ${s.done + 1})" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); continueCourse('${s.courseCode}', ${s.done + 1}); }">
         <div class="profile-course-head"><span>${s.flag} <b>${esc(s.course)}</b> <span class="muted">• ${esc(s.currentLevel.name)} (${esc(s.currentLevel.range)})</span></span><span><b>${s.done}/${s.total}</b> lições • <b>${s.percent}%</b></span></div>
         ${s.done > 0
           ? `<div class="level-bar"><div class="level-fill" style="width:${s.percent}%"></div></div>`
@@ -1174,16 +1174,16 @@ async function loadProfileHeader() {
     <div class="profile-info">
       <h3>${esc(name)}</h3>
       <p class="muted">${esc(u.email || user.email || '')}${since && since !== '—' ? ' • Aluno(a) desde ' + esc(since) : ''}</p>
-      <p>${planText}</p>
+      <p class="profile-plan-highlight">${planText}</p>
       ${chips ? `<p class="profile-chips">${chips}</p>` : ''}
       ${perfectHTML}
       ${nextHTML}
     </div>
-    <div class="profile-actions">
+    ${coursesHTML}<div class="profile-actions">
       <button class="btn outline" type="button" onclick="document.getElementById('settings-name-form').scrollIntoView({behavior:'smooth',block:'center'});document.getElementById('settings-name-input').focus()">✏️ Alterar nome</button>
       <button class="btn outline" type="button" onclick="document.getElementById('certificates').scrollIntoView()">🎓 Meus certificados</button>
     </div>
-    ${coursesHTML}`;
+    `;
 }
 // ---------- Painel do dono ----------
 // Só aparece para o dono (e-mail Borgex.sualoja@gmail.com): menu com
