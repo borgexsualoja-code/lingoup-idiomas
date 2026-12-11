@@ -1776,7 +1776,7 @@ async function viewAllCertificates() {
         <button class="btn primary" onclick="window.print()">🖨️ Imprimir / Baixar em PDF</button>
         <button class="btn outline" onclick="document.getElementById('certificate-view').innerHTML=''">Fechar</button>
       </div>`;
-    view.scrollIntoView(); if (document.body.classList.contains('course-mode')) { const accountEl = document.getElementById('account'); if (accountEl) accountEl.classList.remove('hidden'); const certEl = document.getElementById('certificates'); if (certEl) certEl.classList.remove('hidden'); view.scrollIntoView(); } // No modo curso a conta fica oculta: mostra o certificado
+    view.scrollIntoView(); // No modo curso a conta fica oculta: mostra o certificado
   } catch (err) { view.innerHTML = '<p>' + err.message + '</p>'; }
 }
 async function viewCertificate(courseCode) {
@@ -1809,7 +1809,7 @@ async function viewCertificate(courseCode) {
         <button class="btn primary" onclick="window.print()">🖨️ Imprimir / Baixar em PDF</button>
         <button class="btn outline" onclick="document.getElementById('certificate-view').innerHTML=''">Fechar</button>
       </div>`;
-    view.scrollIntoView(); if (document.body.classList.contains('course-mode')) { const accountEl = document.getElementById('account'); if (accountEl) accountEl.classList.remove('hidden'); const certEl = document.getElementById('certificates'); if (certEl) certEl.classList.remove('hidden'); view.scrollIntoView(); } // No modo curso a conta fica oculta: mostra o certificado
+    view.scrollIntoView(); // No modo curso a conta fica oculta: mostra o certificado
   } catch (err) { view.innerHTML = '<p>' + err.message + '</p>'; }
 }
 // Progresso rumo ao certificado dentro da página do curso.
