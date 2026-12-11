@@ -617,8 +617,7 @@ function lockedLessonHTML(lesson) {
     return `
     <div class="locked-lesson">
       <h3>🔒 ${lesson.title} — pagamento por Pix</h3>
-      <p>Você escolheu: ${planLabel}</p>
-      <div class="locked-pay">
+      <p>Você escolheu: ${planLabel}</p>      <div class="locked-pay">
         <div class="pix-qr-wrap">
           <img class="pix-qr-img" src="${qr.img}" alt="${qr.alt}" width="220" height="220">
           <p class="pix-qr-amount"><strong>${qr.label}</strong> — ${qr.desc}</p>
@@ -770,7 +769,7 @@ async function openCourse(code) {
     <p class="muted" id="lessons-note">Escolha a lição e estude as frases. A <strong>Lição 1 é grátis</strong> para experimentar${courseAccess ? '' : '; as lições 2 a 30 são pagas e aparecem com 🔒 até você assinar'}. No nível Avançado, o treino da lição também pede para você <strong>DIGITAR</strong> a resposta no idioma.</p>
     <div id="lesson-groups"></div>
     <div id="lesson-area"></div>
-    <h3>💬 Converse com ${c.character}</h3>
+    <h3 id="lesson-videocall">💬 Converse com ${c.character}</h3>
     <p class="muted">É como uma <strong>videochamada</strong> com ${c.character}, seu professor${c.characterGender === 'male' ? '' : 'a'} de ${c.name}: ${c.characterGender === 'male' ? 'ele' : 'ela'} aparece na tela, como na foto, e conversa com você — responda <strong>falando no microfone</strong> ou <strong>digitando</strong>, como no WhatsApp. ${c.characterGender === 'male' ? 'Ele' : 'Ela'} responde falando em ${c.name}, corrige seus erros com carinho, faz perguntas para a conversa continuar e mostra a tradução em português abaixo.</p>
     <p id="chat-mode-note" class="chat-mode-note hidden"></p>
     <div id="chat-starters" class="chat-starters"></div>
@@ -807,7 +806,7 @@ async function openCourse(code) {
     <div id="chat-box" class="chat-box"></div>
     <form id="chat-form"><input id="chat-input" placeholder="Escreva ou fale em ${c.name}..." autocomplete="off"><button id="mic-btn" type="button" class="mic-btn" title="Falar com o microfone" aria-label="Falar com o microfone">🎙️ Falar</button><button class="btn primary" type="submit">Enviar</button></form>
     <p id="mic-status" class="muted mic-status"></p>
-    <h3>📖 Leitura — ${c.reading ? c.reading.title : 'Texto de leitura'}</h3>
+    <h3 id="lesson-reading">📖 Leitura — ${c.reading ? c.reading.title : 'Texto de leitura'}</h3>
     <p class="muted">Leia o texto em ${c.name}, ouça com a voz de ${c.character} e confira a tradução em português abaixo. Ler em voz alta ajuda a treinar a pronúncia.</p>
     ${c.reading ? `
     <div class="reading-box">
@@ -816,7 +815,7 @@ async function openCourse(code) {
       <button class="btn outline" onclick="speakReading()">🔊 Ouvir a leitura (${c.characterGender === 'male' ? 'voz masculina' : 'voz feminina'})</button>
       <p class="reading-translation"><strong>Tradução em português:</strong><br>${c.reading.translation}</p>
     </div>` : '<p class="muted">Leitura em breve.</p>'}
-    <h3>🎵 Música do país — ${c.music ? c.music.title : ''}</h3>
+    <h3 id="lesson-music">🎵 Música do país — ${c.music ? c.music.title : ''}</h3>
     <p class="muted">Conheça mais a cultura do país ouvindo uma música famosa dele. A música abre no YouTube ou no Spotify — nada é baixado nem guardado aqui.</p>
     ${c.music ? `
     <div class="music-box">
@@ -843,15 +842,15 @@ async function openCourse(code) {
       area.innerHTML = lockedLessonHTML(lesson);
       // Tocar na lição leva direto a ela: rola até o conteúdo (ou o
       // aviso de lição paga), em vez de deixar o aluno parado na lista.
-      area.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      scrollToLessonPart('lesson-area');
       return;
     }
     area.innerHTML = `
-      <h3>${lesson.title} (50 minutos)</h3>
+      <h3>${lesson.title} (50 minutos)</h3><nav class="lesson-parts"><span>Esta lição tem:</span><button type="button" onclick="scrollToLessonPart('lesson-phrases')">Frases</button><button type="button" onclick="scrollToLessonPart('lesson-dialogue')">Diálogo</button><button type="button" onclick="scrollToLessonPart('lesson-quiz')">Treino</button><button type="button" onclick="scrollToLessonPart('lesson-videocall')">Videochamada</button><button type="button" onclick="scrollToLessonPart('lesson-reading')">Leitura</button><button type="button" onclick="scrollToLessonPart('lesson-music')">Música</button></nav>
       ${lesson.number === 1 ? `<div class="lesson1-hook">🎉 <strong>Sua primeira aula!</strong> Ao final desta lição você já vai se apresentar em ${c.name}: dizer seu nome, de onde você é e que está aprendendo o idioma. Fale cada frase em voz alta com o botão 🔊 — e no final converse com ${c.character}.</div>` : ''}
-      ${lesson.phrases.map((p, i) => `<div class="phrase"><div><strong>${p.text}</strong><br><span class="muted">${p.translation}</span>${p.pronunciation ? `<br><span class="pron">🗣️ Pronúncia: ${p.pronunciation}</span>` : ''}</div><button onclick="speakPhrase(${i})">🔊 Ouvir</button></div>`).join('')}
-      ${(lesson.dialogue && lesson.dialogue.length) ? `<h4>💬 Diálogo</h4><p class="muted">Leia o diálogo em ${c.name} e ouça cada fala. A tradução está logo abaixo de cada fala.</p><div class="dialogue">${lesson.dialogue.map((d, i) => `<div class="dlg-msg ${d.speaker === 'B' ? 'dlg-b' : 'dlg-a'}"><span class="dlg-speaker">${d.speaker === 'A' ? c.character : d.speaker === 'B' ? 'Você' : d.speaker}</span><div class="dlg-text"><strong>${d.text}</strong><br><span class="dlg-translation">${d.translation}</span></div><button class="dlg-listen" onclick="speakDialogue(${i})" title="Ouvir esta fala">🔊</button></div>`).join('')}</div>` : ''}
-      <h4>✏️ Treino da lição</h4>
+      <h4 id="lesson-phrases">Frases para aprender</h4>${lesson.phrases.map((p, i) => `<div class="phrase"><div><strong>${p.text}</strong><br><span class="muted">${p.translation}</span>${p.pronunciation ? `<br><span class="pron">🗣️ Pronúncia: ${p.pronunciation}</span>` : ''}</div><button onclick="speakPhrase(${i})">🔊 Ouvir</button></div>`).join('')}
+      <span id="lesson-dialogue"></span>${(lesson.dialogue && lesson.dialogue.length) ? `<h4>💬 Diálogo</h4><p class="muted">Leia o diálogo em ${c.name} e ouça cada fala. A tradução está logo abaixo de cada fala.</p><div class="dialogue">${lesson.dialogue.map((d, i) => `<div class="dlg-msg ${d.speaker === 'B' ? 'dlg-b' : 'dlg-a'}"><span class="dlg-speaker">${d.speaker === 'A' ? c.character : d.speaker === 'B' ? 'Você' : d.speaker}</span><div class="dlg-text"><strong>${d.text}</strong><br><span class="dlg-translation">${d.translation}</span></div><button class="dlg-listen" onclick="speakDialogue(${i})" title="Ouvir esta fala">🔊</button></div>`).join('')}</div>` : ''}
+      <h4 id="lesson-quiz">✏️ Treino da lição</h4>
       <p class="muted">Responda e toque em "Verificar respostas". ${lesson.level === 'avancado' ? 'No Avançado, uma pergunta pede para você DIGITAR a resposta no idioma — sem escolher opção.' : ''}</p>
       ${lesson.quiz.map((q, i) => q.type === 'typing'
         ? `<div class="quiz-q"><p><strong>${i + 1}.</strong> ${q.question}</p><input class="typing-input" id="quiz-a${i}" type="text" placeholder="Digite sua resposta em ${c.name}..." autocomplete="off" lang="${c.lang}"><p class="quiz-feedback" id="quiz-f${i}"></p></div>`
@@ -861,7 +860,7 @@ async function openCourse(code) {
       <p id="lesson-msg" class="msg"></p>`;
     // Tocar na lição leva direto a ela: rola até o conteúdo, em vez de
     // deixar o aluno parado na lista de lições.
-    area.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    scrollToLessonPart('lesson-area');
   }
   // Abre uma lição a partir das seções por nível (também usado pelo
   // botão "Continuar" da Lição 1 e pelo link direto ?lesson=N).
@@ -2041,7 +2040,7 @@ function syncPaymentSection() {
 function highlightPaymentArea() {
   const area = $('payment-methods');
   if (!area) return;
-  area.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  scrollToLessonPart('lesson-area');
   area.classList.add('payment-highlight');
   setTimeout(() => area.classList.remove('payment-highlight'), 2600);
   document.querySelectorAll('[data-plan-card]').forEach(el => el.classList.toggle('selected', !!selectedPlan && el.dataset.planCard === selectedPlan));
@@ -2480,4 +2479,15 @@ async function downloadCertificatePdf(courseCode) {
   } catch (err) {
     alert('Não foi possível baixar o certificado em PDF. Tente novamente.');
   }
+}
+
+// ---------- Rolar até uma parte da lição ----------
+// Ao tocar numa lição, a página rola até a área da lição e o menu da lição leva a cada parte (frases, diálogo, treino, videochamada, leitura e música). A rolagem suave nem sempre se completa no celular, então confere depois de 700 ms e, se a página não chegou, rola de uma vez. O desconto de 76px deixa o título da parte abaixo da barra fixa do topo.
+function scrollToLessonPart(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  const y = Math.max(0, Math.min(el.getBoundingClientRect().top + window.scrollY - 76, max));
+  window.scrollTo({ top: y, behavior: 'smooth' });
+  setTimeout(() => { if (Math.abs(window.scrollY - y) > 140) window.scrollTo(0, y); }, 700);
 }
