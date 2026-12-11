@@ -1734,6 +1734,7 @@ async function loadCertificates() {
       <div class="certificate-item">
         <div><span style="font-size:20px">${c.flag || ''}</span> <strong>${c.course || c.course_code.toUpperCase()}</strong> — Avançado, emitido em ${formatCertDate(c.issued_at)}</div>
         <button class="btn outline" onclick="viewCertificate('${c.course_code}')">Ver só este curso</button>
+        ${certificatePdfButton(c.course_code)}
       </div>`).join('')}`;
   } catch (err) { list.innerHTML = '<p>' + err.message + '</p>'; }
 }
@@ -1773,7 +1774,8 @@ async function viewAllCertificates() {
         <p class="cert-foot">Valide este certificado com o código de verificação de cada curso junto à escola. • lingoupidiomas.com.br</p>
       </div>
       <div class="cert-actions">
-        <button class="btn primary" onclick="window.print()">🖨️ Imprimir / Baixar em PDF</button>
+              ${certificatePdfButtons(certs)}
+              <button class="btn primary" onclick="window.print()">🖨️ Imprimir / Baixar em PDF</button>
         <button class="btn outline" onclick="document.getElementById('certificate-view').innerHTML=''">Fechar</button>
       </div>`;
     view.scrollIntoView(); // No modo curso a conta fica oculta: mostra o certificado
@@ -1806,7 +1808,8 @@ async function viewCertificate(courseCode) {
         <p><button class="btn outline" onclick="viewAllCertificates()">📜 Ver o certificado completo, com todos os cursos concluídos</button></p>
       </div>
       <div class="cert-actions">
-        <button class="btn primary" onclick="window.print()">🖨️ Imprimir / Baixar em PDF</button>
+              ${certificatePdfButton(courseCode)}
+              <button class="btn primary" onclick="window.print()">🖨️ Imprimir / Baixar em PDF</button>
         <button class="btn outline" onclick="document.getElementById('certificate-view').innerHTML=''">Fechar</button>
       </div>`;
     view.scrollIntoView(); // No modo curso a conta fica oculta: mostra o certificado
@@ -2429,3 +2432,52 @@ $('wa-form').addEventListener('submit', e => {
   input.value = '';
   waSendText(text);
 });
+
+
+// ---------- Certificado em PDF (download de verdade) ----------
+// Baixa o PDF gerado no servidor (GET /api/certificates/:courseCode/pdf).
+// O arquivo é um PDF válido e baixa de verdade no celular e no computador,
+// sem depender do "Imprimir" do navegador.
+function certificatePdfButton(courseCode, label) {
+  return '<button class="btn primary" onclick="downloadCertificatePdf(\'' + courseCode + '\')">' + (label || 'Baixar certificado em PDF') + '</button>';
+}
+
+function certificatePdfButtons(certs) {
+  return (certs || []).map(function (c) {
+    return certificatePdfButton(c.course_code, 'Baixar PDF — ' + (c.course || String(c.course_code).toUpperCase()));
+  }).join(' ');
+}
+
+async function downloadCertificatePdf(courseCode) {
+  try {
+    const res = await fetch('/api/certificates/' + encodeURIComponent(courseCode) + '/pdf', {
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    if (!res.ok) {
+      let msg = 'Não foi possível baixar o certificado em PDF.';
+      try {
+        const data = await res.json();
+        if (data && data.error) msg = data.error;
+      } catch (e) {}
+      alert(msg);
+      return;
+    }
+    const blob = await res.blob();
+    if (!blob || blob.type !== 'application/pdf' || blob.size < 100) {
+      alert('O arquivo baixado não é um PDF válido. Tente novamente.');
+      return;
+    }
+    const disp = res.headers.get('Content-Disposition') || '';
+    const m = /filename="?([^";]+)"?/.exec(disp);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = (m && m[1]) || ('certificado-lingoup-' + String(courseCode).toLowerCase() + '.pdf');
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+  } catch (err) {
+    alert('Não foi possível baixar o certificado em PDF. Tente novamente.');
+  }
+}
