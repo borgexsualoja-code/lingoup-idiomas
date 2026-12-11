@@ -1196,7 +1196,7 @@ async function loadOwnerPanel() {
   if (!isOwner()) { box.innerHTML = ''; return; }
   try {
     const data = await api('/api/admin/subscriptions');
-    const subs = data.subscriptions || [];
+      const subs = data.subscriptions || []; let grantCourses = []; try { grantCourses = await api('/api/courses'); } catch { grantCourses = []; } const grantHTML = `<div class="owner-grant"><h4>🎓 Liberar para o dono</h4><p class="muted">Libera todos os níveis e o certificado deste curso só para a sua conta de dono, sem precisar fazer as 30 lições e a prova. Nada muda para os alunos.</p><div class="owner-grant-list">${grantCourses.map(c => `<button type="button" class="btn primary" onclick="grantFullAccess('${c.code}', this)">${c.flag} ${esc(c.name)} — Liberar todos os níveis e o certificado para mim</button>`).join('')}</div><p id="owner-grant-msg" class="msg" role="status"></p></div>`;
     const fmtBRL = v => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     const rowHTML = s => `
       <div class="owner-row" data-sub-id="${s.id}" data-status="${s.status}">
@@ -1297,11 +1297,11 @@ async function loadOwnerPanel() {
         ${cancelled.length ? cancelled.map(rowHTML).join('') : '<p class="muted owner-empty">Nenhum acesso cancelado.</p>'}
       </div>
       ${studentsHTML}
-      ${deletionsHTML}`;
+      ${deletionsHTML} ${grantHTML}`;
   } catch { box.innerHTML = ''; }
 }
 // Troca a aba do Painel do dono: só a seção escolhida aparece.
-function showOwnerTab(name, btn) {
+async function grantFullAccess(code, btn) { if (!isOwner()) return; const msg = document.getElementById('owner-grant-msg'); const label = btn ? btn.textContent : ''; if (btn) { btn.disabled = true; btn.textContent = 'Liberando…'; } try { const data = await api('/api/admin/grant-full-access', { method: 'POST', body: JSON.stringify({ courseCode: code }) }); if (msg) msg.textContent = `✅ ${data.course || code}: 30 lições concluídas, prova do Avançado aprovada e certificado emitido para você. Veja em "Meus certificados".`; if (typeof loadCertificates === 'function') loadCertificates(); if (typeof loadProfileHeader === 'function') loadProfileHeader(); } catch (e) { if (msg) msg.textContent = '❌ Não foi possível liberar agora. Tente de novo em alguns minutos.'; } if (btn) { btn.disabled = false; btn.textContent = label; } } function showOwnerTab(name, btn) {
   document.querySelectorAll('.owner-tab').forEach(t => t.classList.toggle('active', t === btn || t.dataset.ownerTab === name));
   const wraps = { pending: 'owner-pending-wrap', active: 'owner-active-wrap', cancelled: 'owner-cancelled-wrap', students: 'owner-students-wrap', deletions: 'owner-deletions-wrap' };
   for (const [key, wrapId] of Object.entries(wraps)) {
