@@ -618,3 +618,6 @@ footer a{color:var(--teal-dark);font-weight:700}
   .grid,.testimonials,.plans,.steps{grid-template-columns:1fr}
   .locked-prices{grid-template-columns:1fr}
 }
+
+/* certificado no curso: a secao reaparece quando o cartao aparece nela */
+body.course-mode #certificates:has(#certificate-card){display:block}
