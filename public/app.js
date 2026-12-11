@@ -670,7 +670,7 @@ function lessonDisplayTitle(lesson) {
 }
 function lessonRowHTML(l) {
   const done = courseDoneIds.has(l.id);
-  const locked = l.number > 1 && !courseAccess;
+  const locked = l.number > 1 && !courseAccess && !done; // Lição concluída fica aberta para sempre, mesmo sem assinatura ativa
   const state = done ? '✅' : locked ? '🔒' : '▶';
   return `<li><button type="button" class="lesson-row${locked ? ' locked' : ''}${done ? ' done' : ''}" data-lesson="${l.number}" onclick="openLessonGlobal(${l.number})"><span class="lesson-num">${l.number}</span><span class="lesson-title">${esc(lessonDisplayTitle(l))}</span><span class="lesson-state" aria-label="${done ? 'Concluída' : locked ? 'Bloqueada — precisa de assinatura' : 'Abrir lição'}">${state}</span></button></li>`;
 }
@@ -721,7 +721,7 @@ function updateLessonGroups() {
     const lesson = currentCourse.lessons.find(l => l.number === n);
     if (!lesson) return;
     const done = courseDoneIds.has(lesson.id);
-    const locked = n > 1 && !courseAccess;
+    const locked = n > 1 && !courseAccess && !done; // Lição concluída fica aberta para sempre, mesmo sem assinatura ativa
     btn.classList.toggle('locked', locked);
     btn.classList.toggle('done', done);
     const state = btn.querySelector('.lesson-state');
@@ -839,7 +839,7 @@ async function openCourse(code) {
     if (!area) return;
     // Lição paga sem assinatura: mostra o bloqueio com preços e Pix,
     // em vez do conteúdo da lição. A Lição 1 sempre abre, para todos.
-    if (lesson.number > 1 && !courseAccess) {
+    if (lesson.number > 1 && !courseAccess && !courseDoneIds.has(lesson.id)) { // Lição concluída fica aberta para sempre, mesmo sem assinatura ativa
       area.innerHTML = lockedLessonHTML(lesson);
       // Tocar na lição leva direto a ela: rola até o conteúdo (ou o
       // aviso de lição paga), em vez de deixar o aluno parado na lista.
@@ -1776,7 +1776,7 @@ async function viewAllCertificates() {
         <button class="btn primary" onclick="window.print()">🖨️ Imprimir / Baixar em PDF</button>
         <button class="btn outline" onclick="document.getElementById('certificate-view').innerHTML=''">Fechar</button>
       </div>`;
-    view.scrollIntoView();
+    view.scrollIntoView(); if (document.body.classList.contains('course-mode')) { const accountEl = document.getElementById('account'); if (accountEl) accountEl.classList.remove('hidden'); const certEl = document.getElementById('certificates'); if (certEl) certEl.classList.remove('hidden'); view.scrollIntoView(); } // No modo curso a conta fica oculta: mostra o certificado
   } catch (err) { view.innerHTML = '<p>' + err.message + '</p>'; }
 }
 async function viewCertificate(courseCode) {
@@ -1809,7 +1809,7 @@ async function viewCertificate(courseCode) {
         <button class="btn primary" onclick="window.print()">🖨️ Imprimir / Baixar em PDF</button>
         <button class="btn outline" onclick="document.getElementById('certificate-view').innerHTML=''">Fechar</button>
       </div>`;
-    view.scrollIntoView();
+    view.scrollIntoView(); if (document.body.classList.contains('course-mode')) { const accountEl = document.getElementById('account'); if (accountEl) accountEl.classList.remove('hidden'); const certEl = document.getElementById('certificates'); if (certEl) certEl.classList.remove('hidden'); view.scrollIntoView(); } // No modo curso a conta fica oculta: mostra o certificado
   } catch (err) { view.innerHTML = '<p>' + err.message + '</p>'; }
 }
 // Progresso rumo ao certificado dentro da página do curso.
