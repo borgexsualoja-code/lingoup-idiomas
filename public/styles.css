@@ -621,3 +621,16 @@ footer a{color:var(--teal-dark);font-weight:700}
 
 /* certificado no curso: a secao reaparece quando o cartao aparece nela */
 body.course-mode #certificates:has(#certificate-card){display:block}
+
+/* ---------- Lição completa ao tocar (correção) ----------
+   Antes, ao tocar numa lição, a página rolava só até o topo da área da lição e o aluno via só as frases: diálogo, treino, videochamada, leitura e música ficavam telas abaixo, sem nenhum atalho — no celular, parecia que a lição só tinha um tipo de aprendizagem. Agora a lição abre com um menu das 6 partes, cada parte tem âncora própria, e o fim do curso tem espaço para rolar acima dos botões fixos (contador de visitas, voltar ao topo e WhatsApp). */
+.lesson-parts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 14px}
+.lesson-parts span{font-weight:700;color:var(--muted);font-size:.95rem}
+.lesson-parts button{border:1px solid var(--teal);background:var(--surface);color:var(--teal-dark);border-radius:999px;padding:8px 12px;font:inherit;font-weight:700;cursor:pointer}
+.lesson-parts button:hover{background:var(--teal-soft)}
+#lesson-phrases,#lesson-dialogue,#lesson-quiz,#lesson-videocall,#lesson-reading,#lesson-music{scroll-margin-top:84px}
+body.course-mode main{padding-bottom:170px}
+@media (max-width:640px){
+#visit-counter{left:12px;bottom:12px}
+#visit-count-label{display:none}
+}
