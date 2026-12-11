@@ -387,3 +387,19 @@
   s.textContent = css;
   document.head.appendChild(s);
 })();
+
+/* Correcao 2: centralizar as iniciais do aluno no PiP (a legenda do
+   placeholder ficava escondida atras do elemento de video) e subir a
+   boca animada para a altura da boca do retrato. */
+(function () {
+  'use strict';
+  var css = [
+    '.vc-screen .vc-selfview video.hidden{display:none!important}',
+    '.vc-screen .vc-selfview .vc-self-placeholder{position:absolute!important;inset:0!important;display:flex!important;align-items:center!important;justify-content:center!important;z-index:3!important;font-size:22px!important;font-weight:800!important;color:#fff!important;text-align:center!important;padding:6px!important}',
+    '.vc-avatar .tl-mouth{top:54%!important}'
+  ].join('\n');
+  var s = document.createElement('style');
+  s.id = 'tl-style-fix2';
+  s.textContent = css;
+  document.head.appendChild(s);
+})();
