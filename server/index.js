@@ -1048,9 +1048,9 @@ app.post('/api/exam', authMiddleware, async (req, res) => {
     const course = await courseData(row.course_code);
     enriched.push({
       id: row.id, course_code: row.course_code,
+      verificationCode: verificationCode(row),
       course: course ? course.name : row.course_code, flag: course ? course.flag : '',
       level: 'Avançado', issued_at: row.issued_at,
-      verificationCode: verificationCode(row),
     });
   }
   res.json({ student: user ? user.name : '', school: 'LINGOUP IDIOMAS', count: enriched.length, certificates: enriched });
@@ -1070,6 +1070,8 @@ app.get('/api/certificates/:courseCode', authMiddleware, async (req, res) => {
   res.json({ student: user.name, course: course.name, flag: course.flag, issuedAt: cert.issued_at, school: 'LINGOUP IDIOMAS', verificationCode: verificationCode(cert) });
 });
 
+// Download do certificado em PDF
+require('./certificatePdf')(app, authMiddleware);
 // ---------- Depoimentos dos alunos ----------
 // Depoimentos reais, enviados por alunos logados (POST) e exibidos na
 // seção "O que os alunos dizem" (GET). Os 6 depoimentos ilustrativos da
