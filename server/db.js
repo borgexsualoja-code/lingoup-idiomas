@@ -55,7 +55,21 @@ const SQLITE_SCHEMA = `
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     UNIQUE(user_id, plan, course_code)
   );
-  CREATE TABLE IF NOT EXISTS progress (
+  -- Notificações dentro do site (sem e-mail): ex. "suas lições estão liberadas"
+-- quando o dono libera o acesso. seen_at marca quando o aluno viu.
+CREATE TABLE IF NOT EXISTS notifications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  subscription_id INTEGER,
+  type TEXT NOT NULL,
+  title TEXT NOT NULL,
+  message TEXT NOT NULL,
+  plan TEXT,
+  course_code TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  seen_at TEXT
+);
+CREATE TABLE IF NOT EXISTS progress (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     course_code TEXT NOT NULL,
