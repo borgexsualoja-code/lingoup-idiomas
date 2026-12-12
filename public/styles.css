@@ -29,6 +29,11 @@ a{color:var(--teal-dark)}
 main{max-width:1120px;margin:0 auto;padding:0 20px 20px}
 .muted{color:var(--muted)}
 .msg{font-weight:600}
+/* Notificação "suas lições estão liberadas" (aparece uma vez, ao entrar) */
+.access-notification{background:#dcfce7;border:2px solid #16a34a;color:#14532d;border-radius:18px;padding:18px 20px;margin:18px 0;box-shadow:var(--shadow)}
+.access-notification h3{color:#15803d;margin-bottom:6px}
+.access-notification p{margin:6px 0 14px}
+.access-notification .access-notification-actions{display:flex;gap:10px;flex-wrap:wrap}
 
 /* ---------- Barra do topo (como na versão pública: clara, com blur) ---------- */
 .topbar{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 20px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);z-index:40}
