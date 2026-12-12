@@ -59,6 +59,7 @@
 
 <main>
   <p id="logout-notice" class="msg logout-notice hidden" role="status"></p>
+<div id="access-notification" class="access-notification hidden" role="alert"></div>
   <section class="hero" id="inicio">
     <div class="hero-grid">
       <div>
@@ -164,6 +165,24 @@
         <button class="btn primary" type="submit">Entrar</button>
       </form>
       <p id="login-msg" class="msg"></p>
+<p><button class="link-btn" type="button" onclick="showForgotPassword()">Esqueci minha senha</button></p>
+<div id="forgot-panel" class="hidden">
+<p class="muted">Informe seu e-mail e enviaremos um link para você criar uma nova senha.</p>
+<form id="forgot-form">
+<input name="email" type="email" placeholder="Seu e-mail" required>
+<button class="btn primary" type="submit">Enviar link de recuperação</button>
+</form>
+<p id="forgot-msg" class="msg"></p>
+</div>
+<div id="reset-panel" class="hidden">
+<h3>🔑 Criar nova senha</h3>
+<p class="muted">Digite sua nova senha (no máximo 6 dígitos).</p>
+<form id="reset-form">
+<input name="newPassword" type="password" inputmode="numeric" maxlength="6" placeholder="Nova senha (até 6 dígitos)" required>
+<button class="btn primary" type="submit">Salvar nova senha</button>
+</form>
+<p id="reset-msg" class="msg"></p>
+</div>
       <p><button class="link-btn" type="button" onclick="showRegister()">Ainda não tenho conta — criar conta</button></p>
     </div>
   </section>
