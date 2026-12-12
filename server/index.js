@@ -9,6 +9,10 @@ const path = require('path');
 const db = require('./db');
 const { validatePassword, hashPassword, checkPassword, signToken, authMiddleware, optionalAuthMiddleware } = require('./auth');
 const { READINGS, MUSIC, LEVELS, buildCourses } = require('./seed');
+const crypto = require('crypto');
+// E-mail pelo Resend (liberação de acesso + recuperação de senha). Sem a
+// chave RESEND_API_KEY no Render, só registra no log e não quebra nada.
+const { SITE_URL, sendAccessReleasedEmail, sendPasswordResetEmail } = require('./email');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -305,6 +309,58 @@ app.post('/api/login', async (req, res) => {
   return res.json({ token: signToken(user), user: { id: user.id, name: user.name, email: user.email } });
 });
 
+// ---------- Esqueci minha senha (recuperação por e-mail) ----------
+// O aluno informa o e-mail e recebe um link com token de validade curta
+// (1 hora, uso único; no banco fica só o HASH do token). A resposta é
+// sempre a mesma, exista a conta ou não — nunca revela se o e-mail está
+// cadastrado. Sem a chave do Resend, nada quebra: o e-mail só não sai
+// (fica registrado no log do servidor).
+const forgotAttempts = new Map(); // ip+e-mail -> { count, firstAt }
+app.post('/api/forgot-password', async (req, res) => {
+  const generic = { message: 'Se esse e-mail estiver cadastrado, você receberá um link para redefinir a senha. Confira sua caixa de entrada (e o spam).' };
+  try {
+    const cleanEmail = String((req.body || {}).email || '').trim().toLowerCase();
+    if (!cleanEmail) return res.json(generic);
+    const key = `${req.ip || ''}|${cleanEmail}`;
+    const now = Date.now();
+    const attempt = forgotAttempts.get(key);
+    if (attempt && now - attempt.firstAt < 15 * 60 * 1000) {
+      attempt.count += 1;
+      if (attempt.count > 5) return res.json(generic);
+    } else {
+      forgotAttempts.set(key, { count: 1, firstAt: now });
+    }
+    const user = await db.get('SELECT * FROM users WHERE email = ?', [cleanEmail]);
+    if (user) {
+      const token = crypto.randomBytes(32).toString('hex');
+      const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+      const expiresAt = new Date(now + 60 * 60 * 1000).toISOString();
+      await db.run('UPDATE password_resets SET used_at = CURRENT_TIMESTAMP WHERE user_id = ? AND used_at IS NULL', [user.id]);
+      await db.run('INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES (?, ?, ?)', [user.id, tokenHash, expiresAt]);
+      await sendPasswordResetEmail({ to: user.email, studentName: user.name, resetUrl: `${SITE_URL}/?reset_token=${token}` });
+    }
+  } catch (e) {
+    console.error('[senha] Erro no esqueci-minha-senha:', e.message);
+  }
+  return res.json(generic);
+});
+// Redefine a senha a partir do link do e-mail. A nova senha respeita a
+// mesma regra do cadastro (máximo 6 dígitos — ver validatePassword).
+app.post('/api/reset-password', async (req, res) => {
+  const { token, newPassword } = req.body || {};
+  if (!token || !newPassword) return res.status(400).json({ error: 'Informe o link de redefinição e a nova senha.' });
+  const pwError = validatePassword(newPassword);
+  if (pwError) return res.status(400).json({ error: pwError });
+  const tokenHash = crypto.createHash('sha256').update(String(token)).digest('hex');
+  const reset = await db.get('SELECT * FROM password_resets WHERE token_hash = ?', [tokenHash]);
+  if (!reset || reset.used_at || new Date(reset.expires_at).getTime() <= Date.now()) {
+    return res.status(400).json({ error: 'Este link expirou ou já foi usado. Toque em "Esqueci minha senha" para receber um novo.' });
+  }
+  const hash = await hashPassword(newPassword);
+  await db.run('UPDATE users SET password_hash = ? WHERE id = ?', [hash, reset.user_id]);
+  await db.run('UPDATE password_resets SET used_at = CURRENT_TIMESTAMP WHERE user_id = ? AND used_at IS NULL', [reset.user_id]);
+  return res.json({ message: 'Senha redefinida com sucesso! Agora faça login com a nova senha.' });
+});
 app.get('/api/me', authMiddleware, async (req, res) => {
   const user = await db.get('SELECT id, name, email, created_at FROM users WHERE id = ?', [req.user.id]);
   const subs = await db.all('SELECT * FROM subscriptions WHERE user_id = ?', [req.user.id]);
@@ -515,6 +571,53 @@ app.post('/api/subscribe/:id/activate', authMiddleware, async (req, res) => {
   return res.status(403).json({ error: 'Só a escola libera o acesso, depois de confirmar o pagamento por Pix. Pague com a chave Pix e toque em "Já paguei — verificar liberação" na lição.' });
 });
 
+// ---------- Notificação "suas lições estão liberadas" ----------
+// Quando o dono libera o acesso, o aluno é avisado de dois jeitos: uma
+// notificação dentro do site (aparece quando ele entrar/logar, uma vez,
+// com botão para começar a estudar) e um e-mail pelo Resend (quando a
+// chave estiver configurada; sem ela, só fica no log — ver email.js).
+// Nada aqui pode travar a liberação: qualquer falha só vai para o log.
+async function notifyAccessReleased(sub) {
+  try {
+    const student = await db.get('SELECT id, name, email FROM users WHERE id = ?', [sub.user_id]);
+    if (!student) return;
+    let courseName = null;
+    if (sub.plan === 'single' && sub.course_code) {
+      const course = await db.get('SELECT name FROM courses WHERE code = ?', [sub.course_code]);
+      courseName = course ? course.name : sub.course_code;
+    }
+    const planLabel = PLANS[sub.plan] ? PLANS[sub.plan].label : sub.plan;
+    const title = '🎉 Suas lições estão liberadas!';
+    const message = courseName
+      ? `Suas lições de ${courseName} estão liberadas para estudo por 30 dias. Bons estudos!`
+      : 'Você tem acesso a todos os 10 cursos (incluindo Kids) por 30 dias. Bons estudos!';
+    await db.run('DELETE FROM notifications WHERE subscription_id = ? AND seen_at IS NULL', [sub.id]);
+    await db.run(
+      'INSERT INTO notifications (user_id, subscription_id, type, title, message, plan, course_code) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [student.id, sub.id, 'access_released', title, message, sub.plan, sub.course_code || null]);
+    await sendAccessReleasedEmail({ to: student.email, studentName: student.name, planLabel, courseName });
+  } catch (e) {
+    console.error('[notificação] Falha ao avisar liberação de acesso:', e.message);
+  }
+}
+// Notificações não vistas do aluno logado. Só mostra se o acesso ainda
+// estiver vigente (não avisa "liberado" de um acesso já vencido/cancelado).
+app.get('/api/notifications', authMiddleware, async (req, res) => {
+  const rows = await db.all(`SELECT n.*, s.status AS sub_status, s.access_expires_at AS sub_expires_at
+    FROM notifications n
+    LEFT JOIN subscriptions s ON s.id = n.subscription_id
+    WHERE n.user_id = ? AND n.seen_at IS NULL
+    ORDER BY n.id ASC`, [req.user.id]);
+  const notifications = rows
+    .filter(n => !n.subscription_id || isAccessActive({ status: n.sub_status, access_expires_at: n.sub_expires_at }))
+    .map(n => ({ id: n.id, type: n.type, title: n.title, message: n.message, plan: n.plan, courseCode: n.course_code, createdAt: n.created_at }));
+  res.json({ notifications });
+});
+// Marca a notificação como vista: ela não aparece de novo nas próximas visitas.
+app.post('/api/notifications/:id/seen', authMiddleware, async (req, res) => {
+  await db.run('UPDATE notifications SET seen_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ? AND seen_at IS NULL', [req.params.id, req.user.id]);
+  res.json({ message: 'Notificação marcada como vista.' });
+});
 // ---------- Painel do dono (só o dono, e-mail Borgex.sualoja@gmail.com) ----------
 // Lista todas as assinaturas (pendentes primeiro, mais recentes primeiro)
 // para o dono conferir o Pix recebido e liberar o acesso de cada aluno.
@@ -559,6 +662,9 @@ app.post('/api/admin/subscriptions/:id/activate', authMiddleware, ownerOnly, asy
   // Cada pagamento libera 30 dias contados desta liberação.
   await db.run("UPDATE subscriptions SET status = 'active', access_expires_at = ? WHERE id = ?", [accessExpiresAt(), req.params.id]);
   const updated = await db.get('SELECT * FROM subscriptions WHERE id = ?', [req.params.id]);
+  // Avisa o aluno: notificação dentro do site + e-mail pelo Resend
+  // (sem a chave, o e-mail só fica no log). Nunca trava a liberação.
+  await notifyAccessReleased(updated);
   res.json({ message: 'Acesso liberado por 30 dias! O aluno já pode estudar.', subscription: { id: updated.id, status: updated.status, plan: updated.plan, courseCode: updated.course_code, accessExpiresAt: updated.access_expires_at } });
 });
 
@@ -571,6 +677,7 @@ app.post('/api/admin/subscriptions/:id/cancel', authMiddleware, ownerOnly, async
   const sub = await db.get('SELECT * FROM subscriptions WHERE id = ?', [req.params.id]);
   if (!sub) return res.status(404).json({ error: 'Assinatura não encontrada.' });
   await db.run("UPDATE subscriptions SET status = 'cancelled' WHERE id = ?", [req.params.id]);
+  await db.run('DELETE FROM notifications WHERE subscription_id = ? AND seen_at IS NULL', [req.params.id]);
   const updated = await db.get('SELECT * FROM subscriptions WHERE id = ?', [req.params.id]);
   res.json({ message: 'Acesso cancelado. O aluno não consegue mais abrir as lições deste curso.', subscription: { id: updated.id, status: updated.status, plan: updated.plan, courseCode: updated.course_code } });
 });
@@ -582,6 +689,7 @@ app.post('/api/admin/subscriptions/:id/cancel', authMiddleware, ownerOnly, async
 app.delete('/api/admin/subscriptions/:id', authMiddleware, ownerOnly, async (req, res) => {
   const sub = await db.get('SELECT * FROM subscriptions WHERE id = ?', [req.params.id]);
   if (!sub) return res.status(404).json({ error: 'Assinatura não encontrada.' });
+  await db.run('DELETE FROM notifications WHERE subscription_id = ?', [req.params.id]);
   await db.run('DELETE FROM subscriptions WHERE id = ?', [req.params.id]);
   res.json({ message: 'Acesso excluído para sempre. A conta do aluno não foi apagada.' });
 });
