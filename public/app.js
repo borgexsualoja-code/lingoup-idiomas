@@ -1117,7 +1117,7 @@ async function loadProfileHeader() {
   const since = formatMemberSince(u.created_at);
   const subs = (me && me.subscriptions) || [];
   const active = subs.filter(s => s.status === 'active');
-  const pending = subs.filter(s => s.status === 'pending');
+  const pending = subs.filter(s => s.status === 'pending' || s.status === 'expired'); // vencidas aguardam renovação/liberação
   const courseName = code => { const s = (summaries || []).find(x => x.courseCode === code); return s ? s.course : (code || ''); };
   // Preços publicados do site: R$ 19,90/mês um curso, R$ 29,90/mês todos.
   const planText = active.length
@@ -1209,7 +1209,7 @@ async function loadOwnerPanel() {
           ${ownerActionHTML(s)}
         </div>
       </div>`;
-    const pending = subs.filter(s => s.status === 'pending');
+    const pending = subs.filter(s => s.status === 'pending' || s.status === 'expired'); // vencidas aguardam renovação/liberação
     const active = subs.filter(s => s.status === 'active');
     const cancelled = subs.filter(s => s.status === 'cancelled');
     // Quantos alunos há e quem está estudando (aba "Alunos"). Se a
@@ -1313,6 +1313,7 @@ async function grantFullAccess(code, btn) { if (!isOwner()) return; const msg = 
 // continua — só o registro da assinatura some).
 function ownerActionHTML(s) {
   if (s.status === 'pending') return `<span class="owner-status pending">⏳ Aguardando pagamento</span><button class="btn primary" onclick="activateSubscription(${s.id}, this)">✅ Liberar acesso</button><button class="btn outline" onclick="askCancelSubscription(${s.id}, this)">❌ Cancelar</button><button class="btn danger" onclick="askDeleteSubscription(${s.id}, this)">🗑️ Excluir</button>`;
+  if (s.status === 'expired') return `<span class="owner-status pending">⌛ Vencido — aguardando renovação</span><button class="btn primary" onclick="activateSubscription(${s.id}, this)">✅ Liberar novamente</button>`;
   if (s.status === 'cancelled') return `<span class="owner-status cancelled">🚫 Cancelado</span><button class="btn primary" onclick="activateSubscription(${s.id}, this)">✅ Liberar novamente</button><button class="btn danger" onclick="askDeleteSubscription(${s.id}, this)">🗑️ Excluir</button>`;
   return `<span class="owner-status active">✅ Ativo</span><button class="btn outline" onclick="askCancelSubscription(${s.id}, this)">❌ Cancelar acesso</button><button class="btn danger" onclick="askDeleteSubscription(${s.id}, this)">🗑️ Excluir</button>`;
 }
@@ -1589,10 +1590,14 @@ async function loadPanelPlan() {
       return c ? c.name : (code || '');
     };
     const fmtBRL = v => Number(v / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-    const statusLabel = { pending: '⏳ Aguardando liberação', active: '✅ Ativo', cancelled: '🚫 Cancelado' };
+    const statusLabel = { pending: '⏳ Aguardando liberação', active: '✅ Ativo', cancelled: '🚫 Cancelado', expired: '⌛ Vencido' };
     planBox.innerHTML = subs.map(s => {
       const label = s.plan === 'all' ? 'Todos os cursos' : courseName(s.course_code);
-      return `<p><strong>${esc(label)}</strong> — ${fmtBRL(s.price_cents)} • ${statusLabel[s.status] || esc(s.status)}</p>`;
+      const expires = s.access_expires_at ? new Date(s.access_expires_at) : null;
+      const expiresText = expires && !Number.isNaN(expires.getTime())
+        ? ' • ' + (s.status === 'expired' ? 'venceu em ' : 'acesso até ') + expires.toLocaleDateString('pt-BR')
+        : '';
+      return `<p><strong>${esc(label)}</strong> — ${fmtBRL(s.price_cents)} • ${statusLabel[s.status] || esc(s.status)}${expiresText}</p>`;
     }).join('');
   } catch { planBox.innerHTML = '<p class="muted">Não consegui carregar seu plano agora. Tente de novo em alguns minutos.</p>'; }
 }
