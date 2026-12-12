@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS subscriptions (
   payment_method TEXT NOT NULL DEFAULT 'pix' CHECK (payment_method IN ('pix','debit','credit')),
   pix_key TEXT,
   mercadopago_payment_id TEXT,
+  access_expires_at TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE(user_id, plan, course_code)
 );
