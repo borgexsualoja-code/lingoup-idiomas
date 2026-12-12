@@ -108,9 +108,34 @@ async function courseData(code) {
   if (data.kids && data.reading && /nine years old|diez años/.test(data.reading.text || '')) data.reading = READINGS[data.code];
   return ensureFreshLessons(ensurePronunciation(data));
 }
+// ---------- Vencimento do acesso (30 dias da liberação) ----------
+// Cada pagamento libera 30 dias de acesso, contados da liberação pelo
+// dono (access_expires_at, gravado na ativação). O Pix não renova
+// sozinho: vencido o prazo sem novo pagamento, o acesso encerra — as
+// lições já concluídas e o certificado continuam visíveis (ver a rota
+// do curso, que mantém as lições concluídas abertas, e as rotas de
+// certificado, que não exigem assinatura ativa).
+const ACCESS_DAYS = 30;
+function accessExpiresAt(from = new Date()) {
+  return new Date(from.getTime() + ACCESS_DAYS * 24 * 60 * 60 * 1000).toISOString();
+}
+// Acesso vigente: assinatura ativa e ainda dentro dos 30 dias. Sem data
+// gravada conta como vigente — a migração em server/db.js grava a data
+// dos registros antigos na subida do servidor, sem bloquear ninguém.
+function isAccessActive(sub) {
+  if (!sub || sub.status !== 'active') return false;
+  if (!sub.access_expires_at) return true;
+  const expires = new Date(sub.access_expires_at).getTime();
+  return Number.isNaN(expires) || expires > Date.now();
+}
+// Status para exibição: ativa vencida aparece como 'expired' (vencida),
+// para o aluno ver o pagamento de novo e o dono poder liberar de novo.
+function effectiveSubStatus(sub) {
+  return sub && sub.status === 'active' && !isAccessActive(sub) ? 'expired' : (sub && sub.status);
+}
 async function hasAccess(userId, courseCode) {
   const subs = await db.all("SELECT * FROM subscriptions WHERE user_id = ? AND status = 'active'", [userId]);
-  return subs.some(s => s.plan === 'all' || (s.plan === 'single' && s.course_code === courseCode));
+  return subs.some(s => isAccessActive(s) && (s.plan === 'all' || (s.plan === 'single' && s.course_code === courseCode)));
 }
 
 // ---------- Pontos e sequência de dias estudando ----------
@@ -283,7 +308,10 @@ app.post('/api/login', async (req, res) => {
 app.get('/api/me', authMiddleware, async (req, res) => {
   const user = await db.get('SELECT id, name, email, created_at FROM users WHERE id = ?', [req.user.id]);
   const subs = await db.all('SELECT * FROM subscriptions WHERE user_id = ?', [req.user.id]);
-  res.json({ user, subscriptions: subs });
+  // Ativa vencida (passaram os 30 dias) aparece como 'expired', para o
+  // site mostrar o pagamento de novo em vez de esconder como se estivesse
+  // tudo liberado.
+  res.json({ user, subscriptions: subs.map(s => ({ ...s, status: effectiveSubStatus(s) })) });
 });
 
 // ---------- Minha conta / Configurações ----------
@@ -382,8 +410,8 @@ app.get('/api/courses/:code', optionalAuthMiddleware, async (req, res) => {
 // não precisa de acesso; as lições 2–30 precisam.
 app.get('/api/access/:courseCode', authMiddleware, async (req, res) => {
   const subs = await db.all("SELECT * FROM subscriptions WHERE user_id = ? AND status = 'active'", [req.user.id]);
-  const match = subs.find(s => s.plan === 'all' || (s.plan === 'single' && s.course_code === req.params.courseCode));
-  res.json({ courseCode: req.params.courseCode, hasAccess: !!match, plan: match ? match.plan : null });
+  const match = subs.find(s => isAccessActive(s) && (s.plan === 'all' || (s.plan === 'single' && s.course_code === req.params.courseCode)));
+  res.json({ courseCode: req.params.courseCode, hasAccess: !!match, plan: match ? match.plan : null, accessExpiresAt: match ? match.access_expires_at : null });
 });
 
 // ---------- Meu acesso (para esconder o pagamento do que já foi pago) ----------
@@ -392,7 +420,9 @@ app.get('/api/access/:courseCode', authMiddleware, async (req, res) => {
 // usa isso para NÃO mostrar o QR Code Pix de um curso/plano que o aluno
 // já pagou — depois de liberado, o pagamento some e as aulas abrem.
 app.get('/api/my-access', authMiddleware, async (req, res) => {
-  const subs = await db.all("SELECT * FROM subscriptions WHERE user_id = ? AND status = 'active'", [req.user.id]);
+  // Só acesso vigente (dentro dos 30 dias): vencido, o pagamento volta
+  // a aparecer para o aluno renovar quando quiser.
+  const subs = (await db.all("SELECT * FROM subscriptions WHERE user_id = ? AND status = 'active'", [req.user.id])).filter(isAccessActive);
   const hasAll = subs.some(s => s.plan === 'all');
   const courses = [...new Set(subs.filter(s => s.plan === 'single' && s.course_code).map(s => s.course_code))];
   res.json({ hasAll, courses });
@@ -424,6 +454,21 @@ async function findPendingSubscription(userId, plan, courseCode) {
 async function findOrCreatePendingSubscription(userId, plan, courseCode, method) {
   const existing = await findPendingSubscription(userId, plan, courseCode);
   if (existing) return existing;
+  // Renovação: a linha do mesmo plano/curso pode já existir vencida
+  // (passaram os 30 dias) ou cancelada — a tabela é única por
+  // aluno/plano/curso, então ela volta a pendente para o dono liberar
+  // de novo após o novo pagamento, em vez de inserir outra e quebrar.
+  // Acesso ainda vigente nunca é rebaixado para pendente.
+  const want = plan === 'single' ? courseCode : null;
+  const rows = await db.all('SELECT * FROM subscriptions WHERE user_id = ?', [userId]);
+  const previous = rows.find(s => s.plan === plan && (s.course_code || null) === (want || null));
+  if (previous) {
+    if (isAccessActive(previous)) return previous;
+    await db.run(
+      `UPDATE subscriptions SET status = 'pending', price_cents = ?, payment_method = ?, pix_key = ?, access_expires_at = NULL, created_at = CURRENT_TIMESTAMP WHERE id = ?`,
+      [PLANS[plan].priceCents, method, PIX_KEY, previous.id]);
+    return db.get('SELECT * FROM subscriptions WHERE id = ?', [previous.id]);
+  }
   const info = await db.run(`INSERT INTO subscriptions (user_id, plan, course_code, price_cents, status, payment_method, pix_key)
     VALUES (?, ?, ?, ?, 'pending', ?, ?)`,
     [userId, plan, plan === 'single' ? courseCode : null, PLANS[plan].priceCents, method, PIX_KEY]);
@@ -456,7 +501,7 @@ app.get('/api/subscribe/:id', authMiddleware, async (req, res) => {
   if (!sub) return res.status(404).json({ error: 'Assinatura não encontrada.' });
   res.json({
     id: sub.id, plan: sub.plan, courseCode: sub.course_code,
-    priceCents: sub.price_cents, status: sub.status,
+    priceCents: sub.price_cents, status: effectiveSubStatus(sub), accessExpiresAt: sub.access_expires_at || null,
     paymentMethod: sub.payment_method,
   });
 });
@@ -475,7 +520,7 @@ app.post('/api/subscribe/:id/activate', authMiddleware, async (req, res) => {
 // para o dono conferir o Pix recebido e liberar o acesso de cada aluno.
 app.get('/api/admin/subscriptions', authMiddleware, ownerOnly, async (req, res) => {
   const rows = await db.all(`SELECT s.id, s.user_id, s.plan, s.course_code, s.price_cents, s.status,
-      s.payment_method, s.created_at, u.name AS student_name, u.email AS student_email,
+      s.payment_method, s.created_at, s.access_expires_at, u.name AS student_name, u.email AS student_email,
       c.name AS course_name
     FROM subscriptions s
     JOIN users u ON u.id = s.user_id
@@ -496,7 +541,7 @@ app.get('/api/admin/subscriptions', authMiddleware, ownerOnly, async (req, res) 
       planLabel: PLANS[s.plan] ? PLANS[s.plan].label : s.plan,
       priceCents: s.price_cents,
       amountBRL: Number((s.price_cents / 100).toFixed(2)),
-      status: s.status,
+      status: effectiveSubStatus(s), accessExpiresAt: s.access_expires_at || null, accessExpiresAtSaoPaulo: s.access_expires_at ? fmt.format(new Date(s.access_expires_at)) : null,
       paymentMethod: s.payment_method,
       createdAt: s.created_at,
       createdAtSaoPaulo: fmt.format(new Date(s.created_at)),
@@ -511,9 +556,10 @@ app.get('/api/admin/subscriptions', authMiddleware, ownerOnly, async (req, res) 
 app.post('/api/admin/subscriptions/:id/activate', authMiddleware, ownerOnly, async (req, res) => {
   const sub = await db.get('SELECT * FROM subscriptions WHERE id = ?', [req.params.id]);
   if (!sub) return res.status(404).json({ error: 'Assinatura não encontrada.' });
-  await db.run("UPDATE subscriptions SET status = 'active' WHERE id = ?", [req.params.id]);
+  // Cada pagamento libera 30 dias contados desta liberação.
+  await db.run("UPDATE subscriptions SET status = 'active', access_expires_at = ? WHERE id = ?", [accessExpiresAt(), req.params.id]);
   const updated = await db.get('SELECT * FROM subscriptions WHERE id = ?', [req.params.id]);
-  res.json({ message: 'Acesso liberado! O aluno já pode estudar.', subscription: { id: updated.id, status: updated.status, plan: updated.plan, courseCode: updated.course_code } });
+  res.json({ message: 'Acesso liberado por 30 dias! O aluno já pode estudar.', subscription: { id: updated.id, status: updated.status, plan: updated.plan, courseCode: updated.course_code, accessExpiresAt: updated.access_expires_at } });
 });
 
 // Cancelar o acesso de um aluno (só o dono): uma assinatura pendente ou
@@ -605,9 +651,9 @@ app.get('/api/admin/students', authMiddleware, ownerOnly, async (req, res) => {
   const students = [];
   for (const u of users) {
     const stats = await computeStudyStats(u.id);
-    const subs = await db.all(`SELECT s.plan, s.course_code, c.name AS course_name
+    const subs = (await db.all(`SELECT s.plan, s.course_code, s.status, s.access_expires_at, c.name AS course_name
       FROM subscriptions s LEFT JOIN courses c ON c.code = s.course_code
-      WHERE s.user_id = ? AND s.status = 'active'`, [u.id]);
+      WHERE s.user_id = ? AND s.status = 'active'`, [u.id])).filter(isAccessActive);
     const hasAll = subs.some(s => s.plan === 'all');
     const courses = hasAll ? [] : subs.filter(s => s.plan === 'single').map(s => ({ code: s.course_code, name: s.course_name || s.course_code }));
     const last = stats.lastStudyDay;
