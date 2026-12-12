@@ -51,6 +51,7 @@ const SQLITE_SCHEMA = `
     payment_method TEXT NOT NULL DEFAULT 'pix' CHECK (payment_method IN ('pix','debit','credit')),
     pix_key TEXT,
     mercadopago_payment_id TEXT,
+  access_expires_at TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     UNIQUE(user_id, plan, course_code)
   );
@@ -165,6 +166,16 @@ async function initDb() {
     // Bancos criados antes da cobrança por cartão (Mercado Pago): guarda o
     // id do pagamento aprovado, para ativar a assinatura e auditar depois.
     await pool.query(`ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS mercadopago_payment_id TEXT`);
+    // Vencimento do acesso: cada pagamento libera 30 dias contados da
+    // liberação (access_expires_at, gravado na ativação). Bancos antigos
+    // ganham a coluna aqui; quem já está ativo sem data ganha 30 dias a
+    // partir desta implantação — ninguém é bloqueado de surpresa.
+    await pool.query(`ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS access_expires_at TEXT`);
+    await pool.query(
+      `UPDATE subscriptions SET access_expires_at = $1
+       WHERE status = 'active' AND access_expires_at IS NULL`,
+      [new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()],
+    );
     // Bancos criados antes dos pontos/sequência: a tabela study_days nasceu
     // sem coluna id, mas db.run() no Postgres devolve "RETURNING id" em todo
     // INSERT — sem a coluna, gravar o dia de estudo falhava e quebrava até
@@ -206,6 +217,17 @@ async function initDb() {
   } catch (e) {
     if (!String(e.message).includes('duplicate column')) throw e;
   }
+  // Vencimento do acesso (30 dias da liberação): coluna nova + garantia
+  // para quem já está ativo sem data — 30 dias a partir da implantação.
+  try {
+    sqliteDb.exec('ALTER TABLE subscriptions ADD COLUMN access_expires_at TEXT');
+  } catch (e) {
+    if (!String(e.message).includes('duplicate column')) throw e;
+  }
+  sqliteDb.prepare(
+    `UPDATE subscriptions SET access_expires_at = ?
+     WHERE status = 'active' AND access_expires_at IS NULL`,
+  ).run(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString());
   // Bancos criados antes dos pontos/sequência: a tabela study_days nasceu
   // sem coluna id (ver o ALTER do Postgres acima).
   try {
