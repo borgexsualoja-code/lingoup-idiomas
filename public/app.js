@@ -16,6 +16,75 @@ function isOwner() {
   return !!(user && user.email && String(user.email).toLowerCase() === OWNER_EMAIL);
 }
 
+// ---------- Notificação "suas lições estão liberadas" ----------
+// Quando o dono libera o acesso, o aluno vê esta mensagem ao entrar no
+// site (ou em até 1 minuto, se já estiver logado). Ela aparece UMA vez:
+// ao mostrar, já marcamos como vista no servidor, então não repete nas
+// próximas visitas. Pode fechar ou tocar em "Começar a estudar".
+let accessNotificationBusy = false;
+async function checkAccessNotifications() {
+  if (!token || !user || accessNotificationBusy) return;
+  const box = $('access-notification');
+  if (!box || !box.classList.contains('hidden')) return;
+  accessNotificationBusy = true;
+  try {
+    const data = await api('/api/notifications');
+    const n = (data.notifications || [])[0];
+    if (!n) return;
+    box.innerHTML = '';
+    const title = document.createElement('h3');
+    title.textContent = n.title || '🎉 Suas lições estão liberadas!';
+    const text = document.createElement('p');
+    text.textContent = (n.message || 'Suas lições estão liberadas para estudo. Bons estudos!');
+    const actions = document.createElement('div');
+    actions.className = 'access-notification-actions';
+    const startBtn = document.createElement('button');
+    startBtn.className = 'btn primary';
+    startBtn.textContent = '▶ Começar a estudar';
+    startBtn.onclick = () => {
+      box.classList.add('hidden');
+      if (n.courseCode) openCourseInNewTab(n.courseCode);
+      else { const c = $('cursos'); if (c) c.scrollIntoView({ behavior: 'smooth' }); }
+    };
+    const closeBtn = document.createElement('button');
+    closeBtn.className = 'btn ghost';
+    closeBtn.textContent = 'Fechar ✕';
+    closeBtn.onclick = () => box.classList.add('hidden');
+    actions.appendChild(startBtn);
+    actions.appendChild(closeBtn);
+    box.appendChild(title);
+    box.appendChild(text);
+    box.appendChild(actions);
+    box.classList.remove('hidden');
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    api('/api/notifications/' + n.id + '/seen', { method: 'POST' }).catch(() => {});
+  } catch (e) { /* sem notificação, sem erro na tela */ } finally {
+    accessNotificationBusy = false;
+  }
+}
+// ---------- Esqueci minha senha ----------
+let passwordResetToken = '';
+function showForgotPassword() {
+  const panel = $('forgot-panel');
+  if (!panel) return;
+  panel.classList.toggle('hidden');
+  const emailInput = $('forgot-form') ? $('forgot-form').querySelector('input[name="email"]') : null;
+  const loginEmail = $('login-form') ? $('login-form').querySelector('input[name="email"]') : null;
+  if (emailInput && loginEmail && loginEmail.value) emailInput.value = loginEmail.value;
+  if (emailInput && !panel.classList.contains('hidden')) emailInput.focus();
+}
+function showResetPassword(resetToken) {
+  passwordResetToken = resetToken || '';
+  closeNavMenu();
+  closeAccountMenu();
+  $('auth').classList.remove('hidden');
+  $('account').classList.add('hidden');
+  $('register-panel').classList.add('hidden');
+  $('login-panel').classList.remove('hidden');
+  if ($('forgot-panel')) $('forgot-panel').classList.add('hidden');
+  if ($('reset-panel')) $('reset-panel').classList.remove('hidden');
+  $('auth').scrollIntoView();
+}
 // ---------- Fluxo cadastro → login → conta ----------
 // Cadastro e login são telas separadas, uma de cada vez:
 // (1) criar a conta esconde o cadastro e mostra SÓ o login, com
@@ -55,6 +124,7 @@ function showAccount() {
   closeNavMenu();
   closeAccountMenu();
   hideLogoutNotice();
+  checkAccessNotifications();
   // Dentro do curso (modo focado), a conta não reaparece por cima do
   // curso: o aluno continua estudando; a conta fica na aba anterior.
   if (document.body.classList.contains('course-mode')) {
@@ -1925,6 +1995,31 @@ $('register-form').addEventListener('submit', async e => {
     $('login-form').querySelector('input[name="password"]').focus();
   } catch (err) { $('register-msg').textContent = err.message; }
 });
+// Esqueci minha senha: pede o link por e-mail. A resposta é sempre a
+// mesma, exista a conta ou não (o servidor não revela o cadastro).
+if ($('forgot-form')) $('forgot-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  $('forgot-msg').textContent = 'Enviando...';
+  try {
+    const data = await api('/api/forgot-password', { method: 'POST', body: JSON.stringify({ email: fd.get('email') }) });
+    $('forgot-msg').textContent = data.message;
+  } catch (err) { $('forgot-msg').textContent = err.message; }
+});
+// Nova senha a partir do link do e-mail (máximo 6 dígitos, como no cadastro).
+if ($('reset-form')) $('reset-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  $('reset-msg').textContent = 'Salvando...';
+  try {
+    const data = await api('/api/reset-password', { method: 'POST', body: JSON.stringify({ token: passwordResetToken, newPassword: fd.get('newPassword') }) });
+    $('reset-msg').textContent = data.message;
+    if ($('reset-panel')) $('reset-panel').classList.add('hidden');
+    if ($('forgot-panel')) $('forgot-panel').classList.add('hidden');
+    window.history.replaceState({}, '', window.location.pathname);
+    showLogin(data.message);
+  } catch (err) { $('reset-msg').textContent = err.message; }
+});
 $('login-form').addEventListener('submit', async e => {
   e.preventDefault();
   const f = new FormData(e.target);
@@ -2262,6 +2357,13 @@ async function recordVisit() {
   } catch (e) { /* contador indisponível: não mostra o número */ }
 }
 recordVisit();
+// Link de recuperação de senha (?reset_token=...): abre direto a tela
+// de criar nova senha.
+const resetTokenParam = new URLSearchParams(window.location.search).get('reset_token');
+if (resetTokenParam) showResetPassword(resetTokenParam);
+// Se o aluno já estiver logado quando o dono liberar o acesso, a
+// notificação aparece em até 1 minuto, sem precisar recarregar a página.
+setInterval(checkAccessNotifications, 60 * 1000);
 
 // Botão voltar ao topo: aparece ao rolar para baixo.
 const backBtn = $('back-to-top');
