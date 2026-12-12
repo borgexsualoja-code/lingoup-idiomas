@@ -158,7 +158,7 @@ async function loadCourses() {
         <div class="levels"><span>Iniciante</span><span>Intermediário</span><span>Avançado</span></div>
         ${summaries[c.code] && summaries[c.code].done > 0 ? `<div class="level-mini"><div class="level-bar"><div class="level-fill" style="width:${summaries[c.code].percent}%"></div></div><p class="muted">Seu nível: <strong>${summaries[c.code].currentLevel.name} (${summaries[c.code].currentLevel.range})</strong> • ${summaries[c.code].done}/${summaries[c.code].total} lições • ${summaries[c.code].percent}%</p></div>` : ''}
         <p>📖 Leitura e 🎵 música do país incluídas</p>
-        <p><strong>Certificado ao concluir o Avançado</strong></p>
+        <p><strong>Certificado ao concluir o Avançado</strong></p><p><strong>🎉 1ª lição grátis</strong> • depois, R$ 19,90/mês</p>
       </div>
     </div>`;
   }).join('');
@@ -2130,7 +2130,7 @@ $('copy-pix-code').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(code); } catch { const t = document.createElement('textarea'); t.value = code; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
   $('copy-msg').textContent = 'Código Pix copiado (' + (plan === 'all' ? 'R$ 29,90 — todos os cursos' : 'R$ 19,90 — um curso') + '). Cole no aplicativo do seu banco.';
 });
-$('cta-start').addEventListener('click', () => { if (user) $('courses').scrollIntoView(); else showRegister(); });
+$('cta-start').addEventListener('click', () => { $('courses').scrollIntoView({ behavior: 'smooth' }); }); // visitante escolhe o curso e faz a 1ª lição grátis antes de criar conta
 $('cta-prices').addEventListener('click', () => $('prices').scrollIntoView());
 // Menu do topo: Início, Cursos, Nossa História, Depoimentos, Preços e
 // Minha Conta. "Minha Conta" leva à conta de quem está logado, ou ao
@@ -2348,13 +2348,13 @@ function waFaq(text) {
     return 'Os preços são: R$ 19,90/mês para um curso (um idioma à sua escolha) ou R$ 29,90/mês para todos os 10 cursos (8 idiomas, incluindo Inglês Kids e Espanhol Kids). O pagamento é por Pix, com a chave Borgex.sualoja@gmail.com. E a 1ª lição de cada curso é grátis, para experimentar antes de assinar. 🙂';
   }
   if (/pix|pagamento|pagar|cartao|debito|credito/.test(t)) {
-    return 'O pagamento é somente por Pix, com a chave Borgex.sualoja@gmail.com (também tem o QR Code na área de pagamento do site). O pagamento por Pix é manual: a escola confere e libera o acesso. 🙂';
+    return 'O pagamento é somente por Pix, com a chave Borgex.sualoja@gmail.com (também tem o QR Code na área de pagamento do site). Crie sua conta ou faça login antes de pagar; depois do Pix, toque em “Já paguei — verificar liberação” e guarde o comprovante. O pagamento é manual: a escola confere e libera o acesso. 🙂';
   }
   if (/certificado/.test(t)) {
     return 'Sim! 🎓 Ao concluir as 30 lições do curso e passar na prova do Avançado (14 de 20 acertos), você recebe o certificado — um certificado único que lista todos os cursos que você já concluiu, com data e código de verificação.';
   }
   if (/gratis|primeira licao|experimentar|teste|comecar|como comeco/.test(t)) {
-    return 'A 1ª lição de cada curso é grátis! 🎉 É só criar sua conta no site, escolher o idioma e começar — sem pagar nada. As lições 2 a 30 são pagas (R$ 19,90 um curso ou R$ 29,90 todos os cursos).';
+    return 'A 1ª lição de cada curso é grátis! 🎉 É só escolher o idioma na seção Cursos e começar — sem pagar nada e sem cartão. Para continuar da lição 2, crie sua conta grátis e assine: R$ 19,90/mês um curso ou R$ 29,90/mês todos os cursos, por Pix.';
   }
   if (/idioma|curso|quais|lingua/.test(t)) {
     return 'São 8 idiomas em 10 cursos: inglês, espanhol, português, francês, ucraniano, alemão, árabe e japonês, mais Inglês Kids e Espanhol Kids para crianças de 3 a 10 anos. Cada curso vai do zero ao avançado, com 15 módulos e 30 lições, e um professor de IA para conversar em cada idioma. 🌍';
