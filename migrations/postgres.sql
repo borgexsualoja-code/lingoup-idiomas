@@ -34,6 +34,32 @@ CREATE TABLE IF NOT EXISTS subscriptions (
   UNIQUE(user_id, plan, course_code)
 );
 
+-- Notificações dentro do site (sem depender de e-mail): ex. "suas lições
+-- estão liberadas" quando o dono libera o acesso. seen_at = quando viu.
+CREATE TABLE IF NOT EXISTS notifications (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  subscription_id INTEGER,
+  type TEXT NOT NULL,
+  title TEXT NOT NULL,
+  message TEXT NOT NULL,
+  plan TEXT,
+  course_code TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  seen_at TIMESTAMPTZ
+);
+
+-- Recuperação de senha: guarda só o HASH do token do link enviado por
+-- e-mail, com validade curta e uso único.
+CREATE TABLE IF NOT EXISTS password_resets (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token_hash TEXT NOT NULL UNIQUE,
+  expires_at TIMESTAMPTZ NOT NULL,
+  used_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS progress (
   id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
