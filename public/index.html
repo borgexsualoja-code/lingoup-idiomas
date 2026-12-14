@@ -31,7 +31,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Public+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261214-form-pagamento">
+<link rel="stylesheet" href="styles.css?v=20261214-pagamento-simples">
 <script type="application/ld+json"> {   "@context": "https://schema.org",   "@type": "EducationalOrganization",   "name": "LINGOUP IDIOMAS",   "url": "https://lingoupidiomas.com.br",   "logo": "https://lingoupidiomas.com.br/assets/icon-512.png",   "description": "Escola de idiomas 100% online com cursos do iniciante ao avançado e certificado de conclusão.",   "sameAs": ["https://www.instagram.com/lingoupidiomas"],   "areaServed": "BR",   "knowsLanguage": ["en", "es", "pt", "fr", "uk", "de", "ar", "ja"] } </script> </head>
 <body>
 <header class="topbar">
@@ -256,24 +256,21 @@
       </div>
     </div>
     <div id="payment-methods" class="payment-methods">
-      <h3>Formas de pagamento</h3>
       <p id="payment-note" class="msg"></p>
     </div>
     <div id="selected-plan-box" class="selected-plan-box hidden">
       <h3 id="selected-plan-title">Seu plano</h3>
       <p id="selected-plan-text" class="muted"></p>
       <p class="selected-plan-actions">
-        <button class="btn primary hidden" id="confirm-asaas" type="button">Pagar com Pix ou cartão no Asaas</button>
-        <button class="btn outline" id="confirm-subscribe" type="button">Assinar agora</button>
-        <button class="btn primary" id="enter-course-free" type="button">▶ Entrar no curso — 1ª lição grátis</button>
+        <button class="btn outline" id="enter-course-free" type="button">▶ Entrar no curso — 1ª lição grátis</button>
       </p>
       <p id="selected-plan-msg" class="msg"></p>
     </div>
     <p id="access-note" class="msg hidden"></p>
     <div id="pix-box" class="pix-box">
-      <h3>Formas de pagamento: Pix ou cartão</h3>
+      <h3>💳 Pagamento — Pix, crédito ou débito</h3>
       <div id="pay-options" class="pay-options hidden">
-        <p><strong>Preencha seus dados e pague com Pix, cartão de crédito ou débito:</strong></p>
+        <p class="pay-intro">Preencha seus dados, escolha como pagar e toque no plano:</p>
         <div class="pay-form">
           <label>Nome completo do pagador
             <input id="pay-name" type="text" autocomplete="name" placeholder="Ex.: Maria Silva">
@@ -287,21 +284,22 @@
           <label>Celular com DDD (WhatsApp)
             <input id="pay-phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="(11) 99999-9999">
           </label>
-          <fieldset class="pay-method">
-            <legend>Forma de pagamento</legend>
-            <label><input type="radio" name="pay-method" value="pix" checked> Pix</label>
-            <label><input type="radio" name="pay-method" value="credit"> Cartão de crédito</label>
-            <label><input type="radio" name="pay-method" value="debit"> Cartão de débito</label>
-          </fieldset>
+          <div class="pay-method" role="radiogroup" aria-label="Forma de pagamento">
+            <label><input type="radio" name="pay-method" value="pix" checked><span>Pix</span></label>
+            <label><input type="radio" name="pay-method" value="credit"><span>Crédito</span></label>
+            <label><input type="radio" name="pay-method" value="debit"><span>Débito</span></label>
+          </div>
         </div>
         <p class="selected-plan-actions">
           <button class="btn primary" id="pay-asaas-single" type="button">Pagar R$ 19,90/mês — um curso</button>
           <button class="btn primary" id="pay-asaas-all" type="button">Pagar R$ 29,90/mês — todos os cursos</button>
         </p>
-        <p class="muted">Para o plano de um curso, toque antes no curso que você quer. Depois de tocar em pagar, você vai para a <strong>página segura do Asaas</strong> para concluir: no Pix, aparece o QR Code; no cartão, você digita número, validade e código de segurança lá — <strong>nenhum dado de cartão é pedido ou guardado neste site</strong>.</p>
+        <p class="muted pay-safe">🔒 Pagamento seguro pelo Asaas. No cartão, os números são digitados na página segura do Asaas — nada de cartão fica neste site. Para um curso só, toque antes no curso que você quer.</p>
         <p id="pix-pay-msg" class="msg"></p>
       </div>
-      <p><strong>Ou pague pelo Pix manual:</strong> 1) crie sua conta ou faça login; 2) escolha o plano; 3) pague pelo QR Code ou pela chave Pix abaixo, no aplicativo do seu banco; 4) toque em “Já paguei — verificar liberação”.</p>
+      <details class="manual-pix">
+        <summary>Prefere Pix manual? Toque aqui</summary>
+        <p>1) crie sua conta ou faça login; 2) escolha o plano; 3) pague pelo QR Code ou pela chave Pix abaixo, no aplicativo do seu banco; 4) toque em “Já paguei — verificar liberação”.</p>
       <div id="pix-qr-wrap" class="pix-qr-wrap">
         <img id="pix-qr-img" class="pix-qr-img" src="assets/pix-1990.png" alt="QR Code Pix da LINGOUP IDIOMAS — R$ 19,90" width="220" height="220">
         <p id="pix-qr-amount" class="pix-qr-amount"><strong>R$ 19,90</strong> — um curso</p>
@@ -312,7 +310,8 @@
       <button class="btn outline" id="copy-pix-code" type="button">Copiar código Pix</button></p>
       <p id="copy-msg" class="msg"></p><p><button class="btn primary" id="home-paid-btn" type="button" onclick="checkPaymentReleasedHome()">Já paguei — verificar liberação</button></p><p id="home-paid-msg" class="msg hidden" role="status"></p>
       <p class="muted">Este Pix é <strong>manual</strong> e conferido pela escola. Guarde o comprovante até o acesso abrir. Você também pode pagar por Pix ou cartão na página segura do Asaas, no botão acima.</p>
-        <div class="muted">
+        </details>
+        <div class="muted pay-rules">
           <p><strong>Como funciona o acesso:</strong> cada pagamento libera <strong>30 dias de acesso</strong>, contados da liberação. No Pix manual, a liberação é feita pela escola após a conferência. No Asaas, a liberação depende da confirmação do pagamento. O Pix não renova sozinho: sem multa nem fidelidade — quem não quiser continuar, simplesmente não renova. As lições já concluídas e o certificado continuam visíveis e válidos mesmo depois de o acesso vencer.</p>
           <p><strong>Reembolso:</strong> em até <strong>7 dias da compra</strong>, você pode desistir e receber o valor integral de volta (arrependimento em compra online). Depois dos 7 dias, não há reembolso parcial.</p>
         </div>
@@ -472,7 +471,7 @@
   <p id="wa-mode-note" class="wa-mode-note hidden"></p>
   <form id="wa-form"><input id="wa-input" placeholder="Escreva sua mensagem..." autocomplete="off" maxlength="500"><button class="btn primary" type="submit">Enviar</button></form>
 </div>
-<script src="app.js?v=20261214-form-pagamento"></script>
+<script src="app.js?v=20261214-pagamento-simples"></script>
   <script src="teacher-live.js" defer></script>
 </body>
 </html>

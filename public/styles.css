@@ -651,3 +651,25 @@ body.course-mode main{padding-bottom:170px}
 .pay-method legend { font-weight: 700; padding: 0 6px; }
 .pay-method label { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .pay-method input[type="radio"] { width: 20px; height: 20px; }
+
+/* Pagamento simples e limpo (2026-12-14) */
+.pix-box{margin:22px auto 0;background:#fff;border:1px solid #d7e6e5;border-radius:18px;padding:22px;max-width:560px;box-shadow:0 10px 30px rgba(10,92,91,.10)}
+.pix-box h3{font-size:1.25rem;margin:0 0 4px;color:var(--teal-dark,#0a5c5b);text-align:center}
+.pay-intro{text-align:center;margin:0 0 14px!important}
+.pay-form{display:grid;gap:12px;margin:0}
+.pay-form label{display:grid;gap:5px;font-weight:600;font-size:.92rem}
+.pay-form input[type="text"],.pay-form input[type="email"],.pay-form input[type="tel"]{padding:13px 14px;border:1.5px solid #cbd5e1;border-radius:12px;font-size:1rem;width:100%;box-sizing:border-box;background:#f8fafc;color:#0f172a}
+.pay-form input:focus{outline:2px solid var(--teal,#0e7c7b);border-color:var(--teal,#0e7c7b);background:#fff}
+.pay-method{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.pay-method label{display:block}
+.pay-method input{position:absolute;opacity:0;pointer-events:none}
+.pay-method span{display:block;text-align:center;padding:12px 4px;border:1.5px solid #cbd5e1;border-radius:12px;font-weight:700;background:#f8fafc;cursor:pointer}
+.pay-method input:checked+span{background:var(--teal,#0e7c7b);border-color:var(--teal,#0e7c7b);color:#fff}
+#pay-options .selected-plan-actions{display:grid;gap:10px;margin-top:16px!important}
+#pay-options .selected-plan-actions .btn{width:100%;padding:15px;font-size:1.05rem;border-radius:12px}
+.pay-safe{font-size:.85rem;text-align:center}
+.manual-pix{margin-top:18px;border-top:1px solid #e2e8f0;padding-top:14px}
+.manual-pix summary{font-weight:700;cursor:pointer;color:var(--teal-dark,#0a5c5b);text-align:center}
+.pay-rules{font-size:.85rem;margin-top:16px}
+.selected-plan-box{margin:22px auto 0;max-width:560px;background:#fff;border:1.5px solid var(--teal,#0e7c7b);border-radius:18px;padding:18px 22px;text-align:center}
+.payment-methods{margin-top:6px}

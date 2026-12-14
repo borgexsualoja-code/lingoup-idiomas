@@ -2242,7 +2242,8 @@ function updateSelectedPlanBox() {
     $('selected-plan-text').textContent = 'Acesso completo a ' + (selectedCourseName || 'este curso') + ' — R$ 19,90/mês. Pague por ' + methodLabel + ' abaixo.';
     $('enter-course-free').textContent = '▶ Entrar no curso — 1ª lição grátis';
   }
-  $('confirm-subscribe').textContent = 'Assinar e pagar por Pix manual';
+  const subscribeBtn = $('confirm-subscribe');
+  if (subscribeBtn) subscribeBtn.textContent = 'Assinar e pagar por Pix manual';
   const asaasButton = $('confirm-asaas');
   if (asaasButton) asaasButton.classList.toggle('hidden', !asaasConfigured);
   // Quem já pagou este plano/curso não vê o quadro nem o QR Code.
@@ -2293,7 +2294,8 @@ if (payAllBtn) payAllBtn.addEventListener('click', async () => {
   await startAsaasCheckout('all', null, $('pix-pay-msg'), payAllBtn, true);
 });
 // Pagar pelo Asaas no quadro do plano escolhido.
-$('confirm-asaas').addEventListener('click', async (event) => {
+const confirmAsaasBtn = $('confirm-asaas');
+if (confirmAsaasBtn) confirmAsaasBtn.addEventListener('click', async (event) => {
   if (accessCoversSelected()) {
     $('selected-plan-msg').textContent = 'Você já tem acesso a ' + (selectedPlan === 'all' ? 'todos os cursos' : (selectedCourseName || 'este curso')) + ' — é só entrar no curso e estudar.';
     return;
@@ -2301,7 +2303,8 @@ $('confirm-asaas').addEventListener('click', async (event) => {
   await startAsaasCheckout(selectedPlan, selectedCourseCode, $('selected-plan-msg'), event.currentTarget);
 });
 // Confirmar a assinatura no quadro do plano escolhido (Pix manual).
-$('confirm-subscribe').addEventListener('click', async () => {
+const confirmSubscribeBtn = $('confirm-subscribe');
+if (confirmSubscribeBtn) confirmSubscribeBtn.addEventListener('click', async () => {
   const msg = $('selected-plan-msg');
   if (!token) { msg.textContent = 'Crie uma conta e faça login primeiro para assinar.'; showLogin(); return; }
   if (selectedPlan === 'single' && !selectedCourseCode) {
