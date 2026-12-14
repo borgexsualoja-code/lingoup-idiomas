@@ -129,9 +129,21 @@ function createAsaasService({ db, config = configFromEnv(), fetchImpl = globalTh
     let data = null;
     try { data = text ? JSON.parse(text) : null; } catch { data = null; }
     if (!response.ok) {
-      // Nunca registra corpo de erro inteiro: pode trazer dados do pagador.
-      if (logger && logger.error) logger.error(`[asaas] API respondeu ${response.status} em ${method} ${path}.`);
-      throw asaasError('O Asaas recusou a operação agora. Tente de novo em alguns minutos.', 'ASAAS_API_ERROR', response.status >= 500 ? 502 : 400);
+      // Registra só código e descrição do erro (sem dados do pagador:
+      // sequências longas de dígitos são mascaradas).
+      const first = data && Array.isArray(data.errors) ? data.errors[0] : null;
+      const description = first && first.description
+        ? String(first.description).replace(/\d{6,}/g, '***').slice(0, 200)
+        : '';
+      const code = first && first.code ? String(first.code).slice(0, 60) : '';
+      if (logger && logger.error) logger.error(`[asaas] API respondeu ${response.status} em ${method} ${path.split('?')[0]} ${code} ${description}`);
+      throw asaasError(
+        description
+          ? `O Asaas recusou: ${description} Confira os dados e tente de novo.`
+          : 'O Asaas recusou a operação agora. Tente de novo em alguns minutos.',
+        'ASAAS_API_ERROR',
+        response.status >= 500 ? 502 : 400,
+      );
     }
     return data;
   }
@@ -261,7 +273,8 @@ function createAsaasService({ db, config = configFromEnv(), fetchImpl = globalTh
     const name = String((customerData && customerData.name) || '').trim();
     const email = String((customerData && customerData.email) || '').trim().toLowerCase();
     const cpfCnpj = onlyDigits(customerData && customerData.cpfCnpj);
-    const phone = onlyDigits(customerData && customerData.phone);
+    let phone = onlyDigits(customerData && customerData.phone);
+    if (phone.length > 11 && phone.startsWith('55')) phone = phone.slice(2);
     if (name.length < 3) throw asaasError('Informe o nome completo do pagador.', 'INVALID_CUSTOMER', 400);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw asaasError('Informe um e-mail válido.', 'INVALID_CUSTOMER', 400);
     if (!cpfLooksValid(cpfCnpj)) throw asaasError('Informe um CPF válido do pagador.', 'INVALID_CUSTOMER', 400);
