@@ -24,14 +24,17 @@ cartão neste site. O Pix manual continua disponível como reserva.
 Definir somente no painel do Render, nunca no Git/chat/navegador:
 
 - `ASAAS_API_KEY` — chave de produção da conta Asaas.
-- `ASAAS_WEBHOOK_TOKEN` — token secreto próprio, 32 a 255 caracteres, sem
-  espaços e diferente da chave de API.
+- `ASAAS_WEBHOOK_TOKEN` — opcional. Token secreto próprio, 32 a 255
+  caracteres, sem espaços e diferente da chave de API. Sem ele (ou igual
+  à chave, por colar errado), nenhum evento libera/cancela acesso sem
+  conferir o pagamento na API do Asaas; `CHECKOUT_PAID` sozinho nunca
+  libera, quem libera é `PAYMENT_CONFIRMED`/`PAYMENT_RECEIVED` conferido.
 - `ASAAS_API_BASE_URL=https://api.asaas.com/v3`
 - `ASAAS_CHECKOUT_MINUTES=60`
 - `SITE_URL=https://lingoupidiomas.com.br`
 
-Sem `ASAAS_API_KEY` + `ASAAS_WEBHOOK_TOKEN`, o botão do Asaas não aparece
-e o site mantém apenas o Pix manual.
+Sem `ASAAS_API_KEY`, o botão do Asaas não aparece e o site mantém
+apenas o Pix manual.
 
 ## Webhook no Asaas
 
