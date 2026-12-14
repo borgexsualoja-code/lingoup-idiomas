@@ -217,7 +217,7 @@ async function loadCourses() {
     const kids = isKidsCourse(c);
     const ageRange = c.ageRange || '3 a 10 anos';
     return `
-    <div class="course${kids ? ' kids' : ''}" onclick="handleCourseTap('${c.code}', '${c.name.replace(/'/g, "\\'")}')" onkeydown="if(event.key==='Enter')handleCourseTap('${c.code}', '${c.name.replace(/'/g, "\\'")}')" role="link" tabindex="0" title="Toque para ver o pagamento deste curso">
+    <div class="course${kids ? ' kids' : ''}" onclick="handleCourseTap('${c.code}', '${c.name.replace(/'/g, "\\'")}')" onkeydown="if(event.key==='Enter')handleCourseTap('${c.code}', '${c.name.replace(/'/g, "\\'")}')" role="link" tabindex="0" title="Toque para abrir este curso — 1ª lição grátis">
       ${COURSE_IMAGES[c.code] ? `<img src="${COURSE_IMAGES[c.code]}" alt="Foto de ${c.city}" loading="lazy">` : `<div class="course-img-ph">${c.flag}</div>`}
       <div class="course-body">
         ${kids ? `<span class="kids-badge">🧒 Kids • ${esc(ageRange)}</span>` : ''}
@@ -2171,7 +2171,7 @@ async function startAsaasCheckout(plan, courseCode, msgEl, button, useForm, form
     return;
   }
   if (plan === 'single' && !courseCode) {
-    if (msg) msg.textContent = 'Toque em um curso acima para escolher qual idioma assinar.';
+    if (msg) msg.textContent = 'Escolha o idioma no campo do checkout para assinar.';
     return;
   }
   const form = useForm ? readPayForm(formPrefix) : null;
@@ -2268,13 +2268,11 @@ function syncPaymentSection() {
   }
 }
 
-// ---------- Toque no curso → rola para o pagamento ----------
-// Quando o aluno toca num curso (ou em "todos os cursos"), a página
-// rola sozinha e suave até a área de pagamento (Pix), já com
-// o curso/plano escolhido, e destaca a área por alguns segundos.
-// Quem já está logado E assinado naquele curso entra direto no curso,
-// sem passar pelo pagamento. O curso continua acessível: no quadro do
-// plano escolhido há o botão "Entrar no curso — 1ª lição grátis".
+// ---------- Plano escolhido → área de pagamento ----------
+// Só os botões explícitos de assinar ("Quero um curso" / "Quero todos
+// os cursos") rolam até a área de pagamento, já com o plano escolhido.
+// Tocar no card de um curso abre o curso (handleCourseTap), nunca o
+// pagamento.
 function highlightPaymentArea() {
   const area = $('payment-methods');
   if (!area) return;
@@ -2324,14 +2322,18 @@ function selectPlanAndScroll(plan) {
   syncPayCheckout();
   scrollToPayment();
 }
-async function handleCourseTap(code, name) {
-  // Assinante logado entra direto no curso, sem passar pelo pagamento.
-  if (token) {
-    try {
-      if ((await api('/api/access/' + code)).hasAccess) { openCourseInNewTab(code); return; }
-    } catch { /* sem acesso confirmado: segue para o pagamento */ }
-  }
-  selectCourseAndScroll(code, name);
+function handleCourseTap(code, name) {
+  // Tocar no card abre o curso (níveis e lições, 1ª lição grátis) para
+  // qualquer pessoa — visitante, aluno sem assinatura ou assinante.
+  // Pagamento só aparece na Lição 2 travada ou nos botões de assinar.
+  // O curso tocado fica pré-selecionado no checkout, sem rolar até ele.
+  selectedCourseCode = code;
+  selectedCourseName = name || '';
+  selectedPlan = 'single';
+  const radio = document.querySelector('input[name="pay-plan"][value="single"]');
+  if (radio) radio.checked = true;
+  syncPayCheckout();
+  openCourseInNewTab(code);
 }
 // Botões dos planos ("Quero um curso" / "Quero todos os cursos"):
 // escolhem o plano e rolam para o pagamento — a assinatura só é feita
@@ -2377,7 +2379,7 @@ if (confirmSubscribeBtn) confirmSubscribeBtn.addEventListener('click', async () 
   const msg = $('selected-plan-msg');
   if (!token) { msg.textContent = 'Crie uma conta e faça login primeiro para assinar.'; showLogin(); return; }
   if (selectedPlan === 'single' && !selectedCourseCode) {
-    msg.textContent = 'Toque em um curso acima para escolher qual idioma assinar.';
+    msg.textContent = 'Escolha o idioma no campo do checkout para assinar.';
     $('courses').scrollIntoView({ behavior: 'smooth' });
     return;
   }
