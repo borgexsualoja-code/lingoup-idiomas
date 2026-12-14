@@ -2094,7 +2094,21 @@ async function loadPaymentMethods() {
 }
 // Cria o checkout no servidor e manda o aluno para a página segura do
 // Asaas. O retorno ao site não confirma nada: quem libera é o webhook.
-async function startAsaasCheckout(plan, courseCode, msgEl, button) {
+function readPayForm() {
+  const nameEl = $('pay-name');
+  if (!nameEl) return null;
+  const methodEl = document.querySelector('input[name="pay-method"]:checked');
+  return {
+    customerData: {
+      name: nameEl.value.trim(),
+      email: $('pay-email').value.trim(),
+      cpfCnpj: $('pay-cpf').value.trim(),
+      phone: $('pay-phone').value.trim(),
+    },
+    method: methodEl ? methodEl.value : 'pix',
+  };
+}
+async function startAsaasCheckout(plan, courseCode, msgEl, button, useForm) {
   const msg = msgEl || $('selected-plan-msg');
   if (!token) {
     if (msg) msg.textContent = 'Crie uma conta e faça login primeiro para assinar.';
@@ -2105,12 +2119,25 @@ async function startAsaasCheckout(plan, courseCode, msgEl, button) {
     if (msg) msg.textContent = 'Toque em um curso acima para escolher qual idioma assinar.';
     return;
   }
+  const form = useForm ? readPayForm() : null;
+  if (form) {
+    const c = form.customerData;
+    if (c.name.length < 3 || !c.email.includes('@') || c.cpfCnpj.replace(/\D/g, '').length !== 11 || c.phone.replace(/\D/g, '').length < 10) {
+      if (msg) msg.textContent = 'Preencha nome completo, e-mail, CPF e celular com DDD para pagar.';
+      return;
+    }
+  }
   const originalText = button ? button.textContent : '';
-  if (button) { button.disabled = true; button.textContent = 'Abrindo o Asaas…'; }
+  if (button) { button.disabled = true; button.textContent = 'Abrindo o pagamento seguro…'; }
   try {
     const result = await api('/api/asaas/checkout', {
       method: 'POST',
-      body: JSON.stringify({ plan, courseCode: courseCode || undefined }),
+      body: JSON.stringify({
+        plan,
+        courseCode: courseCode || undefined,
+        customerData: form ? form.customerData : undefined,
+        method: form ? form.method : undefined,
+      }),
     });
     if (!result.checkoutUrl) throw new Error('O Asaas não devolveu o link de pagamento.');
     window.location.href = result.checkoutUrl;
@@ -2259,11 +2286,11 @@ if (paySingleBtn) paySingleBtn.addEventListener('click', async () => {
     if (courses) courses.scrollIntoView({ behavior: 'smooth' });
     return;
   }
-  await startAsaasCheckout('single', selectedCourseCode, $('pix-pay-msg'), paySingleBtn);
+  await startAsaasCheckout('single', selectedCourseCode, $('pix-pay-msg'), paySingleBtn, true);
 });
 const payAllBtn = $('pay-asaas-all');
 if (payAllBtn) payAllBtn.addEventListener('click', async () => {
-  await startAsaasCheckout('all', null, $('pix-pay-msg'), payAllBtn);
+  await startAsaasCheckout('all', null, $('pix-pay-msg'), payAllBtn, true);
 });
 // Pagar pelo Asaas no quadro do plano escolhido.
 $('confirm-asaas').addEventListener('click', async (event) => {

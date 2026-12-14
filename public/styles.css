@@ -639,3 +639,15 @@ body.course-mode main{padding-bottom:170px}
 #visit-counter{left:12px;bottom:12px}
 #visit-count-label{display:none}
 }
+
+/* Formulário de pagamento (Pix, crédito ou débito via Asaas) */
+.pay-form { display: grid; gap: 10px; margin: 12px 0; }
+.pay-form label { display: grid; gap: 4px; font-weight: 600; font-size: 0.95rem; }
+.pay-form input[type="text"], .pay-form input[type="email"], .pay-form input[type="tel"] {
+  padding: 12px; border: 1px solid #cbd5e1; border-radius: 10px;
+  font-size: 1rem; width: 100%; box-sizing: border-box; background: #fff; color: #0f172a;
+}
+.pay-method { border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; }
+.pay-method legend { font-weight: 700; padding: 0 6px; }
+.pay-method label { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.pay-method input[type="radio"] { width: 20px; height: 20px; }

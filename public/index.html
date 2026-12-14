@@ -31,7 +31,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Public+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=20261214-form-pagamento">
 <script type="application/ld+json"> {   "@context": "https://schema.org",   "@type": "EducationalOrganization",   "name": "LINGOUP IDIOMAS",   "url": "https://lingoupidiomas.com.br",   "logo": "https://lingoupidiomas.com.br/assets/icon-512.png",   "description": "Escola de idiomas 100% online com cursos do iniciante ao avançado e certificado de conclusão.",   "sameAs": ["https://www.instagram.com/lingoupidiomas"],   "areaServed": "BR",   "knowsLanguage": ["en", "es", "pt", "fr", "uk", "de", "ar", "ja"] } </script> </head>
 <body>
 <header class="topbar">
@@ -273,12 +273,32 @@
     <div id="pix-box" class="pix-box">
       <h3>Formas de pagamento: Pix ou cartão</h3>
       <div id="pay-options" class="pay-options hidden">
-        <p><strong>Pague com Pix ou cartão de crédito</strong> na página segura do Asaas:</p>
+        <p><strong>Preencha seus dados e pague com Pix, cartão de crédito ou débito:</strong></p>
+        <div class="pay-form">
+          <label>Nome completo do pagador
+            <input id="pay-name" type="text" autocomplete="name" placeholder="Ex.: Maria Silva">
+          </label>
+          <label>E-mail
+            <input id="pay-email" type="email" autocomplete="email" placeholder="voce@email.com">
+          </label>
+          <label>CPF do pagador
+            <input id="pay-cpf" type="text" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00">
+          </label>
+          <label>Celular com DDD (WhatsApp)
+            <input id="pay-phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="(11) 99999-9999">
+          </label>
+          <fieldset class="pay-method">
+            <legend>Forma de pagamento</legend>
+            <label><input type="radio" name="pay-method" value="pix" checked> Pix</label>
+            <label><input type="radio" name="pay-method" value="credit"> Cartão de crédito</label>
+            <label><input type="radio" name="pay-method" value="debit"> Cartão de débito</label>
+          </fieldset>
+        </div>
         <p class="selected-plan-actions">
-          <button class="btn primary" id="pay-asaas-single" type="button">💳 Pix ou cartão — R$ 19,90/mês (um curso)</button>
-          <button class="btn primary" id="pay-asaas-all" type="button">💳 Pix ou cartão — R$ 29,90/mês (todos os cursos)</button>
+          <button class="btn primary" id="pay-asaas-single" type="button">Pagar R$ 19,90/mês — um curso</button>
+          <button class="btn primary" id="pay-asaas-all" type="button">Pagar R$ 29,90/mês — todos os cursos</button>
         </p>
-        <p class="muted">Ao tocar, você vai para a página segura do Asaas e escolhe <strong>Pix</strong> ou <strong>cartão de crédito</strong> lá. Para o plano de um curso, toque antes no curso que você quer.</p>
+        <p class="muted">Para o plano de um curso, toque antes no curso que você quer. Depois de tocar em pagar, você vai para a <strong>página segura do Asaas</strong> para concluir: no Pix, aparece o QR Code; no cartão, você digita número, validade e código de segurança lá — <strong>nenhum dado de cartão é pedido ou guardado neste site</strong>.</p>
         <p id="pix-pay-msg" class="msg"></p>
       </div>
       <p><strong>Ou pague pelo Pix manual:</strong> 1) crie sua conta ou faça login; 2) escolha o plano; 3) pague pelo QR Code ou pela chave Pix abaixo, no aplicativo do seu banco; 4) toque em “Já paguei — verificar liberação”.</p>
@@ -452,7 +472,7 @@
   <p id="wa-mode-note" class="wa-mode-note hidden"></p>
   <form id="wa-form"><input id="wa-input" placeholder="Escreva sua mensagem..." autocomplete="off" maxlength="500"><button class="btn primary" type="submit">Enviar</button></form>
 </div>
-<script src="app.js?v=20261214-pix-cartao"></script>
+<script src="app.js?v=20261214-form-pagamento"></script>
   <script src="teacher-live.js" defer></script>
 </body>
 </html>
