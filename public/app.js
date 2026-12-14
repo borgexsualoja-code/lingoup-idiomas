@@ -2077,6 +2077,8 @@ function selectPaymentMethod(method) {
   $('payment-note').textContent = notes.join(' ');
   const asaasButton = $('confirm-asaas');
   if (asaasButton) asaasButton.classList.toggle('hidden', !asaasConfigured);
+  const payOptions = $('pay-options');
+  if (payOptions) payOptions.classList.toggle('hidden', !asaasConfigured);
   updateSelectedPlanBox();
 }
 async function loadPaymentMethods() {
@@ -2247,6 +2249,22 @@ async function handleCourseTap(code, name) {
 // no botão "Assinar" do quadro do plano escolhido, já com curso e
 // forma de pagamento certos.
 document.querySelectorAll('[data-plan]').forEach(b => b.addEventListener('click', () => selectPlanAndScroll(b.dataset.plan)));
+// Botões Pix/cartão sempre visíveis na área de pagamento.
+const paySingleBtn = $('pay-asaas-single');
+if (paySingleBtn) paySingleBtn.addEventListener('click', async () => {
+  if (!selectedCourseCode) {
+    const msg = $('pix-pay-msg');
+    if (msg) msg.textContent = 'Toque em um curso acima para escolher qual idioma assinar por R$ 19,90/mês.';
+    const courses = $('courses');
+    if (courses) courses.scrollIntoView({ behavior: 'smooth' });
+    return;
+  }
+  await startAsaasCheckout('single', selectedCourseCode, $('pix-pay-msg'), paySingleBtn);
+});
+const payAllBtn = $('pay-asaas-all');
+if (payAllBtn) payAllBtn.addEventListener('click', async () => {
+  await startAsaasCheckout('all', null, $('pix-pay-msg'), payAllBtn);
+});
 // Pagar pelo Asaas no quadro do plano escolhido.
 $('confirm-asaas').addEventListener('click', async (event) => {
   if (accessCoversSelected()) {

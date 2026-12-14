@@ -272,7 +272,16 @@
     <p id="access-note" class="msg hidden"></p>
     <div id="pix-box" class="pix-box">
       <h3>Formas de pagamento: Pix ou cartão</h3>
-      <p><strong>Como pagar:</strong> 1) crie sua conta ou faça login; 2) escolha o plano; 3) pague pelo QR Code ou pela chave Pix abaixo, no aplicativo do seu banco; 4) toque em “Já paguei — verificar liberação”.</p>
+      <div id="pay-options" class="pay-options hidden">
+        <p><strong>Pague com Pix ou cartão de crédito</strong> na página segura do Asaas:</p>
+        <p class="selected-plan-actions">
+          <button class="btn primary" id="pay-asaas-single" type="button">💳 Pix ou cartão — R$ 19,90/mês (um curso)</button>
+          <button class="btn primary" id="pay-asaas-all" type="button">💳 Pix ou cartão — R$ 29,90/mês (todos os cursos)</button>
+        </p>
+        <p class="muted">Ao tocar, você vai para a página segura do Asaas e escolhe <strong>Pix</strong> ou <strong>cartão de crédito</strong> lá. Para o plano de um curso, toque antes no curso que você quer.</p>
+        <p id="pix-pay-msg" class="msg"></p>
+      </div>
+      <p><strong>Ou pague pelo Pix manual:</strong> 1) crie sua conta ou faça login; 2) escolha o plano; 3) pague pelo QR Code ou pela chave Pix abaixo, no aplicativo do seu banco; 4) toque em “Já paguei — verificar liberação”.</p>
       <div id="pix-qr-wrap" class="pix-qr-wrap">
         <img id="pix-qr-img" class="pix-qr-img" src="assets/pix-1990.png" alt="QR Code Pix da LINGOUP IDIOMAS — R$ 19,90" width="220" height="220">
         <p id="pix-qr-amount" class="pix-qr-amount"><strong>R$ 19,90</strong> — um curso</p>
@@ -443,7 +452,7 @@
   <p id="wa-mode-note" class="wa-mode-note hidden"></p>
   <form id="wa-form"><input id="wa-input" placeholder="Escreva sua mensagem..." autocomplete="off" maxlength="500"><button class="btn primary" type="submit">Enviar</button></form>
 </div>
-<script src="app.js"></script>
+<script src="app.js?v=20261214-pix-cartao"></script>
   <script src="teacher-live.js" defer></script>
 </body>
 </html>
