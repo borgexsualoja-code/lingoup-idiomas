@@ -51,7 +51,9 @@ const SQLITE_SCHEMA = `
     payment_method TEXT NOT NULL DEFAULT 'pix' CHECK (payment_method IN ('pix','debit','credit')),
     pix_key TEXT,
     mercadopago_payment_id TEXT,
-  access_expires_at TEXT,
+    access_expires_at TEXT,
+    access_source TEXT,
+    access_grant_attempt_id INTEGER,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     UNIQUE(user_id, plan, course_code)
   );
@@ -160,6 +162,63 @@ CREATE TABLE IF NOT EXISTS progress (
     deleted_by TEXT NOT NULL DEFAULT 'owner' CHECK (deleted_by IN ('owner','self')),
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
+  -- Tentativas de pagamento pelo Asaas Checkout. Cada checkout é uma
+  -- linha própria, ligada à assinatura pendente e identificada por uma
+  -- externalReference única do produto. O histórico fica mesmo se o
+  -- checkout expirar, for cancelado ou o pagamento for reembolsado.
+  -- user_id/subscription_id viram NULL se a conta/assinatura for apagada,
+  -- para o registro financeiro não sumir junto.
+  CREATE TABLE IF NOT EXISTS payment_attempts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    subscription_id INTEGER REFERENCES subscriptions(id) ON DELETE SET NULL,
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    provider TEXT NOT NULL DEFAULT 'asaas',
+    product TEXT NOT NULL DEFAULT 'lingoup',
+    plan TEXT NOT NULL CHECK (plan IN ('single','all')),
+    course_code TEXT,
+    amount_cents INTEGER NOT NULL,
+    external_reference TEXT NOT NULL UNIQUE,
+    checkout_id TEXT UNIQUE,
+    checkout_url TEXT,
+    checkout_expires_at TEXT,
+    payment_id TEXT UNIQUE,
+    billing_type TEXT,
+    status TEXT NOT NULL DEFAULT 'created' CHECK (status IN (
+      'created','checkout_created','pending','awaiting_risk_analysis',
+      'confirmed','received','expired','cancelled','overdue','failed',
+      'refund_in_progress','partially_refunded','refunded',
+      'chargeback_requested','chargeback_dispute','chargeback_reversal_pending'
+    )),
+    confirmed_at TEXT,
+    access_starts_at TEXT,
+    access_expires_at TEXT,
+    refunded_at TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_payment_attempts_subscription
+    ON payment_attempts(subscription_id, created_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_payment_attempts_user
+    ON payment_attempts(user_id, created_at DESC);
+  -- Eventos de webhook do Asaas já recebidos. Guardamos só o id do
+  -- evento, o tipo, os ids do pagamento/checkout, a externalReference e
+  -- um hash do payload (nunca o payload inteiro, que pode trazer dados
+  -- do pagador). O id único é a trava de idempotência: o Asaas entrega
+  -- "at least once" e pode repetir o mesmo evento.
+  CREATE TABLE IF NOT EXISTS asaas_webhook_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    event_id TEXT NOT NULL UNIQUE,
+    event_type TEXT NOT NULL,
+    payment_id TEXT,
+    checkout_id TEXT,
+    external_reference TEXT,
+    payload_hash TEXT NOT NULL,
+    processing_status TEXT NOT NULL DEFAULT 'processing'
+      CHECK (processing_status IN ('processing','processed','ignored','failed')),
+    result TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
 `;
 
 // O schema do Postgres é o próprio arquivo de migração — uma única fonte
@@ -194,6 +253,11 @@ async function initDb() {
     // ganham a coluna aqui; quem já está ativo sem data ganha 30 dias a
     // partir desta implantação — ninguém é bloqueado de surpresa.
     await pool.query(`ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS access_expires_at TEXT`);
+    // Origem do acesso vigente ('manual' pelo Painel do dono ou 'asaas'
+    // por webhook confirmado) e tentativa que concedeu o prazo atual.
+    // Serve para reembolso/chargeback não apagar um acesso manual válido.
+    await pool.query(`ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS access_source TEXT`);
+    await pool.query(`ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS access_grant_attempt_id INTEGER`);
     await pool.query(
       `UPDATE subscriptions SET access_expires_at = $1
        WHERE status = 'active' AND access_expires_at IS NULL`,
@@ -246,6 +310,15 @@ async function initDb() {
     sqliteDb.exec('ALTER TABLE subscriptions ADD COLUMN access_expires_at TEXT');
   } catch (e) {
     if (!String(e.message).includes('duplicate column')) throw e;
+  }
+  // Origem do acesso vigente ('manual' ou 'asaas') + tentativa Asaas
+  // que concedeu o prazo atual (ver o ALTER do Postgres acima).
+  for (const column of ['access_source TEXT', 'access_grant_attempt_id INTEGER']) {
+    try {
+      sqliteDb.exec(`ALTER TABLE subscriptions ADD COLUMN ${column}`);
+    } catch (e) {
+      if (!String(e.message).includes('duplicate column')) throw e;
+    }
   }
   sqliteDb.prepare(
     `UPDATE subscriptions SET access_expires_at = ?
@@ -316,23 +389,73 @@ async function all(sql, params = []) {
   return sqliteDb.prepare(sql).all(...params).map(normalizeRow);
 }
 
+async function pgRun(query, sql, params = []) {
+  let pgSql = toPgParams(sql);
+  let returningId = false;
+  // INSERT precisa devolver o id (no SQLite é lastInsertRowid).
+  if (/^\s*INSERT\b/i.test(sql) && !/RETURNING\b/i.test(sql)) {
+    pgSql += ' RETURNING id';
+    returningId = true;
+  }
+  const res = await query(pgSql, params);
+  const id = returningId && res.rows[0] ? res.rows[0].id : undefined;
+  return { id, lastInsertRowid: id, changes: res.rowCount };
+}
+
 async function run(sql, params = []) {
   if (isPostgres) {
     if (!pool) await initDb();
-    let pgSql = toPgParams(sql);
-    let returningId = false;
-    // INSERT precisa devolver o id (no SQLite é lastInsertRowid).
-    if (/^\s*INSERT\b/i.test(sql) && !/RETURNING\b/i.test(sql)) {
-      pgSql += ' RETURNING id';
-      returningId = true;
-    }
-    const res = await pool.query(pgSql, params);
-    const id = returningId && res.rows[0] ? res.rows[0].id : undefined;
-    return { id, lastInsertRowid: id, changes: res.rowCount };
+    return pgRun((q, p) => pool.query(q, p), sql, params);
   }
   if (!sqliteDb) await initDb();
   const info = sqliteDb.prepare(sql).run(...params);
   return { id: info.lastInsertRowid, lastInsertRowid: info.lastInsertRowid, changes: info.changes };
+}
+
+// Transação de verdade nos dois bancos, para o webhook do Asaas ativar
+// o acesso uma única vez mesmo com entregas repetidas/simultâneas.
+// O callback recebe um objeto com get/all/run presos à transação.
+// No Postgres, quem chama deve travar a linha com SELECT ... FOR UPDATE;
+// no SQLite, BEGIN IMMEDIATE já trava a escrita do banco inteiro.
+async function withTransaction(callback) {
+  if (isPostgres) {
+    if (!pool) await initDb();
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const tx = {
+        get: async (sql, params = []) => {
+          const res = await client.query(toPgParams(sql), params);
+          return res.rows[0] ? normalizeRow(res.rows[0]) : undefined;
+        },
+        all: async (sql, params = []) => {
+          const res = await client.query(toPgParams(sql), params);
+          return res.rows.map(normalizeRow);
+        },
+        run: (sql, params = []) => pgRun((q, p) => client.query(q, p), sql, params),
+        isPostgres: true,
+      };
+      const result = await callback(tx);
+      await client.query('COMMIT');
+      return result;
+    } catch (e) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw e;
+    } finally {
+      client.release();
+    }
+  }
+  if (!sqliteDb) await initDb();
+  sqliteDb.exec('BEGIN IMMEDIATE');
+  try {
+    const tx = { get, all, run, isPostgres: false };
+    const result = await callback(tx);
+    sqliteDb.exec('COMMIT');
+    return result;
+  } catch (e) {
+    try { sqliteDb.exec('ROLLBACK'); } catch { /* sem transação aberta */ }
+    throw e;
+  }
 }
 
 async function closeDb() {
@@ -347,4 +470,4 @@ async function closeDb() {
   }
 }
 
-module.exports = { initDb, getDb: initDb, get, all, run, closeDb, isPostgres };
+module.exports = { initDb, getDb: initDb, get, all, run, withTransaction, closeDb, isPostgres };
