@@ -1,16 +1,19 @@
 // LINGOUP IDIOMAS — integração com o Asaas Checkout (Pix e cartão).
 //
 // Regras de segurança e de negócio:
-// - A chave da API vem SOMENTE de ASAAS_API_KEY e o token do webhook
-//   SOMENTE de ASAAS_WEBHOOK_TOKEN (variáveis do servidor/Render).
+// - A chave da API vem SOMENTE de ASAAS_API_KEY (variável do
+//   servidor/Render). ASAAS_WEBHOOK_TOKEN é opcional: quando definido
+//   (e diferente da chave), o header do webhook é conferido; sem ele,
+//   nenhum evento libera ou cancela acesso sem antes conferir o
+//   pagamento na API do Asaas com a chave do servidor.
 //   Nenhum segredo fica no código, no banco ou nos logs.
-// - Sem as duas variáveis, o checkout Asaas fica desligado e o site
+// - Sem ASAAS_API_KEY, o checkout Asaas fica desligado e o site
 //   continua exatamente como hoje: Pix manual + liberação pelo dono.
 // - O aluno paga na página hospedada do Asaas e preenche os próprios
 //   dados lá (inclusive CPF); este site nunca coleta CPF nem cartão.
-// - Redirect de sucesso NÃO confirma pagamento. Só webhook autenticado
-//   (header asaas-access-token) + conferência do pagamento na API,
-//   quando há chave, libera os 30 dias.
+// - Redirect de sucesso NÃO confirma pagamento, e CHECKOUT_PAID
+//   sozinho também não: só PAYMENT_CONFIRMED/PAYMENT_RECEIVED com o
+//   pagamento conferido na API do Asaas libera os 30 dias.
 // - externalReference identifica produto/assinatura/tentativa:
 //   lingoup:sub:<id>:attempt:<uuid>:plan:<single|all>
 //   Eventos de outro produto são ignorados, sem tocar em acesso.
@@ -48,8 +51,19 @@ function webhookTokenLooksValid(token) {
   return typeof token === 'string' && token.length >= 32 && token.length <= 255 && !/\s/.test(token);
 }
 
+function effectiveWebhookToken(config) {
+  const token = String(config.webhookToken || '').trim();
+  // Token vazio ou igual à chave da API (colar errado) = modo sem token:
+  // a proteção passa a ser a conferência do pagamento na API.
+  if (!token || token === config.apiKey) return '';
+  return token;
+}
+
 function isConfigured(config) {
-  return !!config.apiKey && webhookTokenLooksValid(config.webhookToken);
+  if (!config.apiKey) return false;
+  const token = effectiveWebhookToken(config);
+  // Token definido mas inválido fecha a integração (erro de configuração).
+  return !token || webhookTokenLooksValid(token);
 }
 
 function timingSafeEqualText(a, b) {
@@ -229,8 +243,10 @@ function createAsaasService({ db, config = configFromEnv(), fetchImpl = globalTh
   }
 
   function verifyWebhookToken(receivedToken) {
-    if (!webhookTokenLooksValid(config.webhookToken)) return false;
-    return timingSafeEqualText(receivedToken, config.webhookToken);
+    const token = effectiveWebhookToken(config);
+    if (!token) return true; // sem token: vale a conferência na API
+    if (!webhookTokenLooksValid(token)) return false;
+    return timingSafeEqualText(receivedToken, token);
   }
 
   async function claimEvent({ eventId, eventType, paymentId, checkoutId, externalReference, payloadHash }) {
@@ -583,7 +599,12 @@ function createAsaasService({ db, config = configFromEnv(), fetchImpl = globalTh
       const attempt = found.attempt;
       let result;
 
-      if (CONFIRMED_EVENTS.has(eventType)) {
+      if (eventType === 'CHECKOUT_PAID' && !payment) {
+        // Sem objeto de pagamento não há o que conferir na API; quem
+        // libera é o PAYMENT_CONFIRMED/PAYMENT_RECEIVED do mesmo checkout.
+        await finishEvent(claim.event.id, 'processed', 'awaiting_payment_confirmation');
+        return { ok: true, duplicate: false, action: 'awaiting_payment_confirmation' };
+      } else if (CONFIRMED_EVENTS.has(eventType)) {
         const authoritativePayment = payment ? await verifiedPayment(payment) : null;
         const invalid = validateConfirmedPayment({ attempt, payment: authoritativePayment, checkout });
         if (invalid) {
@@ -616,14 +637,33 @@ function createAsaasService({ db, config = configFromEnv(), fetchImpl = globalTh
         // dono conferir. Reembolso total vem como PAYMENT_REFUNDED.
         result = { action: await updateAttemptStatus(attempt, 'partially_refunded', { payment, onlyIfNotGranted: false, excludeStatuses: ['refunded', 'chargeback_requested', 'chargeback_dispute'] }) };
       } else if (eventType === 'PAYMENT_REFUNDED' || eventType === 'PAYMENT_RECEIVED_IN_CASH_UNDONE') {
-        const authoritativePayment = payment ? await verifiedPayment(payment).catch(() => payment) : null;
+        // Cancelar acesso exige o pagamento conferido na API como
+        // reembolsado; payload sozinho nunca cancela.
+        const authoritativePayment = payment ? await verifiedPayment(payment) : null;
+        if (!authoritativePayment || String(authoritativePayment.status || '') !== 'REFUNDED') {
+          await finishEvent(claim.event.id, 'ignored', 'payment_not_refunded');
+          return { ok: true, duplicate: false, action: 'ignored', reason: 'payment_not_refunded' };
+        }
         result = await reverseGrant(attempt, { payment: authoritativePayment, status: 'refunded' });
-      } else if (eventType === 'PAYMENT_CHARGEBACK_REQUESTED') {
-        result = { action: await updateAttemptStatus(attempt, 'chargeback_requested', { payment, onlyIfNotGranted: false, excludeStatuses: ['refunded', 'chargeback_dispute'] }) };
-      } else if (eventType === 'PAYMENT_CHARGEBACK_DISPUTE') {
-        result = { action: await updateAttemptStatus(attempt, 'chargeback_dispute', { payment, onlyIfNotGranted: false, excludeStatuses: ['refunded'] }) };
-      } else if (eventType === 'PAYMENT_AWAITING_CHARGEBACK_REVERSAL') {
-        result = { action: await updateAttemptStatus(attempt, 'chargeback_reversal_pending', { payment, onlyIfNotGranted: false, onlyFromStatuses: ['chargeback_requested', 'chargeback_dispute', 'refunded'] }) };
+      } else if (eventType === 'PAYMENT_CHARGEBACK_REQUESTED' || eventType === 'PAYMENT_CHARGEBACK_DISPUTE' || eventType === 'PAYMENT_AWAITING_CHARGEBACK_REVERSAL') {
+        const expected = {
+          PAYMENT_CHARGEBACK_REQUESTED: ['chargeback_requested', 'CHARGEBACK_REQUESTED'],
+          PAYMENT_CHARGEBACK_DISPUTE: ['chargeback_dispute', 'CHARGEBACK_DISPUTE'],
+          PAYMENT_AWAITING_CHARGEBACK_REVERSAL: ['chargeback_reversal_pending', 'AWAITING_CHARGEBACK_REVERSAL'],
+        }[eventType];
+        const authoritativePayment = payment ? await verifiedPayment(payment) : null;
+        if (!authoritativePayment || String(authoritativePayment.status || '') !== expected[1]) {
+          await finishEvent(claim.event.id, 'ignored', 'chargeback_not_confirmed');
+          return { ok: true, duplicate: false, action: 'ignored', reason: 'chargeback_not_confirmed' };
+        }
+        result = {
+          action: await updateAttemptStatus(attempt, expected[0], {
+            payment: authoritativePayment,
+            onlyIfNotGranted: false,
+            excludeStatuses: eventType === 'PAYMENT_CHARGEBACK_REQUESTED' ? ['refunded', 'chargeback_dispute'] : eventType === 'PAYMENT_CHARGEBACK_DISPUTE' ? ['refunded'] : [],
+            onlyFromStatuses: eventType === 'PAYMENT_AWAITING_CHARGEBACK_REVERSAL' ? ['chargeback_requested', 'chargeback_dispute', 'refunded'] : [],
+          }),
+        };
       } else if (eventType === 'PAYMENT_REFUND_DENIED') {
         const fresh = await db.get('SELECT * FROM payment_attempts WHERE id = ?', [attempt.id]);
         if (fresh && fresh.access_expires_at) {
@@ -647,7 +687,7 @@ function createAsaasService({ db, config = configFromEnv(), fetchImpl = globalTh
   return {
     config,
     isConfigured: () => isConfigured(config),
-    webhookConfigured: () => webhookTokenLooksValid(config.webhookToken),
+    webhookConfigured: () => isConfigured(config),
     createCheckout,
     verifyWebhookToken,
     processWebhook,
