@@ -572,7 +572,7 @@ app.post('/api/subscribe', authMiddleware, async (req, res) => {
 // 30 dias (sem recorrência automática). A resposta só traz a URL do
 // Asaas; o acesso só abre depois do webhook confirmado.
 app.post('/api/asaas/checkout', authMiddleware, async (req, res) => {
-  const { plan, courseCode } = req.body || {};
+  const { plan, courseCode, customerData, method } = req.body || {};
   if (!PLANS[plan]) return res.status(400).json({ error: 'Plano inválido.' });
   let courseName = null;
   if (plan === 'single') {
@@ -585,12 +585,24 @@ app.post('/api/asaas/checkout', authMiddleware, async (req, res) => {
   }
   try {
     const subscription = await findOrCreatePendingSubscription(req.user.id, plan, courseCode, 'pix');
-    const checkout = await asaas.createCheckout({
-      subscription,
-      planLabel: PLANS[plan].label,
-      courseName,
-      amountCents: PLANS[plan].priceCents,
-    });
+    // Com o formulário preenchido no site, gera a cobrança e manda para
+    // a página segura do Asaas (Pix, crédito ou débito). Sem formulário,
+    // mantém o checkout hospedado.
+    const checkout = customerData
+      ? await asaas.createInvoicePayment({
+        subscription,
+        planLabel: PLANS[plan].label,
+        courseName,
+        amountCents: PLANS[plan].priceCents,
+        customerData,
+        method,
+      })
+      : await asaas.createCheckout({
+        subscription,
+        planLabel: PLANS[plan].label,
+        courseName,
+        amountCents: PLANS[plan].priceCents,
+      });
     return res.json({
       message: 'Checkout do Asaas criado. Conclua o pagamento na página segura do Asaas.',
       plan,

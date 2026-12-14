@@ -141,7 +141,7 @@ function createAsaasService({ db, config = configFromEnv(), fetchImpl = globalTh
       `SELECT * FROM payment_attempts
        WHERE subscription_id = ? AND provider = 'asaas' AND product = ?
          AND amount_cents = ? AND status = 'checkout_created'
-         AND checkout_id IS NOT NULL AND checkout_url IS NOT NULL
+         AND checkout_url IS NOT NULL
        ORDER BY created_at DESC, id DESC`,
       [subscriptionId, PRODUCT, amountCents],
     );
@@ -240,6 +240,143 @@ function createAsaasService({ db, config = configFromEnv(), fetchImpl = globalTh
       [String(checkout.id), checkoutUrl, expiresAt, attemptId],
     );
     return { attemptId, checkoutId: String(checkout.id), checkoutUrl, externalReference, expiresAt, reused: false };
+  }
+
+
+  function onlyDigits(value) { return String(value || '').replace(/\D/g, ''); }
+
+  function cpfLooksValid(cpf) {
+    const digits = onlyDigits(cpf);
+    if (digits.length !== 11 || /^(\d)\1{10}$/.test(digits)) return false;
+    for (const size of [9, 10]) {
+      let sum = 0;
+      for (let i = 0; i < size; i += 1) sum += Number(digits[i]) * (size + 1 - i);
+      const check = (sum * 10) % 11 % 10;
+      if (check !== Number(digits[size])) return false;
+    }
+    return true;
+  }
+
+  function validateCustomerData(customerData) {
+    const name = String((customerData && customerData.name) || '').trim();
+    const email = String((customerData && customerData.email) || '').trim().toLowerCase();
+    const cpfCnpj = onlyDigits(customerData && customerData.cpfCnpj);
+    const phone = onlyDigits(customerData && customerData.phone);
+    if (name.length < 3) throw asaasError('Informe o nome completo do pagador.', 'INVALID_CUSTOMER', 400);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw asaasError('Informe um e-mail válido.', 'INVALID_CUSTOMER', 400);
+    if (!cpfLooksValid(cpfCnpj)) throw asaasError('Informe um CPF válido do pagador.', 'INVALID_CUSTOMER', 400);
+    if (phone.length < 10 || phone.length > 11) throw asaasError('Informe o celular com DDD.', 'INVALID_CUSTOMER', 400);
+    return { name, email, cpfCnpj, phone };
+  }
+
+  // Formulário no site (nome, e-mail, CPF, celular, forma de pagamento)
+  // -> cobrança no Asaas -> página segura do Asaas (invoiceUrl), onde o
+  // cliente digita os dados do cartão de crédito ou débito. Número de
+  // cartão nunca passa por este site. CPF não é guardado no banco.
+  async function createInvoicePayment({ subscription, planLabel, courseName, amountCents: requestedAmountCents, customerData, method }) {
+    if (!isConfigured(config)) {
+      throw asaasError('Pagamento pelo Asaas ainda não está ligado. Use o Pix manual abaixo.', 'ASAAS_NOT_CONFIGURED', 503);
+    }
+    if (!subscription || !subscription.id) throw asaasError('Assinatura não encontrada.', 'SUBSCRIPTION_NOT_FOUND', 404);
+    const amountCents = Number(requestedAmountCents || subscription.price_cents);
+    if (!Number.isInteger(amountCents) || amountCents <= 0) throw asaasError('Valor da assinatura inválido.', 'INVALID_AMOUNT', 400);
+    const customer = validateCustomerData(customerData);
+    const chosenMethod = ['pix', 'credit', 'debit'].includes(method) ? method : 'pix';
+    // Débito só existe na página da fatura do Asaas com billingType
+    // CREDIT_CARD (documentação oficial); lá o cliente escolhe
+    // crédito ou débito ao digitar o cartão.
+    const billingType = chosenMethod === 'pix' ? 'PIX' : 'CREDIT_CARD';
+
+    const reusable = await findReusableCheckout(subscription.id, amountCents);
+    if (reusable && reusable.billing_type === billingType) {
+      return {
+        attemptId: reusable.id,
+        checkoutId: reusable.checkout_id,
+        checkoutUrl: reusable.checkout_url,
+        externalReference: reusable.external_reference,
+        expiresAt: reusable.checkout_expires_at,
+        reused: true,
+      };
+    }
+
+    // Cliente no Asaas: reaproveita pelo CPF, senão cadastra.
+    let asaasCustomer = null;
+    const found = await apiRequest(`/customers?cpfCnpj=${encodeURIComponent(customer.cpfCnpj)}`);
+    if (found && Array.isArray(found.data) && found.data.length) asaasCustomer = found.data[0];
+    if (!asaasCustomer || !asaasCustomer.id) {
+      asaasCustomer = await apiRequest('/customers', {
+        method: 'POST',
+        body: {
+          name: customer.name,
+          cpfCnpj: customer.cpfCnpj,
+          email: customer.email,
+          mobilePhone: customer.phone,
+          externalReference: `${PRODUCT}:user:${subscription.user_id}`,
+        },
+      });
+    }
+    if (!asaasCustomer || !asaasCustomer.id) {
+      throw asaasError('Não foi possível cadastrar o pagador no Asaas. Tente de novo.', 'ASAAS_INVALID_RESPONSE', 502);
+    }
+
+    const attemptUuid = crypto.randomUUID();
+    const externalReference = `${PRODUCT}:sub:${subscription.id}:attempt:${attemptUuid}:plan:${subscription.plan}`;
+    const inserted = await db.run(
+      `INSERT INTO payment_attempts
+        (subscription_id, user_id, provider, product, plan, course_code, amount_cents, external_reference, status, billing_type)
+       VALUES (?, ?, 'asaas', ?, ?, ?, ?, ?, 'created', ?)`,
+      [subscription.id, subscription.user_id, PRODUCT, subscription.plan, subscription.course_code || null, amountCents, externalReference, billingType],
+    );
+    const attemptId = inserted.lastInsertRowid;
+    const description = subscription.plan === 'all'
+      ? 'LINGOUP IDIOMAS — todos os cursos por 30 dias. Sem renovação automática.'
+      : `LINGOUP IDIOMAS — curso ${courseName || subscription.course_code || ''} por 30 dias. Sem renovação automática.`;
+    const dueDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(now());
+
+    let payment;
+    try {
+      payment = await apiRequest('/payments', {
+        method: 'POST',
+        body: {
+          customer: asaasCustomer.id,
+          billingType,
+          value: amountCents / 100,
+          dueDate,
+          description,
+          externalReference,
+        },
+      });
+    } catch (e) {
+      await db.run(
+        "UPDATE payment_attempts SET status = 'failed', updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+        [attemptId],
+      ).catch(() => {});
+      throw e;
+    }
+    if (!payment || !payment.id || !payment.invoiceUrl) {
+      await db.run(
+        "UPDATE payment_attempts SET status = 'failed', updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+        [attemptId],
+      ).catch(() => {});
+      throw asaasError('O Asaas não devolveu a página de pagamento. Tente de novo em alguns minutos.', 'ASAAS_INVALID_RESPONSE', 502);
+    }
+    let invoiceUrl = null;
+    try {
+      const parsed = new URL(String(payment.invoiceUrl));
+      if (parsed.protocol === 'https:' && /(^|\.)asaas\.com$/.test(parsed.hostname)) invoiceUrl = parsed.toString();
+    } catch { invoiceUrl = null; }
+    if (!invoiceUrl) {
+      throw asaasError('O Asaas devolveu um link de pagamento inválido.', 'ASAAS_INVALID_RESPONSE', 502);
+    }
+    const expiresAt = new Date(now().getTime() + config.checkoutMinutes * 60 * 1000).toISOString();
+    await db.run(
+      `UPDATE payment_attempts
+       SET payment_id = ?, checkout_url = ?, checkout_expires_at = ?,
+           status = 'checkout_created', updated_at = CURRENT_TIMESTAMP
+       WHERE id = ?`,
+      [String(payment.id), invoiceUrl, expiresAt, attemptId],
+    );
+    return { attemptId, checkoutId: null, checkoutUrl: invoiceUrl, externalReference, expiresAt, reused: false };
   }
 
   function verifyWebhookToken(receivedToken) {
@@ -347,7 +484,7 @@ function createAsaasService({ db, config = configFromEnv(), fetchImpl = globalTh
       if (payment.externalReference && payment.externalReference !== attempt.external_reference) return 'external_reference_mismatch';
       if (amountToCents(payment.value) !== Number(attempt.amount_cents)) return 'amount_mismatch';
       if (!CONFIRMED_PAYMENT_STATUSES.has(String(payment.status || ''))) return 'payment_not_confirmed';
-      if (payment.billingType && !['PIX', 'CREDIT_CARD'].includes(String(payment.billingType))) return 'billing_type_mismatch';
+      if (payment.billingType && !['PIX', 'CREDIT_CARD', 'DEBIT_CARD'].includes(String(payment.billingType))) return 'billing_type_mismatch';
       if (payment.deleted) return 'payment_deleted';
       return null;
     }
@@ -403,13 +540,13 @@ function createAsaasService({ db, config = configFromEnv(), fetchImpl = globalTh
                SET status = 'active', access_expires_at = ?, access_source = 'asaas',
                    access_grant_attempt_id = ?, payment_method = ?
                WHERE id = ?`,
-              [currentAttempt.access_expires_at, currentAttempt.id, billingType === 'CREDIT_CARD' ? 'credit' : 'pix', subscription.id],
+              [currentAttempt.access_expires_at, currentAttempt.id, billingType === 'CREDIT_CARD' ? 'credit' : billingType === 'DEBIT_CARD' ? 'debit' : 'pix', subscription.id],
             );
           }
         } else if (billingType && Number(subscription.access_grant_attempt_id || 0) === Number(currentAttempt.id)) {
           await tx.run(
             'UPDATE subscriptions SET payment_method = ? WHERE id = ?',
-            [billingType === 'CREDIT_CARD' ? 'credit' : 'pix', subscription.id],
+            [billingType === 'CREDIT_CARD' ? 'credit' : billingType === 'DEBIT_CARD' ? 'debit' : 'pix', subscription.id],
           );
         }
         action = 'already_granted';
@@ -439,7 +576,7 @@ function createAsaasService({ db, config = configFromEnv(), fetchImpl = globalTh
          WHERE id = ?`,
         [
           Number(currentAttempt.amount_cents),
-          billingType === 'CREDIT_CARD' ? 'credit' : 'pix',
+          billingType === 'CREDIT_CARD' ? 'credit' : billingType === 'DEBIT_CARD' ? 'debit' : 'pix',
           expiresAt.toISOString(),
           currentAttempt.id,
           subscription.id,
@@ -689,6 +826,7 @@ function createAsaasService({ db, config = configFromEnv(), fetchImpl = globalTh
     isConfigured: () => isConfigured(config),
     webhookConfigured: () => isConfigured(config),
     createCheckout,
+    createInvoicePayment,
     verifyWebhookToken,
     processWebhook,
   };
