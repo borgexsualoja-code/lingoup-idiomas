@@ -697,7 +697,8 @@ function lockedLessonHTML(lesson) {
         <p><button class="btn btn-teal" type="button" onclick="copyLockedPixKey()">Copiar chave Pix</button>
         <button class="btn outline" type="button" onclick="copyLockedPixCode()">Copiar código Pix</button></p>
         <p id="locked-copy-msg" class="msg"></p>
-        <p class="locked-pay-status">⏳ Aguardando pagamento... Assim que a escola confirmar o pagamento, as lições 2 a 30 abrem automaticamente aqui.</p>
+        ${asaasConfigured ? '<p><button class="btn primary" type="button" onclick="startAsaasCheckout(pendingPlan, currentCourse.code, document.getElementById(\'locked-pay-msg\'), this)">Pagar com Pix ou cartão no Asaas</button></p><p class="muted">Você conclui na página segura do Asaas. Voltar para cá não confirma o pagamento; depois de pagar, toque em “Já paguei — verificar liberação”.</p>' : ''}
+        <p class="locked-pay-status">⏳ Aguardando pagamento... Depois da confirmação do pagamento, as lições 2 a 30 abrem aqui.</p>
         <p class="locked-pay-actions">
           <button class="btn primary" id="locked-paid-btn" type="button" onclick="checkPaymentReleased()">Já paguei — verificar liberação</button>
           <button class="btn outline" type="button" onclick="clearPendingPlan()">Escolher outro plano</button>
@@ -714,7 +715,7 @@ function lockedLessonHTML(lesson) {
         <div class="locked-plan"><strong>R$ 19,90<small>/mês</small></strong><span>Só este curso (${currentCourse.name})</span><button class="btn primary" onclick="subscribeCourse('single')">Assinar este curso</button></div>
         <div class="locked-plan"><strong>R$ 29,90<small>/mês</small></strong><span>Todos os 10 cursos (incluindo Kids)</span><button class="btn primary" onclick="subscribeCourse('all')">Assinar todos os cursos</button></div>
       </div>
-      <p>Escolha um plano: o QR Code e a chave Pix aparecem na hora, aqui mesmo. O pagamento é conferido pela escola e, assim que for confirmado, as lições 2 a 30 abrem para você.</p>
+      <p>Escolha um plano: o QR Code e a chave Pix manual aparecem na hora, aqui mesmo${asaasConfigured ? ', e você também pode pagar por Pix ou cartão no Asaas' : ''}. Depois da confirmação do pagamento, as lições 2 a 30 abrem para você.</p>
       <p id="locked-subscribe-msg" class="msg"></p>
       ${!token ? '<p><strong>Faça login primeiro</strong> para assinar e salvar seu progresso.</p>' : ''}
     </div>`;
@@ -833,7 +834,7 @@ async function openCourse(code) {
     <p><button class="btn outline" onclick="exitCourseMode()">← Voltar para todos os cursos</button></p>
     <h2>${c.flag} ${c.name} — com ${c.character}${kids ? ` <span class="kids-badge">🧒 Kids • ${esc(ageRange)}</span>` : ''}</h2>
     <p class="muted">${c.city} • ${c.modules} módulos • ${c.lessons.length} lições • 3 níveis${kids ? ` • Para crianças de ${esc(ageRange)}` : ''}</p>
-    ${courseAccess ? '' : `<p class="trial-banner" id="trial-banner">🎉 <strong>1ª lição grátis!</strong> Na Lição 1 você já aprende a se apresentar em ${c.name} — seu nome, de onde você é, e a dizer que está aprendendo o idioma. Para continuar da Lição 2 em diante, assine: <strong>R$ 19,90/mês</strong> só este curso ou <strong>R$ 29,90/mês</strong> todos os 10 cursos, incluindo os Kids, pagando por Pix.</p>`}
+    ${courseAccess ? '' : `<p class="trial-banner" id="trial-banner">🎉 <strong>1ª lição grátis!</strong> Na Lição 1 você já aprende a se apresentar em ${c.name} — seu nome, de onde você é, e a dizer que está aprendendo o idioma. Para continuar da Lição 2 em diante, assine: <strong>R$ 19,90/mês</strong> só este curso ou <strong>R$ 29,90/mês</strong> todos os 10 cursos, incluindo os Kids, pagando por Pix manual${asaasConfigured ? ' ou Pix/cartão pelo Asaas' : ''}.</p>`}
     <div id="level-panel"></div>
     <h3>📚 Lições do curso</h3>
     <p class="muted" id="lessons-note">Escolha a lição e estude as frases. A <strong>Lição 1 é grátis</strong> para experimentar${courseAccess ? '' : '; as lições 2 a 30 são pagas e aparecem com 🔒 até você assinar'}. No nível Avançado, o treino da lição também pede para você <strong>DIGITAR</strong> a resposta no idioma.</p>
@@ -1194,7 +1195,7 @@ async function loadProfileHeader() {
     ? (active.some(s => s.plan === 'all')
       ? '✅ Plano: Todos os cursos — R$ 29,90/mês'
       : '✅ Plano: ' + active.length + (active.length === 1 ? ' curso' : ' cursos') + ' (' + active.map(s => esc(courseName(s.course_code))).join(', ') + ') — R$ 19,90/mês')
-    : pending.length ? '⏳ Aguardando liberação (Pix) — ' + (pending.some(s => s.plan === 'all') ? 'Todos os cursos' : pending.map(s => esc(courseName(s.course_code))).join(', '))
+    : pending.length ? '⏳ Aguardando liberação — ' + (pending.some(s => s.plan === 'all') ? 'Todos os cursos' : pending.map(s => esc(courseName(s.course_code))).join(', '))
     : 'Sem plano ativo — 1ª lição grátis em qualquer curso';
   const started = (summaries || []).filter(s => s.done > 0).sort((a, b) => b.done - a.done);
   const next = started.find(s => !s.completed) || started[0] || null;
@@ -1273,7 +1274,7 @@ async function loadOwnerPanel() {
           <strong>${esc(s.studentName)}</strong>
           <span class="muted">${esc(s.studentEmail)}</span>
           <span>${s.plan === 'all' ? esc(s.planLabel) : esc(s.courseName) + ' • ' + esc(s.planLabel)} — <strong>${fmtBRL(s.amountBRL)}</strong></span>
-          <span class="muted">📅 ${esc(s.createdAtSaoPaulo)} • Pix</span>
+          <span class="muted">📅 ${esc(s.createdAtSaoPaulo)} • ${s.accessSource === 'asaas' ? 'Asaas' : 'Pix manual'}${s.asaasStatus ? ' • Asaas: ' + esc(s.asaasStatus) : ''}</span>
         </div>
         <div class="owner-action">
           ${ownerActionHTML(s)}
@@ -1345,7 +1346,7 @@ async function loadOwnerPanel() {
     } catch { deletionsHTML = ''; }
     box.innerHTML = `
       <h3>👑 Painel do dono</h3>
-      <p class="muted">Confira no aplicativo do Mercado Pago o Pix recebido (valor R$ 19,90 ou R$ 29,90) e a data/hora — o nome e o e-mail do aluno estão na lista abaixo. Depois de conferir, toque em Liberar acesso. Para tirar o acesso de um aluno, toque em Cancelar. Para apagar um acesso de vez (a conta do aluno continua), toque em Excluir.</p>
+      <p class="muted">Confira o Pix manual recebido (valor R$ 19,90 ou R$ 29,90) e a data/hora — o nome e o e-mail do aluno estão na lista abaixo. Pagamentos pelo Asaas aparecem com o status da tentativa. Depois de conferir um Pix manual, toque em Liberar acesso. Para tirar o acesso de um aluno, toque em Cancelar. Para apagar um acesso de vez (a conta do aluno continua), toque em Excluir.</p>
       <div class="owner-tabs" role="tablist" aria-label="Seções do Painel do dono">
         <button type="button" class="owner-tab active" data-owner-tab="pending" onclick="showOwnerTab('pending', this)">⏳ Pendentes (<span id="owner-count-pending">${pending.length}</span>)</button>
         <button type="button" class="owner-tab" data-owner-tab="active" onclick="showOwnerTab('active', this)">✅ Acessos liberados (<span id="owner-count-active">${active.length}</span>)</button>
@@ -1650,7 +1651,7 @@ async function loadPanelPlan() {
     const me = await api('/api/me');
     const subs = me.subscriptions || [];
     if (!subs.length) {
-      planBox.innerHTML = '<p class="muted">Você ainda não tem um plano. Escolha um curso ou todos os cursos na área de preços e pague por Pix — a 1ª lição é grátis.</p>';
+      planBox.innerHTML = '<p class="muted">Você ainda não tem um plano. Escolha um curso ou todos os cursos na área de preços e pague por Pix manual ou, quando o botão aparecer, Pix/cartão pelo Asaas — a 1ª lição é grátis.</p>';
       return;
     }
     let courses = [];
@@ -2036,8 +2037,9 @@ $('login-form').addEventListener('submit', async e => {
   } catch (err) { $('login-msg').textContent = err.message; }
 });
 
-// Forma de pagamento: só Pix (ativo, manual), por decisão do dono da
-// escola. Nenhum dado de cartão é pedido ou guardado neste site.
+// Formas de pagamento: Pix manual sempre; Asaas Checkout quando o
+// servidor estiver configurado. Nenhum dado de cartão/CPF é pedido
+// ou guardado neste site.
 // QR Codes Pix de verdade (BR Code / EMV), um por plano, gerados a partir
 // da chave Borgex.sualoja@gmail.com com o valor certo e CRC16 válido.
 // As imagens estão em assets/pix-1990.png e assets/pix-2990.png; o texto
@@ -2061,24 +2063,76 @@ function updatePixQr() {
 }
 let paymentMethod = 'pix';
 let paymentMethods = [];
+let asaasConfigured = false;
 // Curso/plano escolhidos pelo aluno ao tocar num curso ou num plano:
 // ficam guardados aqui para o pagamento saber o que assinar.
 let selectedCourseCode = '';
 let selectedCourseName = '';
 let selectedPlan = '';
-// Só existe o Pix: o método é sempre 'pix' e o quadro do Pix fica
-// sempre visível. Não há botões de cartão nem quadro de cartão.
+// Pix manual fica sempre visível. O botão do Asaas só aparece quando o
+// servidor confirma que ASAAS_API_KEY + ASAAS_WEBHOOK_TOKEN estão ligados.
 function selectPaymentMethod(method) {
   paymentMethod = 'pix';
-  const info = paymentMethods.find(m => m.id === 'pix');
-  $('payment-note').textContent = info ? info.note : '';
+  const notes = paymentMethods.map(m => m.note).filter(Boolean);
+  $('payment-note').textContent = notes.join(' ');
+  const asaasButton = $('confirm-asaas');
+  if (asaasButton) asaasButton.classList.toggle('hidden', !asaasConfigured);
   updateSelectedPlanBox();
 }
 async function loadPaymentMethods() {
   try {
     paymentMethods = await api('/api/payment-methods');
-    selectPaymentMethod('pix');
-  } catch { selectPaymentMethod('pix'); }
+    asaasConfigured = paymentMethods.some(m => m.id === 'asaas' && m.status === 'active');
+  } catch {
+    paymentMethods = [];
+    asaasConfigured = false;
+  }
+  selectPaymentMethod('pix');
+  handleAsaasReturn();
+}
+// Cria o checkout no servidor e manda o aluno para a página segura do
+// Asaas. O retorno ao site não confirma nada: quem libera é o webhook.
+async function startAsaasCheckout(plan, courseCode, msgEl, button) {
+  const msg = msgEl || $('selected-plan-msg');
+  if (!token) {
+    if (msg) msg.textContent = 'Crie uma conta e faça login primeiro para assinar.';
+    showLogin();
+    return;
+  }
+  if (plan === 'single' && !courseCode) {
+    if (msg) msg.textContent = 'Toque em um curso acima para escolher qual idioma assinar.';
+    return;
+  }
+  const originalText = button ? button.textContent : '';
+  if (button) { button.disabled = true; button.textContent = 'Abrindo o Asaas…'; }
+  try {
+    const result = await api('/api/asaas/checkout', {
+      method: 'POST',
+      body: JSON.stringify({ plan, courseCode: courseCode || undefined }),
+    });
+    if (!result.checkoutUrl) throw new Error('O Asaas não devolveu o link de pagamento.');
+    window.location.href = result.checkoutUrl;
+  } catch (err) {
+    if (msg) msg.textContent = err.message + ' Você pode pagar pelo Pix manual abaixo.';
+    if (button) { button.disabled = false; button.textContent = originalText; }
+  }
+}
+// Retorno do checkout (?pagamento=asaas-sucesso/cancelado/expirado):
+// só avisa na tela. Sucesso no navegador não é confirmação financeira.
+function handleAsaasReturn() {
+  const result = new URLSearchParams(window.location.search).get('pagamento');
+  if (!result || !result.startsWith('asaas-')) return;
+  const note = $('payment-note');
+  if (!note) return;
+  if (result === 'asaas-sucesso') {
+    note.textContent = 'Pagamento enviado pelo Asaas. Aguarde a confirmação e toque em “Já paguei — verificar liberação” abaixo.';
+  } else if (result === 'asaas-cancelado') {
+    note.textContent = 'Pagamento no Asaas cancelado. Você pode tentar de novo ou pagar pelo Pix manual abaixo.';
+  } else if (result === 'asaas-expirado') {
+    note.textContent = 'O checkout do Asaas expirou. Gere um novo ou pague pelo Pix manual abaixo.';
+  }
+  const prices = $('prices');
+  if (prices) prices.scrollIntoView({ behavior: 'smooth' });
 }
 
 // ---------- Pagamento some para quem já pagou ----------
@@ -2149,7 +2203,7 @@ function updateSelectedPlanBox() {
   const box = $('selected-plan-box');
   if (!box || !selectedPlan) { syncPaymentSection(); return; }
   updatePixQr();
-  const methodLabel = 'Pix';
+  const methodLabel = asaasConfigured ? 'Pix/cartão pelo Asaas ou Pix manual' : 'Pix manual';
   if (selectedPlan === 'all') {
     $('selected-plan-title').textContent = 'Você escolheu: Todos os cursos';
     $('selected-plan-text').textContent = 'Acesso completo aos 10 cursos — 8 idiomas, incluindo Inglês Kids e Espanhol Kids — R$ 29,90/mês. Pague por ' + methodLabel + ' abaixo.';
@@ -2159,7 +2213,9 @@ function updateSelectedPlanBox() {
     $('selected-plan-text').textContent = 'Acesso completo a ' + (selectedCourseName || 'este curso') + ' — R$ 19,90/mês. Pague por ' + methodLabel + ' abaixo.';
     $('enter-course-free').textContent = '▶ Entrar no curso — 1ª lição grátis';
   }
-  $('confirm-subscribe').textContent = 'Assinar e pagar por Pix';
+  $('confirm-subscribe').textContent = 'Assinar e pagar por Pix manual';
+  const asaasButton = $('confirm-asaas');
+  if (asaasButton) asaasButton.classList.toggle('hidden', !asaasConfigured);
   // Quem já pagou este plano/curso não vê o quadro nem o QR Code.
   syncPaymentSection();
 }
@@ -2191,7 +2247,15 @@ async function handleCourseTap(code, name) {
 // no botão "Assinar" do quadro do plano escolhido, já com curso e
 // forma de pagamento certos.
 document.querySelectorAll('[data-plan]').forEach(b => b.addEventListener('click', () => selectPlanAndScroll(b.dataset.plan)));
-// Confirmar a assinatura no quadro do plano escolhido.
+// Pagar pelo Asaas no quadro do plano escolhido.
+$('confirm-asaas').addEventListener('click', async (event) => {
+  if (accessCoversSelected()) {
+    $('selected-plan-msg').textContent = 'Você já tem acesso a ' + (selectedPlan === 'all' ? 'todos os cursos' : (selectedCourseName || 'este curso')) + ' — é só entrar no curso e estudar.';
+    return;
+  }
+  await startAsaasCheckout(selectedPlan, selectedCourseCode, $('selected-plan-msg'), event.currentTarget);
+});
+// Confirmar a assinatura no quadro do plano escolhido (Pix manual).
 $('confirm-subscribe').addEventListener('click', async () => {
   const msg = $('selected-plan-msg');
   if (!token) { msg.textContent = 'Crie uma conta e faça login primeiro para assinar.'; showLogin(); return; }
@@ -2452,16 +2516,16 @@ function waShowTyping() {
 function waFaq(text) {
   const t = String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   if (/preco|preço|custa|valor|quanto|19,90|19.90|29,90|29.90|mensal/.test(t)) {
-    return 'Os preços são: R$ 19,90/mês para um curso (um idioma à sua escolha) ou R$ 29,90/mês para todos os 10 cursos (8 idiomas, incluindo Inglês Kids e Espanhol Kids). O pagamento é por Pix, com a chave Borgex.sualoja@gmail.com. E a 1ª lição de cada curso é grátis, para experimentar antes de assinar. 🙂';
+    return 'Os preços são: R$ 19,90/mês para um curso (um idioma à sua escolha) ou R$ 29,90/mês para todos os 10 cursos (8 idiomas, incluindo Inglês Kids e Espanhol Kids). O pagamento é por Pix manual, com a chave Borgex.sualoja@gmail.com' + (asaasConfigured ? ', ou por Pix/cartão na página segura do Asaas quando o botão aparecer' : '') + '. E a 1ª lição de cada curso é grátis, para experimentar antes de assinar. 🙂';
   }
   if (/pix|pagamento|pagar|cartao|debito|credito/.test(t)) {
-    return 'O pagamento é somente por Pix, com a chave Borgex.sualoja@gmail.com (também tem o QR Code na área de pagamento do site). Crie sua conta ou faça login antes de pagar; depois do Pix, toque em “Já paguei — verificar liberação” e guarde o comprovante. O pagamento é manual: a escola confere e libera o acesso. 🙂';
+    return 'Você pode pagar por Pix manual, com a chave Borgex.sualoja@gmail.com e o QR Code da área de pagamento' + (asaasConfigured ? ', ou por Pix/cartão na página segura do Asaas' : '') + '. Crie sua conta ou faça login antes de pagar; depois, toque em “Já paguei — verificar liberação” e guarde o comprovante. No Pix manual, a escola confere e libera o acesso. 🙂';
   }
   if (/certificado/.test(t)) {
     return 'Sim! 🎓 Ao concluir as 30 lições do curso e passar na prova do Avançado (14 de 20 acertos), você recebe o certificado — um certificado único que lista todos os cursos que você já concluiu, com data e código de verificação.';
   }
   if (/gratis|primeira licao|experimentar|teste|comecar|como comeco/.test(t)) {
-    return 'A 1ª lição de cada curso é grátis! 🎉 É só escolher o idioma na seção Cursos e começar — sem pagar nada e sem cartão. Para continuar da lição 2, crie sua conta grátis e assine: R$ 19,90/mês um curso ou R$ 29,90/mês todos os cursos, por Pix.';
+    return 'A 1ª lição de cada curso é grátis! 🎉 É só escolher o idioma na seção Cursos e começar — sem pagar nada e sem cartão. Para continuar da lição 2, crie sua conta grátis e assine: R$ 19,90/mês um curso ou R$ 29,90/mês todos os cursos, por Pix manual' + (asaasConfigured ? ' ou Pix/cartão pelo Asaas' : '') + '.';
   }
   if (/idioma|curso|quais|lingua/.test(t)) {
     return 'São 8 idiomas em 10 cursos: inglês, espanhol, português, francês, ucraniano, alemão, árabe e japonês, mais Inglês Kids e Espanhol Kids para crianças de 3 a 10 anos. Cada curso vai do zero ao avançado, com 15 módulos e 30 lições, e um professor de IA para conversar em cada idioma. 🌍';

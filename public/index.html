@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>LINGOUP IDIOMAS — Aprenda idiomas do zero ao avançado</title>
-<meta name="description" content="LINGOUP IDIOMAS: inglês, espanhol, português, francês, ucraniano, alemão, árabe e japonês. Do zero ao avançado, com lições, provas e certificado. 1ª lição grátis. R$ 19,90/mês um curso, R$ 29,90/mês todos os cursos. Pagamento somente por Pix.">
+<meta name="description" content="LINGOUP IDIOMAS: inglês, espanhol, português, francês, ucraniano, alemão, árabe e japonês. Do zero ao avançado, com lições, provas e certificado. 1ª lição grátis. R$ 19,90/mês um curso, R$ 29,90/mês todos os cursos. Pagamento por Pix manual ou, quando o botão aparecer, Pix/cartão pelo Asaas.">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#0e7c7b">
 <link rel="icon" type="image/png" sizes="512x512" href="/assets/icon-512.png">
@@ -65,7 +65,7 @@
       <div>
         <h1>Aprenda um idioma <span class="hl">do zero ao avançado</span></h1>
         <p class="hero-slogan">O mundo fala, você conquista.</p>
-        <p class="lead">8 idiomas em 10 cursos, lições de 50 minutos, provas por nível e certificado no final. Converse abertamente com um professor de IA em cada idioma — por voz ou digitando. <strong>100% online, com a 1ª lição grátis</strong> — planos a partir de R$ 19,90/mês no Pix, sem cartão para começar.</p>
+        <p class="lead">8 idiomas em 10 cursos, lições de 50 minutos, provas por nível e certificado no final. Converse abertamente com um professor de IA em cada idioma — por voz ou digitando. <strong>100% online, com a 1ª lição grátis</strong> — planos a partir de R$ 19,90/mês, sem cartão para começar.</p>
         <div class="hero-actions">
           <button class="btn primary" id="cta-start">▶ Escolher meu curso — 1ª lição grátis</button>
           <button class="btn outline" id="cta-prices">Ver preços</button>
@@ -201,7 +201,7 @@
       <p>Um caminho claro, do primeiro “olá” até o certificado.</p>
     </div>
     <div class="steps">
-      <div class="step"><div class="num">1</div><h3>Escolha o idioma</h3><p>1ª lição grátis; depois, um curso por R$ 19,90/mês ou todos os 10 cursos por R$ 29,90/mês — incluindo Inglês Kids e Espanhol Kids. Pagamento por Pix, com a chave da escola.</p></div>
+      <div class="step"><div class="num">1</div><h3>Escolha o idioma</h3><p>1ª lição grátis; depois, um curso por R$ 19,90/mês ou todos os 10 cursos por R$ 29,90/mês — incluindo Inglês Kids e Espanhol Kids. Pagamento por Pix manual ou, quando disponível, Pix/cartão pelo Asaas.</p></div>
       <div class="step"><div class="num">2</div><h3>Estude as lições</h3><p>30 lições de 50 minutos com frases, tradução e áudio de pronúncia, módulo a módulo, nível a nível.</p></div>
       <div class="step"><div class="num">3</div><h3>Converse e pratique</h3><p>Em cada idioma, um professor de IA com rosto conversa com você na língua que está estudando, com tradução e áudio — por voz ou digitando.</p></div>
       <div class="step"><div class="num">4</div><h3>Provas e certificado</h3><p>Prova ao fim de cada nível. Aprovado no Avançado com 70% ou mais, você recebe o certificado do curso.</p></div>
@@ -225,7 +225,7 @@
   <section id="prices" class="block">
     <div class="sec-head">
       <h2>Preços</h2>
-      <p>Preço fechado, sem taxa escondida: <strong>R$ 19,90/mês</strong> em um curso ou <strong>R$ 29,90/mês</strong> em todos os cursos, pagos por Pix. A 1ª lição de cada curso é grátis — pague só se quiser continuar.</p>
+      <p>Preço fechado, sem taxa escondida: <strong>R$ 19,90/mês</strong> em um curso ou <strong>R$ 29,90/mês</strong> em todos os cursos, pagos por Pix manual ou, quando o botão do Asaas aparecer, por Pix/cartão no Asaas. A 1ª lição de cada curso é grátis — pague só se quiser continuar.</p>
     </div>
     <div class="plans">
       <div class="plan" data-plan-card="single">
@@ -263,6 +263,7 @@
       <h3 id="selected-plan-title">Seu plano</h3>
       <p id="selected-plan-text" class="muted"></p>
       <p class="selected-plan-actions">
+        <button class="btn primary hidden" id="confirm-asaas" type="button">Pagar com Pix ou cartão no Asaas</button>
         <button class="btn outline" id="confirm-subscribe" type="button">Assinar agora</button>
         <button class="btn primary" id="enter-course-free" type="button">▶ Entrar no curso — 1ª lição grátis</button>
       </p>
@@ -270,7 +271,7 @@
     </div>
     <p id="access-note" class="msg hidden"></p>
     <div id="pix-box" class="pix-box">
-      <h3>Pagamento por Pix</h3>
+      <h3>Pagamento por Pix manual</h3>
       <p><strong>Como pagar:</strong> 1) crie sua conta ou faça login; 2) escolha o plano; 3) pague pelo QR Code ou pela chave Pix abaixo, no aplicativo do seu banco; 4) toque em “Já paguei — verificar liberação”.</p>
       <div id="pix-qr-wrap" class="pix-qr-wrap">
         <img id="pix-qr-img" class="pix-qr-img" src="assets/pix-1990.png" alt="QR Code Pix da LINGOUP IDIOMAS — R$ 19,90" width="220" height="220">
@@ -281,9 +282,9 @@
       <p><button class="btn btn-teal" id="copy-pix">Copiar chave Pix</button>
       <button class="btn outline" id="copy-pix-code" type="button">Copiar código Pix</button></p>
       <p id="copy-msg" class="msg"></p><p><button class="btn primary" id="home-paid-btn" type="button" onclick="checkPaymentReleasedHome()">Já paguei — verificar liberação</button></p><p id="home-paid-msg" class="msg hidden" role="status"></p>
-      <p class="muted">O pagamento é <strong>somente por Pix</strong>, conferido manualmente pela escola (sem confirmação automática). Guarde o comprovante até o acesso abrir e, se precisar, tire dúvidas com a Assistente IA no botão verde de conversa desta página.</p>
+      <p class="muted">Este Pix é <strong>manual</strong> e conferido pela escola. Guarde o comprovante até o acesso abrir. Quando o botão do Asaas aparecer acima, você também pode pagar por Pix ou cartão na página segura do Asaas.</p>
         <div class="muted">
-          <p><strong>Como funciona o acesso:</strong> cada pagamento libera <strong>30 dias de acesso</strong>, contados da liberação. A liberação é manual, feita pela escola após a conferência do pagamento. O Pix não renova sozinho: sem multa nem fidelidade — quem não quiser continuar, simplesmente não renova. As lições já concluídas e o certificado continuam visíveis e válidos mesmo depois de o acesso vencer.</p>
+          <p><strong>Como funciona o acesso:</strong> cada pagamento libera <strong>30 dias de acesso</strong>, contados da liberação. No Pix manual, a liberação é feita pela escola após a conferência. No Asaas, a liberação depende da confirmação do pagamento. O Pix não renova sozinho: sem multa nem fidelidade — quem não quiser continuar, simplesmente não renova. As lições já concluídas e o certificado continuam visíveis e válidos mesmo depois de o acesso vencer.</p>
           <p><strong>Reembolso:</strong> em até <strong>7 dias da compra</strong>, você pode desistir e receber o valor integral de volta (arrependimento em compra online). Depois dos 7 dias, não há reembolso parcial.</p>
         </div>
     </div>
@@ -305,9 +306,9 @@
 
   <section id="course-detail" class="card hidden"></section>
 
-  <section id="faq" class="block"><div class="sec-head"><h2>Perguntas frequentes</h2><p>Tudo o que você precisa saber antes de assinar.</p></div><div style="max-width:820px;margin:0 auto;display:grid;gap:10px;text-align:left"><details style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px 18px"><summary style="font-weight:700;cursor:pointer">Preciso pagar para conhecer a escola?</summary><p class="muted">Não. A 1ª lição de cada curso é grátis e você não precisa de cartão para começar. Você só paga se quiser continuar a partir da lição 2.</p></details><details style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px 18px"><summary style="font-weight:700;cursor:pointer">Quanto custa?</summary><p class="muted">R$ 19,90/mês para um curso ou R$ 29,90/mês para todos os 10 cursos, sem taxa escondida.</p></details><details style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px 18px"><summary style="font-weight:700;cursor:pointer">Como eu pago?</summary><p class="muted">Somente por Pix: crie sua conta ou faça login, escolha o plano, pague pelo QR Code ou pela chave Pix da página e toque em “Já paguei — verificar liberação”. A escola confere o pagamento manualmente e libera o acesso; guarde o comprovante até lá.</p></details><details style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px 18px"><summary style="font-weight:700;cursor:pointer">As aulas são presenciais?</summary><p class="muted">Não — a LINGOUP IDIOMAS é 100% online. Você estuda de onde estiver, no seu ritmo, com lições, áudios, leituras, provas e conversa com os professores.</p></details><details style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px 18px"><summary style="font-weight:700;cursor:pointer">Tem certificado?</summary><p class="muted">Sim. Ao concluir todas as 30 lições do curso e passar na prova do Avançado, o certificado do idioma é emitido na sua conta.</p></details><details style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px 18px"><summary style="font-weight:700;cursor:pointer">Por quanto tempo vale o meu pagamento?</summary><p>Cada pagamento libera <strong>30 dias de acesso</strong>, contados da liberação. A liberação é manual, feita pela escola após a conferência do pagamento. O Pix não renova sozinho: sem multa nem fidelidade — quem não quiser continuar, simplesmente não renova. As lições já concluídas e o certificado continuam visíveis e válidos mesmo depois de o acesso vencer.</p></details>
+  <section id="faq" class="block"><div class="sec-head"><h2>Perguntas frequentes</h2><p>Tudo o que você precisa saber antes de assinar.</p></div><div style="max-width:820px;margin:0 auto;display:grid;gap:10px;text-align:left"><details style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px 18px"><summary style="font-weight:700;cursor:pointer">Preciso pagar para conhecer a escola?</summary><p class="muted">Não. A 1ª lição de cada curso é grátis e você não precisa de cartão para começar. Você só paga se quiser continuar a partir da lição 2.</p></details><details style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px 18px"><summary style="font-weight:700;cursor:pointer">Quanto custa?</summary><p class="muted">R$ 19,90/mês para um curso ou R$ 29,90/mês para todos os 10 cursos, sem taxa escondida.</p></details><details style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px 18px"><summary style="font-weight:700;cursor:pointer">Como eu pago?</summary><p class="muted">Crie sua conta ou faça login e escolha o plano. Você pode pagar pelo QR Code/chave Pix manual da página — a escola confere e libera — ou, quando o botão aparecer, por Pix/cartão na página segura do Asaas. Depois, toque em “Já paguei — verificar liberação” e guarde o comprovante.</p></details><details style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px 18px"><summary style="font-weight:700;cursor:pointer">As aulas são presenciais?</summary><p class="muted">Não — a LINGOUP IDIOMAS é 100% online. Você estuda de onde estiver, no seu ritmo, com lições, áudios, leituras, provas e conversa com os professores.</p></details><details style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px 18px"><summary style="font-weight:700;cursor:pointer">Tem certificado?</summary><p class="muted">Sim. Ao concluir todas as 30 lições do curso e passar na prova do Avançado, o certificado do idioma é emitido na sua conta.</p></details><details style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px 18px"><summary style="font-weight:700;cursor:pointer">Por quanto tempo vale o meu pagamento?</summary><p>Cada pagamento libera <strong>30 dias de acesso</strong>, contados da liberação. No Pix manual, a liberação é feita pela escola após a conferência. No Asaas, a liberação depende da confirmação do pagamento. O Pix não renova sozinho: sem multa nem fidelidade — quem não quiser continuar, simplesmente não renova. As lições já concluídas e o certificado continuam visíveis e válidos mesmo depois de o acesso vencer.</p></details>
         <details style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px 18px"><summary style="font-weight:700;cursor:pointer">Posso pedir reembolso?</summary><p>Sim. Em até <strong>7 dias da compra</strong>, você pode desistir e receber o valor integral de volta (arrependimento em compra online). Depois dos 7 dias, não há reembolso parcial.</p></details>
-        <details style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px 18px"><summary style="font-weight:700;cursor:pointer">Preciso criar conta antes de pagar?</summary><p class="muted">Sim, crie sua conta grátis (ou faça login) antes de pagar, para a liberação cair na conta certa. Depois do Pix, toque em “Já paguei — verificar liberação”.</p></details></div></section>     <section id="depoimentos" class="block">
+        <details style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px 18px"><summary style="font-weight:700;cursor:pointer">Preciso criar conta antes de pagar?</summary><p class="muted">Sim, crie sua conta grátis (ou faça login) antes de pagar, para a liberação cair na conta certa. Depois de pagar, toque em “Já paguei — verificar liberação”.</p></details></div></section>     <section id="depoimentos" class="block">
     <div class="sec-head">
       </div><section id="depoimentos" class="block"><div class="sec-head"><h2>Como é estudar na LINGOUP</h2>
       <p>Exemplos ilustrativos de como é a jornada de estudo. Depoimentos reais de alunos aparecem aqui quando são enviados e aprovados pela escola.</p>
@@ -412,7 +413,7 @@
   <div class="wrap">
     <span><b>LINGOUP IDIOMAS</b> — lingoupidiomas.com.br</span>
     <span>Inglês • Espanhol • Português • Francês • Ucraniano • Alemão • Árabe • Japonês</span>
-    <span>Pagamento por Pix: Borgex.sualoja@gmail.com</span>
+    <span>Pix manual: Borgex.sualoja@gmail.com</span>
     <span>Instagram: <a href="https://www.instagram.com/lingoupidiomas" target="_blank" rel="noopener">@lingoupidiomas</a></span>
   </div>
   <div class="wrap" style="margin-top:14px">
