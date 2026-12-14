@@ -9,7 +9,7 @@ o domínio **lingoupidiomas.com.br** (já registrado, expira em 05/12/2027).
 ## O que já está pronto
 
 - Código do site em `~/workspace/lingoup-site/` (Node.js + Express)
-- 8 cursos, cadastro/login, progresso, provas, certificado e Pix; checkout com Pix, cartão de débito e cartão de crédito (cartão em breve, via Mercado Pago)
+- 8 cursos, cadastro/login, progresso, provas, certificado e Pix; Pix manual + Asaas Checkout Pix/cartão quando configurado no servidor
 - `package.json` com `start` (`node server/index.js`) e Node `>= 22.5`
 - `.gitignore` (não envia `node_modules/`, `data/` nem `.env`)
 - `render.yaml` (cria o Web Service + o Postgres no Render)
@@ -63,7 +63,8 @@ ele não tem segredo nenhum.
    - `DATABASE_URL` = a Internal Database URL copiada
    - `JWT_SECRET` = clique em **Generate** (uma frase secreta longa; nunca use a do `.env.example`)
    - `PIX_KEY` = `Borgex.sualoja@gmail.com`
-   - `MERCADO_PAGO_ACCESS_TOKEN` = deixar sem preencher por enquanto; só definir quando a conta Mercado Pago do Miguel for ligada (a cobrança por cartão só começa depois disso)
+   - `ASAAS_API_KEY` + `ASAAS_WEBHOOK_TOKEN` = preencher somente no Render para ligar o Asaas Checkout; sem as duas, só o Pix manual aparece
+   - `SITE_URL` = `https://lingoupidiomas.com.br`
    - `LLM_PROVIDER` + `LLM_API_KEY` = deixar sem preencher por enquanto; só definir quando o Miguel criar a chave de IA dele (OpenAI ou Gemini) para ativar o diálogo aberto do chat — sem a chave, o chat funciona no modo guiado (ver README.md)
    - `PORT` = o Render já define sozinho, não precisa criar.
 5. Rode a migração para criar as tabelas (no **Shell** do Web Service, ou no
@@ -114,13 +115,13 @@ e não se perdem nos deploys.
 ## Lembretes
 
 - **Nunca envie o `.env` para o GitHub** — ele tem o segredo do JWT.
-- O Pix continua **manual**: o aluno paga com a chave
-  `Borgex.sualoja@gmail.com` e a escola libera o acesso. O pagamento com
-  cartão de débito e crédito será pelo **Mercado Pago**: a cobrança real por
-  cartão só começa depois de ligar a conta Mercado Pago do Miguel
-  (`MERCADO_PAGO_ACCESS_TOKEN` nas variáveis de ambiente + checkout do
-  Mercado Pago). Nenhuma conta Mercado Pago foi criada e nenhuma credencial
-  foi pedida. O site não pede nem guarda dados de cartão.
+- O Pix **manual** continua disponível: o aluno paga com a chave
+  `Borgex.sualoja@gmail.com` e a escola libera o acesso. O Asaas Checkout
+  (Pix/cartão hospedado) só aparece com `ASAAS_API_KEY` +
+  `ASAAS_WEBHOOK_TOKEN` no Render e webhook cadastrado para
+  `https://lingoupidiomas.com.br/api/webhooks/asaas`. Faça um pagamento
+  real de teste antes de anunciar liberação automática. O site não pede
+  nem guarda CPF ou dados de cartão.
 - O plano grátis do Postgres do Render expira em 90 dias — para produção,
   use um plano pago (a partir de ~US$ 6/mês) ou outro provedor (Supabase,
   Neon).

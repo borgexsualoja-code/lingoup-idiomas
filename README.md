@@ -16,7 +16,7 @@ estática: cadastro, login, progresso, provas e certificados ficam salvos no ban
 - **Conversa aberta com o professor (IA):** o aluno dialoga livremente com o professor no idioma — ele responde, corrige os erros e faz perguntas para a conversa continuar. **Isso só funciona de verdade quando a IA está ligada** (ver seção "Conversa aberta com o professor (IA)" abaixo). Sem a chave da IA, o chat funciona no **modo guiado**: responde com frases das lições e perguntas do curso, e avisa ao aluno que o diálogo aberto ainda não está ativado — ele não finge entender texto livre.
 - Preços: R$ 19,90/mês para um curso, R$ 29,90/mês para todos os cursos
 - Pagamento por Pix com a chave **Borgex.sualoja@gmail.com** (manual, sem confirmação automática)
-- Pagamento com cartão de débito e cartão de crédito: opção no checkout, provedor **Mercado Pago** — a cobrança real por cartão só começa depois de ligar a conta Mercado Pago do Miguel; o site não pede nem guarda dados de cartão
+- Pagamento por Pix/cartão pelo **Asaas Checkout** quando `ASAAS_API_KEY` + `ASAAS_WEBHOOK_TOKEN` estão configurados no servidor; o aluno preenche os dados na página do Asaas e este site não pede nem guarda CPF/cartão
 - Domínio: **lingoupidiomas.com.br** (registrado em 05/12/2026, expira em 05/12/2027 — ainda não apontado para uma hospedagem)
 
 > ⚠️ **Este pacote não está no ar.** Nada foi registrado, pago ou publicado.
@@ -36,7 +36,7 @@ lingoup-site/
 ├── migrations/
 │   └── postgres.sql      # tabelas do Postgres — o servidor executa este arquivo na primeira subida em produção
 ├── public/
-│   ├── index.html        # página inicial, cadastro, login, preços, Pix, cartão (Mercado Pago, em breve), cursos
+│   ├── index.html        # página inicial, cadastro, login, preços, Pix manual, Asaas Checkout, cursos
 │   ├── styles.css        # visual da escola
 │   └── app.js            # chama a API, salva progresso, conversa com o personagem por voz (microfone) ou digitando, botão voltar ao topo
 └── data/                 # criado automaticamente — banco SQLite (não vai para o Git)
@@ -151,8 +151,10 @@ Limite de segurança: 20 mensagens de chat por IP por minuto.
 | GET | `/api/visits` | Total de pessoas que já entraram no site (`{ visits }`), mostrado no canto inferior esquerdo da página |
 | GET | `/api/chat/status` | Diz se o diálogo aberto com IA está ativo (`open`) ou no modo guiado (`guided`) |
 | POST | `/api/chat` | Conversa aberta com o professor: `{ courseCode, message, history }` → `{ mode, reply, translation, correction, note }`. Sem `LLM_API_KEY`, responde no modo guiado (frases das lições) |
-| POST | `/api/subscribe` | Cria assinatura pendente (Pix manual; cartão de débito/crédito via Mercado Pago, em breve) |
-| GET | `/api/payment-methods` | Lista as formas de pagamento: Pix (ativo), cartão de débito e cartão de crédito (em breve, via Mercado Pago) |
+| POST | `/api/subscribe` | Cria assinatura pendente para Pix manual |
+| POST | `/api/asaas/checkout` | (login) Cria checkout avulso Pix/cartão no Asaas e devolve a URL hospedada |
+| POST | `/api/webhooks/asaas` | Webhook autenticado do Asaas; confirma pagamento, expiração, cancelamento e reembolso |
+| GET | `/api/payment-methods` | Lista Pix manual e, quando configurado no servidor, Pix/cartão pelo Asaas |
 | POST | `/api/subscribe/:id/activate` | Liberação manual da assinatura |
 | GET/POST | `/api/progress` | Ver e salvar progresso das lições. Concluir lições 2–30 sem assinatura ativa é recusado (403) — só a Lição 1 é grátis |
 | GET | `/api/exam/:courseCode` | Perguntas da prova do Avançado (20, todas diferentes) e se ela está liberada — bloqueada (`locked: true`, com quantas lições faltam) até concluir as 30 lições |
@@ -194,13 +196,12 @@ Opção recomendada, a mais simples e barata para começar:
   de API no nome do Miguel (OpenAI ou Gemini — ver seção "Conversa aberta
   com o professor (IA)") e definir `LLM_API_KEY` nas variáveis de ambiente.
   Sem a chave, o chat funciona no modo guiado e avisa o aluno.
-- **Pagamento real:** hoje o Pix é manual — o aluno paga com a chave e a escola
-  libera à mão (rota `/api/subscribe/:id/activate`). O pagamento com cartão de
-  débito e crédito será pelo **Mercado Pago**: a cobrança real por cartão só
-  começa depois de ligar a conta Mercado Pago do Miguel (definir
-  `MERCADO_PAGO_ACCESS_TOKEN` nas variáveis de ambiente e ligar o checkout do
-  Mercado Pago). Nenhuma conta Mercado Pago foi criada e nenhuma credencial
-  foi pedida. Sem isso, não há cobrança automática por cartão.
+- **Pagamento real:** o Pix manual continua disponível e a escola libera à
+  mão pelo Painel do dono. O Asaas Checkout já está implementado, mas só
+  aparece depois de definir `ASAAS_API_KEY` + `ASAAS_WEBHOOK_TOKEN` no
+  Render, cadastrar o webhook `POST /api/webhooks/asaas` no Asaas e fazer
+  um pagamento real de teste. Redirect de sucesso não confirma pagamento;
+  quem libera é o webhook autenticado após conferir o pagamento na API.
 - **Pagamento dentro do app:** nas lojas (Play Store / App Store), assinaturas
   digitais em regra precisam usar o pagamento da loja (Google Play Billing /
   In-App Purchase). Pix manual por fora pode ser recusado na revisão.
@@ -211,8 +212,8 @@ Opção recomendada, a mais simples e barata para começar:
 
 - **Senhas nunca são guardadas em texto puro:** são guardadas como hash com bcrypt.
 - **Nunca publique o `.env` nem o `JWT_SECRET`:** troque o segredo antes de colocar no ar.
-- A rota de liberação manual da assinatura (`/api/subscribe/:id/activate`) é
-  provisória: em produção, proteja-a com senha de administrador ou faça a
-  liberação apenas depois de confirmar o Pix no extrato.
+- A autoativação pelo aluno (`/api/subscribe/:id/activate`) devolve 403.
+  Só o dono libera Pix manual no Painel do dono, ou o webhook autenticado
+  do Asaas libera após confirmação válida.
 - Use sempre HTTPS em produção (a hospedagem já oferece certificado grátis).
 - Faça backup regular do banco Postgres.
