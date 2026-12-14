@@ -498,14 +498,14 @@ app.get('/api/my-access', authMiddleware, async (req, res) => {
 // Asaas). O aluno nunca digita cartão nem CPF neste site.
 function paymentMethodsList() {
   const methods = [
-    { id: 'pix', label: 'Pix manual', status: 'active', note: 'Pagamento manual com a chave Pix. A escola confere e libera o acesso.' },
+    { id: 'pix', label: 'Pix', status: 'active', note: 'Pague por Pix no checkout do site. Depois da confirmação do pagamento, o acesso é liberado.' },
   ];
   if (asaas.isConfigured()) {
     methods.push({
       id: 'asaas',
       label: 'Pix ou cartão pelo Asaas',
       status: 'active',
-      note: 'Pague por Pix ou cartão na página segura do Asaas. Depois da confirmação do pagamento, toque em “Já paguei — verificar liberação”.',
+      note: 'Pague por Pix, cartão de crédito ou débito na página segura do Asaas. Depois da confirmação do pagamento, toque em “Já paguei — verificar liberação”.',
     });
   }
   return methods;
@@ -555,14 +555,14 @@ async function findOrCreatePendingSubscription(userId, plan, courseCode, method)
 app.post('/api/subscribe', authMiddleware, async (req, res) => {
   const { plan, courseCode, paymentMethod } = req.body || {};
   const method = paymentMethod || 'pix';
-  if (method !== 'pix') return res.status(400).json({ error: 'Use o Pix manual ou o botão do Asaas, quando ele aparecer.' });
+  if (method !== 'pix') return res.status(400).json({ error: 'Use o checkout do site (Pix, crédito ou débito pelo Asaas), quando ele aparecer.' });
   if (!PLANS[plan]) return res.status(400).json({ error: 'Plano inválido.' });
   if (plan === 'single' && !(await courseData(courseCode))) return res.status(400).json({ error: 'Escolha um curso.' });
   await findOrCreatePendingSubscription(req.user.id, plan, courseCode, 'pix');
   return res.json({
-    message: 'Assinatura criada como pendente. Pague com a chave Pix e aguarde a liberação.',
-    plan, priceCents: PLANS[plan].priceCents, paymentMethod: 'pix', pixKey: PIX_KEY,
-    note: 'Pagamento por Pix é manual e não tem confirmação automática. A escola confere o pagamento e libera o acesso.',
+    message: 'Assinatura criada como pendente. Conclua o pagamento no checkout do site e aguarde a liberação.',
+    plan, priceCents: PLANS[plan].priceCents, paymentMethod: 'pix',
+    note: 'O pagamento é feito no checkout do site. A escola confere o pagamento e libera o acesso.',
   });
 });
 
@@ -581,7 +581,7 @@ app.post('/api/asaas/checkout', authMiddleware, async (req, res) => {
     courseName = course.name;
   }
   if (!asaas.isConfigured()) {
-    return res.status(503).json({ error: 'Pagamento pelo Asaas ainda não está ligado. Use o Pix manual abaixo.' });
+    return res.status(503).json({ error: 'Pagamento pelo Asaas ainda não está ligado. Tente novamente mais tarde abaixo.' });
   }
   try {
     const subscription = await findOrCreatePendingSubscription(req.user.id, plan, courseCode, 'pix');
