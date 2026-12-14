@@ -2127,7 +2127,7 @@ let selectedPlan = '';
 // servidor confirma que ASAAS_API_KEY + ASAAS_WEBHOOK_TOKEN estão ligados.
 function selectPaymentMethod(method) {
   paymentMethod = 'pix';
-  const notes = paymentMethods.filter(m => m.id !== 'pix_manual').map(m => m.note).filter(Boolean);
+  const notes = paymentMethods.filter(m => m.id !== 'pix').map(m => m.note).filter(Boolean);
   $('payment-note').textContent = notes.join(' ');
   const asaasButton = $('confirm-asaas');
   if (asaasButton) asaasButton.classList.toggle('hidden', !asaasConfigured);
