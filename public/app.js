@@ -190,7 +190,7 @@ function logout() {
   // o login continua pela "Minha Conta" do menu.
   $('account').classList.add('hidden');
   window.scrollTo({ top: 0, behavior: 'smooth' });
-  showLogoutNotice('Você saiu da sua conta. Até logo! 👋');
+  showLogoutNotice('Você saiu da sua conta. Até logo! 👋'); const cb = document.getElementById('continue-btn'); if (cb) cb.remove(); loadCourses();
 }
 
 // O curso abre em OUTRA ABA do navegador: a aba atual continua na lista
@@ -221,7 +221,7 @@ async function loadCourses() {
       ${COURSE_IMAGES[c.code] ? `<img src="${COURSE_IMAGES[c.code]}" alt="Foto de ${c.city}" loading="lazy">` : `<div class="course-img-ph">${c.flag}</div>`}
       <div class="course-body">
         ${kids ? `<span class="kids-badge">🧒 Kids • ${esc(ageRange)}</span>` : ''}
-        <h3>${c.code === 'ja' ? '' : c.flag + ' '}${c.name} <span class="native">${c.priceNote || ''}</span></h3>
+        <h3>${c.flag ? c.flag + ' ' : ''}${c.name} <span class="native">${c.priceNote || ''}</span></h3>
         <p>${c.city} • Personagem: ${c.character} (voz ${c.characterGender === 'male' ? 'masculina' : 'feminina'})</p>
         ${kids ? `<p>🧒 Para crianças de ${esc(ageRange)} — aulas divertidas, com brincadeiras e frases do dia a dia.</p>` : ''}
         <p class="course-meta"><span><b>${c.modules}</b> módulos</span><span><b>${c.lessonCount}</b> lições</span><span>50 min cada</span></p>
@@ -798,7 +798,7 @@ function lessonRowHTML(l) {
   const state = done ? '✅' : locked ? '🔒' : '▶';
   return `<li><button type="button" class="lesson-row${locked ? ' locked' : ''}${done ? ' done' : ''}" data-lesson="${l.number}" onclick="openLessonGlobal(${l.number})"><span class="lesson-num">${l.number}</span><span class="lesson-title">${esc(lessonDisplayTitle(l))}</span><span class="lesson-state" aria-label="${done ? 'Concluída' : locked ? 'Bloqueada — precisa de assinatura' : 'Abrir lição'}">${state}</span></button></li>`;
 }
-function insertContinueButton() { const cd = $('course-detail'); const lp = $('level-panel'); if (!cd || !lp || document.getElementById('continue-lesson-btn')) return; const b = document.createElement('button'); b.id = 'continue-lesson-btn'; b.type = 'button'; b.className = 'btn primary continue-btn'; b.textContent = '▶ Continuar de onde parei'; b.addEventListener('click', () => { const ls = currentCourse.lessons || []; const f = ls.find(l => !courseDoneIds.has(l.id)); const n = f ? f.number : 1; const row = document.querySelector('#lesson-groups .lesson-row[data-lesson="' + n + '"]'); if (row) { row.scrollIntoView({ behavior: 'smooth', block: 'center' }); row.click(); } else if (typeof openLessonGlobal === 'function') openLessonGlobal(n); }); cd.insertBefore(b, lp); } function renderLessonGroups() {
+function insertContinueButton() { if (!token) { const old = document.getElementById('continue-btn'); if (old) old.remove(); return; } const cd = $('course-detail'); const lp = $('level-panel'); if (!cd || !lp || document.getElementById('continue-lesson-btn')) return; const b = document.createElement('button'); b.id = 'continue-lesson-btn'; b.type = 'button'; b.className = 'btn primary continue-btn'; b.textContent = '▶ Continuar de onde parei'; b.addEventListener('click', () => { const ls = currentCourse.lessons || []; const f = ls.find(l => !courseDoneIds.has(l.id)); const n = f ? f.number : 1; const row = document.querySelector('#lesson-groups .lesson-row[data-lesson="' + n + '"]'); if (row) { row.scrollIntoView({ behavior: 'smooth', block: 'center' }); row.click(); } else if (typeof openLessonGlobal === 'function') openLessonGlobal(n); }); cd.insertBefore(b, lp); } function renderLessonGroups() {
   const wrap = document.getElementById('lesson-groups');
   if (!wrap || !currentCourse) return;
   // Já montado: só atualiza os estados, sem reconstruir a prova nem o
@@ -817,7 +817,7 @@ function insertContinueButton() { const cd = $('course-detail'); const lp = $('l
       <div class="level-exam">
         <h4>🎓 Prova do Avançado (C1)</h4>
         <p class="muted">A prova do Avançado tem 20 questões (15 de múltipla escolha e 5 para digitar a resposta), precisa de 14 acertos e só fica disponível depois de concluir as 30 lições do curso.</p>
-        <div id="exam-gate"><p class="muted">Carregando a prova do Avançado...</p></div>
+        <div id="exam-gate"><p class="muted">${token ? 'Carregando a prova do Avançado...' : '🔒 Entre na sua conta e conclua o nível Avançado (C1) para liberar a prova.'}</p></div>
         <div id="exam-area"></div>
         <p id="exam-msg" class="msg"></p>
         <h4>🎓 Certificado</h4>
@@ -895,7 +895,7 @@ async function openCourse(code) {
     <div id="lesson-groups"></div>
     <div id="lesson-area"></div>
     <h3 id="lesson-videocall">💬 Converse com ${c.character}</h3>
-    <p class="muted">É como uma <strong>videochamada</strong> com ${c.character}, seu professor${c.characterGender === 'male' ? '' : 'a'} de ${c.name}: ${c.characterGender === 'male' ? 'ele' : 'ela'} aparece na tela, como na foto, e conversa com você — responda <strong>falando no microfone</strong> ou <strong>digitando</strong>, como no WhatsApp. ${c.characterGender === 'male' ? 'Ele' : 'Ela'} responde falando em ${c.name}, corrige seus erros com carinho, faz perguntas para a conversa continuar e mostra a tradução em português abaixo.</p>
+    <p class="muted">É como uma <strong>videochamada</strong> com ${c.character}, ${c.characterGender === 'male' ? 'seu professor' : 'sua professora'} de ${c.name}: ${c.characterGender === 'male' ? 'ele' : 'ela'} aparece na tela, como na foto, e conversa com você — responda <strong>falando no microfone</strong> ou <strong>digitando</strong>, como no WhatsApp. ${c.characterGender === 'male' ? 'Ele' : 'Ela'} responde falando em ${c.name}, corrige seus erros com carinho, faz perguntas para a conversa continuar e mostra a tradução em português abaixo.</p>
     <p id="chat-mode-note" class="chat-mode-note hidden"></p>
     <div id="chat-starters" class="chat-starters"></div>
     <div class="videocall">
@@ -1081,7 +1081,7 @@ async function openCourse(code) {
   $('course-detail').scrollIntoView();
 }
 async function completeLesson(courseCode, lessonId) {
-  if (!token) { $('lesson-msg').textContent = 'Faça login primeiro para salvar o progresso.'; return; }
+  if (!token) { const m = $('lesson-msg'); m.textContent = 'Faça login ou crie sua conta grátis para salvar seu progresso.'; m.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   if (currentLesson && currentLesson.number > 1 && !courseAccess) { $('lesson-msg').textContent = 'Esta lição é paga. Assine para continuar estudando.'; return; }
   const finishedNumber = currentLesson ? currentLesson.number : 0;
   const before = await loadStudyStats();
@@ -2127,7 +2127,7 @@ let selectedPlan = '';
 // servidor confirma que ASAAS_API_KEY + ASAAS_WEBHOOK_TOKEN estão ligados.
 function selectPaymentMethod(method) {
   paymentMethod = 'pix';
-  const notes = paymentMethods.map(m => m.note).filter(Boolean);
+  const notes = paymentMethods.filter(m => m.id !== 'pix_manual').map(m => m.note).filter(Boolean);
   $('payment-note').textContent = notes.join(' ');
   const asaasButton = $('confirm-asaas');
   if (asaasButton) asaasButton.classList.toggle('hidden', !asaasConfigured);
@@ -2211,9 +2211,9 @@ function handleAsaasReturn() {
   if (result === 'asaas-sucesso') {
     note.textContent = 'Pagamento enviado pelo Asaas. Aguarde a confirmação e toque em “Já paguei — verificar liberação” abaixo.';
   } else if (result === 'asaas-cancelado') {
-    note.textContent = 'Pagamento no Asaas cancelado. Você pode tentar de novo ou pagar pelo Pix manual abaixo.';
+    note.textContent = 'Pagamento no Asaas cancelado. Você pode tentar de novo no checkout abaixo.';
   } else if (result === 'asaas-expirado') {
-    note.textContent = 'O checkout do Asaas expirou. Gere um novo ou pague pelo Pix manual abaixo.';
+    note.textContent = 'O checkout do Asaas expirou. Gere um novo no checkout abaixo.';
   }
   const prices = $('prices');
   if (prices) prices.scrollIntoView({ behavior: 'smooth' });
@@ -2287,7 +2287,7 @@ function updateSelectedPlanBox() {
   const box = $('selected-plan-box');
   if (!box || !selectedPlan) { syncPaymentSection(); return; }
   updatePixQr();
-  const methodLabel = asaasConfigured ? 'Pix/cartão pelo Asaas ou Pix manual' : 'Pix manual';
+  const methodLabel = 'Pix, cartão de crédito ou débito pelo Asaas';
   if (selectedPlan === 'all') {
     $('selected-plan-title').textContent = 'Você escolheu: Todos os cursos';
     $('selected-plan-text').textContent = 'Acesso completo aos 10 cursos — 8 idiomas, incluindo Inglês Kids e Espanhol Kids — R$ 29,90/mês. Pague por ' + methodLabel + ' abaixo.';
@@ -2298,7 +2298,7 @@ function updateSelectedPlanBox() {
     $('enter-course-free').textContent = '▶ Entrar no curso — 1ª lição grátis';
   }
   const subscribeBtn = $('confirm-subscribe');
-  if (subscribeBtn) subscribeBtn.textContent = 'Assinar e pagar por Pix manual';
+  if (subscribeBtn) subscribeBtn.textContent = 'Assinar';
   const asaasButton = $('confirm-asaas');
   if (asaasButton) asaasButton.classList.toggle('hidden', !asaasConfigured);
   // Quem já pagou este plano/curso não vê o quadro nem o QR Code.
@@ -2635,10 +2635,10 @@ function waShowTyping() {
 function waFaq(text) {
   const t = String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   if (/preco|preço|custa|valor|quanto|19,90|19.90|29,90|29.90|mensal/.test(t)) {
-    return 'Os preços são: R$ 19,90/mês para um curso (um idioma à sua escolha) ou R$ 29,90/mês para todos os 10 cursos (8 idiomas, incluindo Inglês Kids e Espanhol Kids). O pagamento é por Pix manual, com a chave Borgex.sualoja@gmail.com' + (asaasConfigured ? ', ou por Pix/cartão na página segura do Asaas' : '') + '. E a 1ª lição de cada curso é grátis, para experimentar antes de assinar. 🙂';
+    return 'Os preços são: R$ 19,90/mês para um curso (um idioma à sua escolha) ou R$ 29,90/mês para todos os 10 cursos (8 idiomas, incluindo Inglês Kids e Espanhol Kids). O pagamento é no checkout do site: Pix, cartão de crédito ou cartão de débito pelo Asaas, no botão Pagar e finalizar (o cartão é digitado na página segura do Asaas)' + '. E a 1ª lição de cada curso é grátis, para experimentar antes de assinar. 🙂';
   }
   if (/pix|pagamento|pagar|cartao|debito|credito/.test(t)) {
-    return 'Você pode pagar por Pix manual, com a chave Borgex.sualoja@gmail.com e o QR Code da área de pagamento' + (asaasConfigured ? ', ou por Pix/cartão na página segura do Asaas' : '') + '. Crie sua conta ou faça login antes de pagar; depois, toque em “Já paguei — verificar liberação” e guarde o comprovante. No Pix manual, a escola confere e libera o acesso. 🙂';
+    return 'O pagamento é feito no checkout do site, na área de pagamento: Pix, cartão de crédito ou cartão de débito pelo Asaas, no botão Pagar e finalizar. Os dados do cartão são digitados só na página segura do Asaas' + '. Crie sua conta ou faça login antes de pagar; depois, toque em “Já paguei — verificar liberação” e guarde o comprovante. No Pix manual, a escola confere e libera o acesso. 🙂';
   }
   if (/certificado/.test(t)) {
     return 'Sim! 🎓 Ao concluir as 30 lições do curso e passar na prova do Avançado (14 de 20 acertos), você recebe o certificado — um certificado único que lista todos os cursos que você já concluiu, com data e código de verificação.';
