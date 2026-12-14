@@ -754,18 +754,7 @@ function lockedLessonHTML(lesson) {
         <p class="locked-pay-actions">
           <button class="btn primary" id="locked-paid-btn" type="button" onclick="checkPaymentReleased()">Já paguei — verificar liberação</button>
         </p>
-        <details class="manual-pix">
-          <summary>Prefere Pix manual? Toque aqui</summary>
-          <div class="pix-qr-wrap">
-            <img class="pix-qr-img" src="${qr.img}" alt="${qr.alt}" width="220" height="220">
-            <p class="pix-qr-amount"><strong>${qr.label}</strong> — ${qr.desc}</p>
-            <p class="muted">Aponte a câmera do aplicativo do seu banco para o QR Code. O valor já vem certo.</p>
-          </div>
-          <p class="pix-key">Borgex.sualoja@gmail.com</p>
-          <p><button class="btn btn-teal" type="button" onclick="copyLockedPixKey()">Copiar chave Pix</button>
-          <button class="btn outline" type="button" onclick="copyLockedPixCode()">Copiar código Pix</button></p>
-          <p id="locked-copy-msg" class="msg"></p>
-        </details>
+
       </div>
     </div>`;
 }
@@ -899,7 +888,7 @@ async function openCourse(code) {
     <p><button class="btn outline" onclick="exitCourseMode()">← Voltar para todos os cursos</button></p>
     <h2>${c.flag} ${c.name} — com ${c.character}${kids ? ` <span class="kids-badge">🧒 Kids • ${esc(ageRange)}</span>` : ''}</h2>
     <p class="muted">${c.city} • ${c.modules} módulos • ${c.lessons.length} lições • 3 níveis${kids ? ` • Para crianças de ${esc(ageRange)}` : ''}</p>
-    ${courseAccess ? '' : `<p class="trial-banner" id="trial-banner">🎉 <strong>1ª lição grátis!</strong> Na Lição 1 você já aprende a se apresentar em ${c.name} — seu nome, de onde você é, e a dizer que está aprendendo o idioma. Para continuar da Lição 2 em diante, assine: <strong>R$ 19,90/mês</strong> só este curso ou <strong>R$ 29,90/mês</strong> todos os 10 cursos, incluindo os Kids, pagando por Pix manual${asaasConfigured ? ' ou Pix/cartão pelo Asaas' : ''}.</p>`}
+    ${courseAccess ? '' : `<p class="trial-banner" id="trial-banner">🎉 <strong>1ª lição grátis!</strong> Na Lição 1 você já aprende a se apresentar em ${c.name} — seu nome, de onde você é, e a dizer que está aprendendo o idioma. Para continuar da Lição 2 em diante, assine: <strong>R$ 19,90/mês</strong> só este curso ou <strong>R$ 29,90/mês</strong> todos os 10 cursos, incluindo os Kids, pagando por Pix, cartão de crédito ou débito.</p>`}
     <div id="level-panel"></div>
     <h3>📚 Lições do curso</h3>
     <p class="muted" id="lessons-note">Escolha a lição e estude as frases. A <strong>Lição 1 é grátis</strong> para experimentar${courseAccess ? '' : '; as lições 2 a 30 são pagas e aparecem com 🔒 até você assinar'}. No nível Avançado, o treino da lição também pede para você <strong>DIGITAR</strong> a resposta no idioma.</p>
@@ -1716,7 +1705,7 @@ async function loadPanelPlan() {
     const me = await api('/api/me');
     const subs = me.subscriptions || [];
     if (!subs.length) {
-      planBox.innerHTML = '<p class="muted">Você ainda não tem um plano. Escolha um curso ou todos os cursos na área de preços e pague por Pix ou cartão pelo Asaas, ou Pix manual — a 1ª lição é grátis.</p>';
+      planBox.innerHTML = '<p class="muted">Você ainda não tem um plano. Escolha um curso ou todos os cursos na área de preços e pague por Pix, cartão de crédito ou débito — a 1ª lição é grátis.</p>';
       return;
     }
     let courses = [];
@@ -2208,7 +2197,7 @@ async function startAsaasCheckout(plan, courseCode, msgEl, button, useForm, form
     if (!result.checkoutUrl) throw new Error('O Asaas não devolveu o link de pagamento.');
     window.location.href = result.checkoutUrl;
   } catch (err) {
-    if (msg) msg.textContent = err.message + ' Você pode pagar pelo Pix manual abaixo.';
+    if (msg) msg.textContent = err.message;
     if (button) { button.disabled = false; button.textContent = originalText; }
   }
 }
@@ -2410,13 +2399,15 @@ $('enter-course-free').addEventListener('click', () => {
   openCourseInNewTab(selectedCourseCode);
 });
 
-$('copy-pix').addEventListener('click', async () => {
+const copyPixBtn = $('copy-pix');
+if (copyPixBtn) copyPixBtn.addEventListener('click', async () => {
   const key = $('pix-key').textContent.trim();
   try { await navigator.clipboard.writeText(key); } catch { const t = document.createElement('textarea'); t.value = key; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
   $('copy-msg').textContent = 'Chave Pix copiada: ' + key;
 });
 // Copia o código Pix completo (o mesmo do QR Code) para colar no banco.
-$('copy-pix-code').addEventListener('click', async () => {
+const copyPixCodeBtn = $('copy-pix-code');
+if (copyPixCodeBtn) copyPixCodeBtn.addEventListener('click', async () => {
   const plan = selectedPlan === 'all' ? 'all' : 'single';
   const code = PIX_CODES[plan];
   try { await navigator.clipboard.writeText(code); } catch { const t = document.createElement('textarea'); t.value = code; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
