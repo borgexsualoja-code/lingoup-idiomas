@@ -154,7 +154,7 @@ test('webhook válido ativa uma vez e repetição não duplica o prazo', async (
   assert.equal(notifications, 1);
 });
 
-test('CHECKOUT_PAID ativa e pagamento distinto soma mais 30 dias', async () => {
+test('CHECKOUT_PAID sozinho não ativa; pagamento conferido ativa e pagamento distinto soma mais 30 dias', async () => {
   const service = makeService();
   const subscription = await createUserAndSubscription('checkout-paid@example.com');
   const firstCheckout = await service.createCheckout({ subscription, planLabel: 'Um curso', courseName: 'Inglês' });
@@ -169,7 +169,25 @@ test('CHECKOUT_PAID ativa e pagamento distinto soma mais 30 dias', async () => {
       items: [{ name: 'LINGOUP IDIOMAS — Um curso', quantity: 1, value: 19.9 }],
     },
   });
-  assert.equal(paid.action, 'granted');
+  assert.equal(paid.action, 'awaiting_payment_confirmation');
+  const stillPending = await db.get('SELECT * FROM subscriptions WHERE id = ?', [subscription.id]);
+  assert.equal(stillPending.status, 'pending');
+
+  const firstPayment = {
+    id: 'pay_test_first',
+    externalReference: firstCheckout.externalReference,
+    value: 19.9,
+    billingType: 'PIX',
+    status: 'CONFIRMED',
+    deleted: false,
+  };
+  paymentToReturn = firstPayment;
+  const confirmed = await service.processWebhook({
+    id: 'evt_first_payment',
+    event: 'PAYMENT_CONFIRMED',
+    payment: firstPayment,
+  });
+  assert.equal(confirmed.action, 'granted');
 
   const active = await db.get('SELECT * FROM subscriptions WHERE id = ?', [subscription.id]);
   const secondCheckout = await service.createCheckout({ subscription: active, planLabel: 'Um curso', courseName: 'Inglês' });
@@ -306,6 +324,7 @@ test('chargeback vencido restaura o prazo original sem somar dias', async () => 
   await service.processWebhook({ id: 'evt_cb_paid', event: 'PAYMENT_CONFIRMED', payment });
   const granted = await db.get('SELECT * FROM subscriptions WHERE id = ?', [subscription.id]);
 
+  paymentToReturn = { ...payment, status: 'CHARGEBACK_REQUESTED' };
   await service.processWebhook({
     id: 'evt_cb_requested',
     event: 'PAYMENT_CHARGEBACK_REQUESTED',
@@ -316,6 +335,7 @@ test('chargeback vencido restaura o prazo original sem somar dias', async () => 
   let updated = await db.get('SELECT * FROM subscriptions WHERE id = ?', [subscription.id]);
   assert.equal(updated.status, 'cancelled');
 
+  paymentToReturn = { ...payment, status: 'AWAITING_CHARGEBACK_REVERSAL' };
   await service.processWebhook({
     id: 'evt_cb_reversal',
     event: 'PAYMENT_AWAITING_CHARGEBACK_REVERSAL',
@@ -330,14 +350,17 @@ test('chargeback vencido restaura o prazo original sem somar dias', async () => 
   assert.equal(updated.access_expires_at, granted.access_expires_at);
 });
 
-test('sem chave ou sem token, Asaas fica desligado e o fallback manual continua', async () => {
+test('sem chave o Asaas fica desligado; sem token vale a conferência na API', async () => {
   const subscription = await createUserAndSubscription('fallback@example.com');
   const withoutKey = makeService({ apiKey: '' });
   const withoutToken = makeService({ webhookToken: '' });
+  const tokenEqualsKey = makeService({ webhookToken: 'chave-de-teste' });
 
   assert.equal(withoutKey.isConfigured(), false);
-  assert.equal(withoutToken.isConfigured(), false);
-  assert.equal(withoutToken.verifyWebhookToken(WEBHOOK_TOKEN), false);
+  assert.equal(withoutToken.isConfigured(), true);
+  assert.equal(withoutToken.verifyWebhookToken('qualquer'), true);
+  assert.equal(tokenEqualsKey.isConfigured(), true);
+  assert.equal(tokenEqualsKey.verifyWebhookToken('qualquer'), true);
   await assert.rejects(
     () => withoutKey.createCheckout({ subscription, planLabel: 'Um curso', courseName: 'Inglês' }),
     (error) => error.code === 'ASAAS_NOT_CONFIGURED' && error.status === 503,
@@ -346,4 +369,32 @@ test('sem chave ou sem token, Asaas fica desligado e o fallback manual continua'
   const updated = await db.get('SELECT * FROM subscriptions WHERE id = ?', [subscription.id]);
   assert.equal(updated.status, 'pending');
   assert.equal(updated.payment_method, 'pix');
+});
+
+test('reembolso forjado (API não confirma) não cancela o acesso', async () => {
+  const service = makeService({ webhookToken: '' });
+  const subscription = await createUserAndSubscription('forjado@example.com');
+  const checkout = await service.createCheckout({ subscription, planLabel: 'Um curso', courseName: 'Inglês' });
+  const payment = {
+    id: 'pay_forged_1',
+    externalReference: checkout.externalReference,
+    value: 19.9,
+    billingType: 'PIX',
+    status: 'CONFIRMED',
+    deleted: false,
+  };
+  paymentToReturn = payment;
+  await service.processWebhook({ id: 'evt_forged_paid', event: 'PAYMENT_CONFIRMED', payment });
+
+  // Payload diz REFUNDED, mas a API continua dizendo CONFIRMED.
+  const forged = await service.processWebhook({
+    id: 'evt_forged_refund',
+    event: 'PAYMENT_REFUNDED',
+    payment: { ...payment, status: 'REFUNDED' },
+  });
+  assert.equal(forged.action, 'ignored');
+  assert.equal(forged.reason, 'payment_not_refunded');
+
+  const updated = await db.get('SELECT * FROM subscriptions WHERE id = ?', [subscription.id]);
+  assert.equal(updated.status, 'active');
 });
