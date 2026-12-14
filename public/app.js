@@ -1651,7 +1651,7 @@ async function loadPanelPlan() {
     const me = await api('/api/me');
     const subs = me.subscriptions || [];
     if (!subs.length) {
-      planBox.innerHTML = '<p class="muted">Você ainda não tem um plano. Escolha um curso ou todos os cursos na área de preços e pague por Pix manual ou, quando o botão aparecer, Pix/cartão pelo Asaas — a 1ª lição é grátis.</p>';
+      planBox.innerHTML = '<p class="muted">Você ainda não tem um plano. Escolha um curso ou todos os cursos na área de preços e pague por Pix ou cartão pelo Asaas, ou Pix manual — a 1ª lição é grátis.</p>';
       return;
     }
     let courses = [];
@@ -2516,7 +2516,7 @@ function waShowTyping() {
 function waFaq(text) {
   const t = String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   if (/preco|preço|custa|valor|quanto|19,90|19.90|29,90|29.90|mensal/.test(t)) {
-    return 'Os preços são: R$ 19,90/mês para um curso (um idioma à sua escolha) ou R$ 29,90/mês para todos os 10 cursos (8 idiomas, incluindo Inglês Kids e Espanhol Kids). O pagamento é por Pix manual, com a chave Borgex.sualoja@gmail.com' + (asaasConfigured ? ', ou por Pix/cartão na página segura do Asaas quando o botão aparecer' : '') + '. E a 1ª lição de cada curso é grátis, para experimentar antes de assinar. 🙂';
+    return 'Os preços são: R$ 19,90/mês para um curso (um idioma à sua escolha) ou R$ 29,90/mês para todos os 10 cursos (8 idiomas, incluindo Inglês Kids e Espanhol Kids). O pagamento é por Pix manual, com a chave Borgex.sualoja@gmail.com' + (asaasConfigured ? ', ou por Pix/cartão na página segura do Asaas' : '') + '. E a 1ª lição de cada curso é grátis, para experimentar antes de assinar. 🙂';
   }
   if (/pix|pagamento|pagar|cartao|debito|credito/.test(t)) {
     return 'Você pode pagar por Pix manual, com a chave Borgex.sualoja@gmail.com e o QR Code da área de pagamento' + (asaasConfigured ? ', ou por Pix/cartão na página segura do Asaas' : '') + '. Crie sua conta ou faça login antes de pagar; depois, toque em “Já paguei — verificar liberação” e guarde o comprovante. No Pix manual, a escola confere e libera o acesso. 🙂';
