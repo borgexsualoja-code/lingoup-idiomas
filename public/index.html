@@ -31,7 +31,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Public+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261214-pagamento-simples">
+<link rel="stylesheet" href="styles.css?v=20261214-checkout-ml">
 <script type="application/ld+json"> {   "@context": "https://schema.org",   "@type": "EducationalOrganization",   "name": "LINGOUP IDIOMAS",   "url": "https://lingoupidiomas.com.br",   "logo": "https://lingoupidiomas.com.br/assets/icon-512.png",   "description": "Escola de idiomas 100% online com cursos do iniciante ao avançado e certificado de conclusão.",   "sameAs": ["https://www.instagram.com/lingoupidiomas"],   "areaServed": "BR",   "knowsLanguage": ["en", "es", "pt", "fr", "uk", "de", "ar", "ja"] } </script> </head>
 <body>
 <header class="topbar">
@@ -268,33 +268,76 @@
     </div>
     <p id="access-note" class="msg hidden"></p>
     <div id="pix-box" class="pix-box">
-      <h3>💳 Pagamento — Pix, crédito ou débito</h3>
+      <h3>Finalize sua assinatura</h3>
       <div id="pay-options" class="pay-options hidden">
-        <p class="pay-intro">Preencha seus dados, escolha como pagar e toque no plano:</p>
-        <div class="pay-form">
-          <label>Nome completo do pagador
-            <input id="pay-name" type="text" autocomplete="name" placeholder="Ex.: Maria Silva">
+        <div class="ml-section">
+          <h4>Resumo da assinatura</h4>
+          <label class="ml-row">
+            <input type="radio" name="pay-plan" value="single" checked>
+            <span class="ml-row-text">Um curso<small>30 dias de acesso · 1ª lição grátis</small></span>
+            <strong>R$ 19,90</strong>
           </label>
-          <label>E-mail
-            <input id="pay-email" type="email" autocomplete="email" placeholder="voce@email.com">
+          <label class="ml-course" id="pay-course-wrap">Escolha o curso
+            <select id="pay-course">
+              <option value="en">🇺🇸 Inglês</option>
+              <option value="es">🇪🇸 Espanhol</option>
+              <option value="pt">🇧🇷 Português</option>
+              <option value="fr">🇫🇷 Francês</option>
+              <option value="uk">🇺🇦 Ucraniano</option>
+              <option value="de">🇩🇪 Alemão</option>
+              <option value="ar">🇸🇦 Árabe</option>
+              <option value="ja">🇯🇵 Japonês</option>
+              <option value="enk">🇺🇸 Inglês Kids (3 a 10 anos)</option>
+              <option value="esk">🇪🇸 Espanhol Kids (3 a 10 anos)</option>
+            </select>
           </label>
-          <label>CPF do pagador
-            <input id="pay-cpf" type="text" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00">
+          <label class="ml-row">
+            <input type="radio" name="pay-plan" value="all">
+            <span class="ml-row-text">Todos os cursos<small>10 cursos por 30 dias · melhor custo-benefício</small></span>
+            <strong>R$ 29,90</strong>
           </label>
-          <label>Celular com DDD (WhatsApp)
-            <input id="pay-phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="(11) 99999-9999">
+        </div>
+        <div class="ml-section">
+          <h4>Meios de pagamento</h4>
+          <label class="ml-row">
+            <input type="radio" name="pay-method" value="pix" checked>
+            <span class="ml-icon ml-icon-pix">◆</span>
+            <span class="ml-row-text">Pix<small>Aprovação rápida pelo QR Code</small></span>
           </label>
-          <div class="pay-method" role="radiogroup" aria-label="Forma de pagamento">
-            <label><input type="radio" name="pay-method" value="pix" checked><span>Pix</span></label>
-            <label><input type="radio" name="pay-method" value="credit"><span>Crédito</span></label>
-            <label><input type="radio" name="pay-method" value="debit"><span>Débito</span></label>
+          <label class="ml-row">
+            <input type="radio" name="pay-method" value="credit">
+            <span class="ml-icon">💳</span>
+            <span class="ml-row-text">Novo cartão de crédito<small>Você digita o cartão na página segura</small></span>
+          </label>
+          <label class="ml-row">
+            <input type="radio" name="pay-method" value="debit">
+            <span class="ml-icon">💳</span>
+            <span class="ml-row-text">Novo cartão de débito<small>Você digita o cartão na página segura</small></span>
+          </label>
+        </div>
+        <div class="ml-section">
+          <h4>Faturamento</h4>
+          <div class="pay-form">
+            <label>Nome completo do pagador
+              <input id="pay-name" type="text" autocomplete="name" placeholder="Ex.: Maria Silva">
+            </label>
+            <label>E-mail
+              <input id="pay-email" type="email" autocomplete="email" placeholder="voce@email.com">
+            </label>
+            <label>CPF do pagador
+              <input id="pay-cpf" type="text" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00">
+            </label>
+            <label>Celular com DDD (WhatsApp)
+              <input id="pay-phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="(11) 99999-9999">
+            </label>
           </div>
         </div>
-        <p class="selected-plan-actions">
-          <button class="btn primary" id="pay-asaas-single" type="button">Pagar R$ 19,90/mês — um curso</button>
-          <button class="btn primary" id="pay-asaas-all" type="button">Pagar R$ 29,90/mês — todos os cursos</button>
-        </p>
-        <p class="muted pay-safe">🔒 Pagamento seguro pelo Asaas. No cartão, os números são digitados na página segura do Asaas — nada de cartão fica neste site. Para um curso só, toque antes no curso que você quer.</p>
+        <div class="ml-total">
+          <span>Total</span>
+          <strong id="pay-total">R$ 19,90</strong>
+        </div>
+        <button class="ml-pay-btn" id="pay-final" type="button">Pagar e finalizar</button>
+        <p class="muted pay-safe">🔒 Pagamento seguro pelo Asaas. No Pix, aparece o QR Code; no cartão, número, vencimento e código de segurança são digitados na página segura do Asaas — nada de cartão fica neste site.</p>
         <p id="pix-pay-msg" class="msg"></p>
       </div>
       <details class="manual-pix">
@@ -471,7 +514,7 @@
   <p id="wa-mode-note" class="wa-mode-note hidden"></p>
   <form id="wa-form"><input id="wa-input" placeholder="Escreva sua mensagem..." autocomplete="off" maxlength="500"><button class="btn primary" type="submit">Enviar</button></form>
 </div>
-<script src="app.js?v=20261214-pagamento-simples"></script>
+<script src="app.js?v=20261214-checkout-ml"></script>
   <script src="teacher-live.js" defer></script>
 </body>
 </html>

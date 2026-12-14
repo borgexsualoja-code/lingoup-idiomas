@@ -2257,10 +2257,16 @@ function selectCourseAndScroll(code, name) {
   selectedCourseCode = code;
   selectedCourseName = name || '';
   selectedPlan = 'single';
+  const radio = document.querySelector('input[name="pay-plan"][value="single"]');
+  if (radio) radio.checked = true;
+  syncPayCheckout();
   scrollToPayment();
 }
 function selectPlanAndScroll(plan) {
   selectedPlan = plan;
+  const radio = document.querySelector('input[name="pay-plan"][value="' + plan + '"]');
+  if (radio) radio.checked = true;
+  syncPayCheckout();
   scrollToPayment();
 }
 async function handleCourseTap(code, name) {
@@ -2277,22 +2283,30 @@ async function handleCourseTap(code, name) {
 // no botão "Assinar" do quadro do plano escolhido, já com curso e
 // forma de pagamento certos.
 document.querySelectorAll('[data-plan]').forEach(b => b.addEventListener('click', () => selectPlanAndScroll(b.dataset.plan)));
-// Botões Pix/cartão sempre visíveis na área de pagamento.
-const paySingleBtn = $('pay-asaas-single');
-if (paySingleBtn) paySingleBtn.addEventListener('click', async () => {
-  if (!selectedCourseCode) {
-    const msg = $('pix-pay-msg');
-    if (msg) msg.textContent = 'Toque em um curso acima para escolher qual idioma assinar por R$ 19,90/mês.';
-    const courses = $('courses');
-    if (courses) courses.scrollIntoView({ behavior: 'smooth' });
-    return;
+// Checkout estilo Mercado Livre: resumo, meios de pagamento,
+// faturamento, total e botão grande de pagar.
+function syncPayCheckout() {
+  const planEl = document.querySelector('input[name="pay-plan"]:checked');
+  const plan = planEl ? planEl.value : 'single';
+  const total = $('pay-total');
+  if (total) total.textContent = plan === 'all' ? 'R$ 29,90' : 'R$ 19,90';
+  const wrap = $('pay-course-wrap');
+  if (wrap) wrap.classList.toggle('hidden', plan === 'all');
+  if (plan === 'single' && selectedCourseCode) {
+    const select = $('pay-course');
+    if (select) select.value = selectedCourseCode;
   }
-  await startAsaasCheckout('single', selectedCourseCode, $('pix-pay-msg'), paySingleBtn, true);
+}
+document.querySelectorAll('input[name="pay-plan"]').forEach(el => el.addEventListener('change', syncPayCheckout));
+const payFinalBtn = $('pay-final');
+if (payFinalBtn) payFinalBtn.addEventListener('click', async () => {
+  const planEl = document.querySelector('input[name="pay-plan"]:checked');
+  const plan = planEl ? planEl.value : 'single';
+  const select = $('pay-course');
+  const courseCode = plan === 'single' ? (select ? select.value : selectedCourseCode) : null;
+  await startAsaasCheckout(plan, courseCode, $('pix-pay-msg'), payFinalBtn, true);
 });
-const payAllBtn = $('pay-asaas-all');
-if (payAllBtn) payAllBtn.addEventListener('click', async () => {
-  await startAsaasCheckout('all', null, $('pix-pay-msg'), payAllBtn, true);
-});
+syncPayCheckout();
 // Pagar pelo Asaas no quadro do plano escolhido.
 const confirmAsaasBtn = $('confirm-asaas');
 if (confirmAsaasBtn) confirmAsaasBtn.addEventListener('click', async (event) => {
