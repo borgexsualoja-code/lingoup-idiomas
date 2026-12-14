@@ -13,6 +13,9 @@ const crypto = require('crypto');
 // E-mail pelo Resend (liberação de acesso + recuperação de senha). Sem a
 // chave RESEND_API_KEY no Render, só registra no log e não quebra nada.
 const { SITE_URL, sendAccessReleasedEmail, sendPasswordResetEmail } = require('./email');
+// Asaas Checkout (Pix/cartão hospedado). Só liga com ASAAS_API_KEY +
+// ASAAS_WEBHOOK_TOKEN no servidor; sem isso, Pix manual segue igual.
+const { createAsaasService } = require('./asaas');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -22,6 +25,10 @@ const PLANS = { single: { priceCents: 1990, label: 'Um curso' }, all: { priceCen
 // dono. Ele cria a conta com esse e-mail e o painel aparece para ele —
 // sem senha de administrador separada nem variável de ambiente.
 const OWNER_EMAIL = 'borgex.sualoja@gmail.com';
+const asaas = createAsaasService({
+  db,
+  notifyAccessReleased: (sub) => notifyAccessReleased(sub),
+});
 function isOwner(req) {
   return String((req.user && req.user.email) || '').toLowerCase() === OWNER_EMAIL;
 }
@@ -363,7 +370,7 @@ app.post('/api/reset-password', async (req, res) => {
 });
 app.get('/api/me', authMiddleware, async (req, res) => {
   const user = await db.get('SELECT id, name, email, created_at FROM users WHERE id = ?', [req.user.id]);
-  const subs = await db.all('SELECT * FROM subscriptions WHERE user_id = ?', [req.user.id]);
+  const subs = await db.all('SELECT id, user_id, plan, course_code, price_cents, status, payment_method, access_expires_at, access_source, created_at FROM subscriptions WHERE user_id = ?', [req.user.id]);
   // Ativa vencida (passaram os 30 dias) aparece como 'expired', para o
   // site mostrar o pagamento de novo em vez de esconder como se estivesse
   // tudo liberado.
@@ -485,14 +492,23 @@ app.get('/api/my-access', authMiddleware, async (req, res) => {
 });
 
 // ---------- Formas de pagamento ----------
-// Só Pix, por decisão do dono da escola: pagamento manual com a chave
-// abaixo. A escola confere o pagamento e libera o acesso. Não há
-// pagamento com cartão neste site — o aluno nunca deve digitar dados
-// de cartão aqui.
+// Pix manual com a chave da escola continua sempre disponível. Quando
+// ASAAS_API_KEY + ASAAS_WEBHOOK_TOKEN estão configurados no servidor,
+// aparece também o Asaas Checkout (Pix ou cartão na página segura do
+// Asaas). O aluno nunca digita cartão nem CPF neste site.
 function paymentMethodsList() {
-  return [
-    { id: 'pix', label: 'Pix', status: 'active', note: 'Pagamento manual com a chave Pix. A escola confere e libera o acesso.' },
+  const methods = [
+    { id: 'pix', label: 'Pix manual', status: 'active', note: 'Pagamento manual com a chave Pix. A escola confere e libera o acesso.' },
   ];
+  if (asaas.isConfigured()) {
+    methods.push({
+      id: 'asaas',
+      label: 'Pix ou cartão pelo Asaas',
+      status: 'active',
+      note: 'Pague por Pix ou cartão na página segura do Asaas. Depois da confirmação do pagamento, toque em “Já paguei — verificar liberação”.',
+    });
+  }
+  return methods;
 }
 
 app.get('/api/payment-methods', (req, res) => res.json(paymentMethodsList()));
@@ -521,7 +537,7 @@ async function findOrCreatePendingSubscription(userId, plan, courseCode, method)
   if (previous) {
     if (isAccessActive(previous)) return previous;
     await db.run(
-      `UPDATE subscriptions SET status = 'pending', price_cents = ?, payment_method = ?, pix_key = ?, access_expires_at = NULL, created_at = CURRENT_TIMESTAMP WHERE id = ?`,
+      `UPDATE subscriptions SET status = 'pending', price_cents = ?, payment_method = ?, pix_key = ?, access_expires_at = NULL, access_source = NULL, access_grant_attempt_id = NULL, created_at = CURRENT_TIMESTAMP WHERE id = ?`,
       [PLANS[plan].priceCents, method, PIX_KEY, previous.id]);
     return db.get('SELECT * FROM subscriptions WHERE id = ?', [previous.id]);
   }
@@ -539,7 +555,7 @@ async function findOrCreatePendingSubscription(userId, plan, courseCode, method)
 app.post('/api/subscribe', authMiddleware, async (req, res) => {
   const { plan, courseCode, paymentMethod } = req.body || {};
   const method = paymentMethod || 'pix';
-  if (method !== 'pix') return res.status(400).json({ error: 'A única forma de pagamento é o Pix. Pague com a chave Pix Borgex.sualoja@gmail.com para liberar o acesso.' });
+  if (method !== 'pix') return res.status(400).json({ error: 'Use o Pix manual ou o botão do Asaas, quando ele aparecer.' });
   if (!PLANS[plan]) return res.status(400).json({ error: 'Plano inválido.' });
   if (plan === 'single' && !(await courseData(courseCode))) return res.status(400).json({ error: 'Escolha um curso.' });
   await findOrCreatePendingSubscription(req.user.id, plan, courseCode, 'pix');
@@ -550,6 +566,63 @@ app.post('/api/subscribe', authMiddleware, async (req, res) => {
   });
 });
 
+
+// ---------- Checkout Asaas (Pix/cartão hospedado) ----------
+// Cria/reaproveita a assinatura pendente e gera um checkout avulso de
+// 30 dias (sem recorrência automática). A resposta só traz a URL do
+// Asaas; o acesso só abre depois do webhook confirmado.
+app.post('/api/asaas/checkout', authMiddleware, async (req, res) => {
+  const { plan, courseCode } = req.body || {};
+  if (!PLANS[plan]) return res.status(400).json({ error: 'Plano inválido.' });
+  let courseName = null;
+  if (plan === 'single') {
+    const course = await courseData(courseCode);
+    if (!course) return res.status(400).json({ error: 'Escolha um curso.' });
+    courseName = course.name;
+  }
+  if (!asaas.isConfigured()) {
+    return res.status(503).json({ error: 'Pagamento pelo Asaas ainda não está ligado. Use o Pix manual abaixo.' });
+  }
+  try {
+    const subscription = await findOrCreatePendingSubscription(req.user.id, plan, courseCode, 'pix');
+    const checkout = await asaas.createCheckout({
+      subscription,
+      planLabel: PLANS[plan].label,
+      courseName,
+      amountCents: PLANS[plan].priceCents,
+    });
+    return res.json({
+      message: 'Checkout do Asaas criado. Conclua o pagamento na página segura do Asaas.',
+      plan,
+      priceCents: PLANS[plan].priceCents,
+      paymentMethod: 'asaas',
+      checkoutUrl: checkout.checkoutUrl,
+      expiresAt: checkout.expiresAt,
+      note: 'Voltar para esta página não confirma o pagamento. Depois de pagar, toque em “Já paguei — verificar liberação”.',
+    });
+  } catch (e) {
+    return res.status(e.status || 502).json({ error: e.message || 'Não foi possível criar o checkout do Asaas.' });
+  }
+});
+
+// Webhook do Asaas: sem login, autenticado pelo header
+// asaas-access-token (ASAAS_WEBHOOK_TOKEN). Responde 200 para evento
+// processado/ignorado/duplicado e 500 só quando vale repetir depois.
+app.post('/api/webhooks/asaas', async (req, res) => {
+  if (!asaas.webhookConfigured()) {
+    return res.status(503).json({ error: 'Webhook do Asaas não configurado.' });
+  }
+  if (!asaas.verifyWebhookToken(req.get('asaas-access-token'))) {
+    return res.status(401).json({ error: 'Token do webhook inválido.' });
+  }
+  try {
+    const result = await asaas.processWebhook(req.body || {});
+    return res.status(200).json({ ok: true, duplicate: !!result.duplicate, action: result.action });
+  } catch (e) {
+    console.error('[asaas] Falha ao processar webhook:', e.code || e.message);
+    return res.status(e.status && e.status < 500 ? e.status : 500).json({ error: 'Falha ao processar o evento.' });
+  }
+});
 
 // Estado de uma assinatura (do próprio aluno logado).
 app.get('/api/subscribe/:id', authMiddleware, async (req, res) => {
@@ -595,7 +668,7 @@ async function notifyAccessReleased(sub) {
     await db.run(
       'INSERT INTO notifications (user_id, subscription_id, type, title, message, plan, course_code) VALUES (?, ?, ?, ?, ?, ?, ?)',
       [student.id, sub.id, 'access_released', title, message, sub.plan, sub.course_code || null]);
-    await sendAccessReleasedEmail({ to: student.email, studentName: student.name, planLabel, courseName });
+    sendAccessReleasedEmail({ to: student.email, studentName: student.name, planLabel, courseName }).catch((e) => console.error('[notificação] Falha ao enviar e-mail de liberação:', e.message));
   } catch (e) {
     console.error('[notificação] Falha ao avisar liberação de acesso:', e.message);
   }
@@ -623,11 +696,21 @@ app.post('/api/notifications/:id/seen', authMiddleware, async (req, res) => {
 // para o dono conferir o Pix recebido e liberar o acesso de cada aluno.
 app.get('/api/admin/subscriptions', authMiddleware, ownerOnly, async (req, res) => {
   const rows = await db.all(`SELECT s.id, s.user_id, s.plan, s.course_code, s.price_cents, s.status,
-      s.payment_method, s.created_at, s.access_expires_at, u.name AS student_name, u.email AS student_email,
-      c.name AS course_name
+      s.payment_method, s.created_at, s.access_expires_at, s.access_source,
+      u.name AS student_name, u.email AS student_email,
+      c.name AS course_name,
+      pa.status AS asaas_status, pa.billing_type AS asaas_billing_type,
+      pa.payment_id AS asaas_payment_id, pa.checkout_id AS asaas_checkout_id,
+      pa.created_at AS asaas_created_at
     FROM subscriptions s
     JOIN users u ON u.id = s.user_id
     LEFT JOIN courses c ON c.code = s.course_code
+    LEFT JOIN payment_attempts pa ON pa.id = (
+      SELECT pa2.id FROM payment_attempts pa2
+      WHERE pa2.subscription_id = s.id
+      ORDER BY pa2.created_at DESC, pa2.id DESC
+      LIMIT 1
+    )
     ORDER BY CASE WHEN s.status = 'pending' THEN 0 WHEN s.status = 'active' THEN 1 ELSE 2 END, s.created_at DESC, s.id DESC`);
   const fmt = new Intl.DateTimeFormat('pt-BR', {
     timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric',
@@ -646,6 +729,11 @@ app.get('/api/admin/subscriptions', authMiddleware, ownerOnly, async (req, res) 
       amountBRL: Number((s.price_cents / 100).toFixed(2)),
       status: effectiveSubStatus(s), accessExpiresAt: s.access_expires_at || null, accessExpiresAtSaoPaulo: s.access_expires_at ? fmt.format(new Date(s.access_expires_at)) : null,
       paymentMethod: s.payment_method,
+      accessSource: s.access_source || null,
+      asaasStatus: s.asaas_status || null,
+      asaasBillingType: s.asaas_billing_type || null,
+      asaasPaymentId: s.asaas_payment_id || null,
+      asaasCheckoutId: s.asaas_checkout_id || null,
       createdAt: s.created_at,
       createdAtSaoPaulo: fmt.format(new Date(s.created_at)),
     })),
@@ -660,7 +748,7 @@ app.post('/api/admin/subscriptions/:id/activate', authMiddleware, ownerOnly, asy
   const sub = await db.get('SELECT * FROM subscriptions WHERE id = ?', [req.params.id]);
   if (!sub) return res.status(404).json({ error: 'Assinatura não encontrada.' });
   // Cada pagamento libera 30 dias contados desta liberação.
-  await db.run("UPDATE subscriptions SET status = 'active', access_expires_at = ? WHERE id = ?", [accessExpiresAt(), req.params.id]);
+  await db.run("UPDATE subscriptions SET status = 'active', access_expires_at = ?, access_source = 'manual', access_grant_attempt_id = NULL WHERE id = ?", [accessExpiresAt(), req.params.id]);
   const updated = await db.get('SELECT * FROM subscriptions WHERE id = ?', [req.params.id]);
   // Avisa o aluno: notificação dentro do site + e-mail pelo Resend
   // (sem a chave, o e-mail só fica no log). Nunca trava a liberação.
@@ -1192,7 +1280,7 @@ app.post('/api/exam', authMiddleware, async (req, res) => {
   res.json({ score, total: questions.length, passed, certificate, certificateBlocked });
 });
 
-/* Liberação total só para o dono: marca as 30 lições como concluídas, registra a prova do Avançado como aprovada e emite o certificado com a mesma lógica da prova. Nunca afeta alunos: só a conta logada do dono (ownerOnly) e só o próprio user_id. */ app.post('/api/admin/grant-full-access', authMiddleware, ownerOnly, async (req, res) => { const { courseCode } = req.body || {}; const data = await courseData(courseCode); if (!data) return res.status(404).json({ error: 'Curso não encontrado.' }); const lessons = data.lessons || []; for (const lesson of lessons) { await db.run(`INSERT INTO progress (user_id, course_code, lesson_id, completed, score, updated_at) VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP) ON CONFLICT (user_id, course_code, lesson_id) DO UPDATE SET completed = excluded.completed, score = excluded.score, updated_at = CURRENT_TIMESTAMP`, [req.user.id, courseCode, lesson.id, true, 100]); } await db.run('INSERT INTO quiz_attempts (user_id, course_code, level, score, total, passed) VALUES (?, ?, ?, ?, ?, ?)', [req.user.id, courseCode, 'avancado', 20, 20, true]); await db.run('INSERT INTO certificates (user_id, course_code) VALUES (?, ?) ON CONFLICT (user_id, course_code) DO NOTHING', [req.user.id, courseCode]); const certificate = await db.get('SELECT * FROM certificates WHERE user_id = ? AND course_code = ?', [req.user.id, courseCode]); /* A liberação do dono também cria a assinatura do curso na conta dele: sem ela, /api/access devolvia hasAccess=false e as lições 2-30 seguiam bloqueadas, mesmo com 30/30 e certificado. */ const existingSub = await db.get("SELECT id, status FROM subscriptions WHERE user_id = ? AND plan = 'single' AND course_code = ?", [req.user.id, courseCode]); if (existingSub) { if (existingSub.status !== 'active') await db.run("UPDATE subscriptions SET status = 'active' WHERE id = ?", [existingSub.id]); } else await db.run("INSERT INTO subscriptions (user_id, plan, course_code, price_cents, status, created_at) VALUES (?, 'single', ?, 0, 'active', CURRENT_TIMESTAMP)", [req.user.id, courseCode]); res.json({ ok: true, courseCode, course: data.name, lessonsCompleted: lessons.length, examPassed: true, certificate }); }); app.get('/api/certificates', authMiddleware, async (req, res) => {
+/* Liberação total só para o dono: marca as 30 lições como concluídas, registra a prova do Avançado como aprovada e emite o certificado com a mesma lógica da prova. Nunca afeta alunos: só a conta logada do dono (ownerOnly) e só o próprio user_id. */ app.post('/api/admin/grant-full-access', authMiddleware, ownerOnly, async (req, res) => { const { courseCode } = req.body || {}; const data = await courseData(courseCode); if (!data) return res.status(404).json({ error: 'Curso não encontrado.' }); const lessons = data.lessons || []; for (const lesson of lessons) { await db.run(`INSERT INTO progress (user_id, course_code, lesson_id, completed, score, updated_at) VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP) ON CONFLICT (user_id, course_code, lesson_id) DO UPDATE SET completed = excluded.completed, score = excluded.score, updated_at = CURRENT_TIMESTAMP`, [req.user.id, courseCode, lesson.id, true, 100]); } await db.run('INSERT INTO quiz_attempts (user_id, course_code, level, score, total, passed) VALUES (?, ?, ?, ?, ?, ?)', [req.user.id, courseCode, 'avancado', 20, 20, true]); await db.run('INSERT INTO certificates (user_id, course_code) VALUES (?, ?) ON CONFLICT (user_id, course_code) DO NOTHING', [req.user.id, courseCode]); const certificate = await db.get('SELECT * FROM certificates WHERE user_id = ? AND course_code = ?', [req.user.id, courseCode]); /* A liberação do dono também cria a assinatura do curso na conta dele: sem ela, /api/access devolvia hasAccess=false e as lições 2-30 seguiam bloqueadas, mesmo com 30/30 e certificado. */ const existingSub = await db.get("SELECT id, status FROM subscriptions WHERE user_id = ? AND plan = 'single' AND course_code = ?", [req.user.id, courseCode]); if (existingSub) { if (existingSub.status !== 'active') await db.run("UPDATE subscriptions SET status = 'active', access_source = 'manual', access_grant_attempt_id = NULL WHERE id = ?", [existingSub.id]); } else await db.run("INSERT INTO subscriptions (user_id, plan, course_code, price_cents, status, access_source, created_at) VALUES (?, 'single', ?, 0, 'active', 'manual', CURRENT_TIMESTAMP)", [req.user.id, courseCode]); res.json({ ok: true, courseCode, course: data.name, lessonsCompleted: lessons.length, examPassed: true, certificate }); }); app.get('/api/certificates', authMiddleware, async (req, res) => {
   const rows = await db.all('SELECT * FROM certificates WHERE user_id = ? ORDER BY issued_at', [req.user.id]);
   const user = await db.get('SELECT name FROM users WHERE id = ?', [req.user.id]);
   // Enriquecido para o certificado único: nome do idioma, bandeira, data
