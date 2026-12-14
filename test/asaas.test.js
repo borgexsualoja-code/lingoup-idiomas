@@ -21,6 +21,8 @@ let paymentToReturn = null;
 let paymentFetchCount = 0;
 let notifications = 0;
 let checkoutCount = 0;
+let customerPayload = null;
+let invoicePaymentPayload = null;
 
 async function mockFetch(url, options = {}) {
   const pathname = new URL(url).pathname;
@@ -32,6 +34,25 @@ async function mockFetch(url, options = {}) {
       ok: true,
       status: 200,
       text: async () => JSON.stringify({ id: `checkout-test-${checkoutCount}` }),
+    };
+  }
+  if (pathname.endsWith('/customers') && options.method !== 'POST') {
+    return { ok: true, status: 200, text: async () => JSON.stringify({ data: [] }) };
+  }
+  if (pathname.endsWith('/customers') && options.method === 'POST') {
+    customerPayload = JSON.parse(options.body);
+    return { ok: true, status: 200, text: async () => JSON.stringify({ id: 'cus_test_1' }) };
+  }
+  if (pathname.endsWith('/payments') && options.method === 'POST') {
+    invoicePaymentPayload = JSON.parse(options.body);
+    return {
+      ok: true,
+      status: 200,
+      text: async () => JSON.stringify({
+        id: 'pay_invoice_1',
+        invoiceUrl: 'https://www.asaas.com/i/pay_invoice_1',
+        status: 'PENDING',
+      }),
     };
   }
   if (pathname.includes('/payments/')) {
@@ -397,4 +418,39 @@ test('reembolso forjado (API não confirma) não cancela o acesso', async () => 
 
   const updated = await db.get('SELECT * FROM subscriptions WHERE id = ?', [subscription.id]);
   assert.equal(updated.status, 'active');
+});
+
+test('formulário do site gera cobrança Asaas (débito vai para a página segura) sem guardar CPF', async () => {
+  const service = makeService({ webhookToken: '' });
+  const subscription = await createUserAndSubscription('formulario@example.com');
+  const result = await service.createInvoicePayment({
+    subscription,
+    planLabel: 'Um curso',
+    courseName: 'Inglês',
+    customerData: {
+      name: 'Maria Silva',
+      email: 'maria@example.com',
+      cpfCnpj: '529.982.247-25',
+      phone: '(11) 99999-9999',
+    },
+    method: 'debit',
+  });
+  assert.equal(result.checkoutUrl, 'https://www.asaas.com/i/pay_invoice_1');
+  assert.equal(customerPayload.cpfCnpj, '52998224725');
+  assert.equal(invoicePaymentPayload.billingType, 'CREDIT_CARD');
+  assert.equal(invoicePaymentPayload.value, 19.9);
+  assert.match(invoicePaymentPayload.externalReference, /^lingoup:sub:\d+:attempt:[^:]+:plan:single$/);
+
+  const attempt = await db.get('SELECT * FROM payment_attempts WHERE id = ?', [result.attemptId]);
+  assert.equal(attempt.payment_id, 'pay_invoice_1');
+  assert.equal(JSON.stringify(attempt).includes('52998224725'), false);
+
+  await assert.rejects(
+    () => service.createInvoicePayment({
+      subscription,
+      customerData: { name: 'Maria Silva', email: 'maria@example.com', cpfCnpj: '111.111.111-11', phone: '11999999999' },
+      method: 'pix',
+    }),
+    (error) => error.code === 'INVALID_CUSTOMER',
+  );
 });
