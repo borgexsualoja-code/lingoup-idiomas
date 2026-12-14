@@ -30,6 +30,8 @@ CREATE TABLE IF NOT EXISTS subscriptions (
   pix_key TEXT,
   mercadopago_payment_id TEXT,
   access_expires_at TEXT,
+  access_source TEXT,
+  access_grant_attempt_id INTEGER,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE(user_id, plan, course_code)
 );
@@ -162,4 +164,64 @@ CREATE TABLE IF NOT EXISTS account_deletions (
   reason TEXT NOT NULL,
   deleted_by TEXT NOT NULL DEFAULT 'owner' CHECK (deleted_by IN ('owner','self')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Tentativas de pagamento pelo Asaas Checkout. Cada checkout é uma
+-- linha própria, ligada à assinatura pendente e identificada por uma
+-- externalReference única do produto. O histórico fica mesmo se o
+-- checkout expirar, for cancelado ou o pagamento for reembolsado.
+-- user_id/subscription_id viram NULL se a conta/assinatura for apagada,
+-- para o registro financeiro não sumir junto.
+CREATE TABLE IF NOT EXISTS payment_attempts (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  subscription_id INTEGER REFERENCES subscriptions(id) ON DELETE SET NULL,
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  provider TEXT NOT NULL DEFAULT 'asaas',
+  product TEXT NOT NULL DEFAULT 'lingoup',
+  plan TEXT NOT NULL CHECK (plan IN ('single','all')),
+  course_code TEXT,
+  amount_cents INTEGER NOT NULL,
+  external_reference TEXT NOT NULL UNIQUE,
+  checkout_id TEXT UNIQUE,
+  checkout_url TEXT,
+  checkout_expires_at TEXT,
+  payment_id TEXT UNIQUE,
+  billing_type TEXT,
+  status TEXT NOT NULL DEFAULT 'created' CHECK (status IN (
+    'created','checkout_created','pending','awaiting_risk_analysis',
+    'confirmed','received','expired','cancelled','overdue','failed',
+    'refund_in_progress','partially_refunded','refunded',
+    'chargeback_requested','chargeback_dispute','chargeback_reversal_pending'
+  )),
+  confirmed_at TEXT,
+  access_starts_at TEXT,
+  access_expires_at TEXT,
+  refunded_at TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_payment_attempts_subscription
+  ON payment_attempts(subscription_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_payment_attempts_user
+  ON payment_attempts(user_id, created_at DESC);
+
+-- Eventos de webhook do Asaas já recebidos. Guardamos só o id do
+-- evento, o tipo, os ids do pagamento/checkout, a externalReference e
+-- um hash do payload (nunca o payload inteiro, que pode trazer dados
+-- do pagador). O id único é a trava de idempotência: o Asaas entrega
+-- "at least once" e pode repetir o mesmo evento.
+CREATE TABLE IF NOT EXISTS asaas_webhook_events (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  event_id TEXT NOT NULL UNIQUE,
+  event_type TEXT NOT NULL,
+  payment_id TEXT,
+  checkout_id TEXT,
+  external_reference TEXT,
+  payload_hash TEXT NOT NULL,
+  processing_status TEXT NOT NULL DEFAULT 'processing'
+    CHECK (processing_status IN ('processing','processed','ignored','failed')),
+  result TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
