@@ -679,46 +679,111 @@ function clearPendingPlan() {
 // Depois de escolher o plano, o painel vira o pagamento: QR Code Pix e
 // chave do plano escolhido, sem nenhum alerta.
 function lockedLessonHTML(lesson) {
-  if (pendingPlan) {
-    const qr = PIX_QR[pendingPlan];
-    const planLabel = pendingPlan === 'all'
-      ? 'Todos os 10 cursos (incluindo Kids) — <strong>R$ 29,90<small>/mês</small></strong>'
-      : 'Só este curso (' + currentCourse.name + ') — <strong>R$ 19,90<small>/mês</small></strong>';
-    return `
-    <div class="locked-lesson">
-      <h3>🔒 ${lesson.title} — pagamento por Pix</h3>
-      <p>Você escolheu: ${planLabel}</p>      <div class="locked-pay">
-        <div class="pix-qr-wrap">
-          <img class="pix-qr-img" src="${qr.img}" alt="${qr.alt}" width="220" height="220">
-          <p class="pix-qr-amount"><strong>${qr.label}</strong> — ${qr.desc}</p>
-          <p class="muted">Aponte a câmera do aplicativo do seu banco para o QR Code. O valor já vem certo.</p>
-        </div>
-        <p class="pix-key">Borgex.sualoja@gmail.com</p>
-        <p><button class="btn btn-teal" type="button" onclick="copyLockedPixKey()">Copiar chave Pix</button>
-        <button class="btn outline" type="button" onclick="copyLockedPixCode()">Copiar código Pix</button></p>
-        <p id="locked-copy-msg" class="msg"></p>
-        ${asaasConfigured ? '<p><button class="btn primary" type="button" onclick="startAsaasCheckout(pendingPlan, currentCourse.code, document.getElementById(\'locked-pay-msg\'), this)">Pagar com Pix ou cartão no Asaas</button></p><p class="muted">Você conclui na página segura do Asaas. Voltar para cá não confirma o pagamento; depois de pagar, toque em “Já paguei — verificar liberação”.</p>' : ''}
-        <p class="locked-pay-status">⏳ Aguardando pagamento... Depois da confirmação do pagamento, as lições 2 a 30 abrem aqui.</p>
-        <p class="locked-pay-actions">
-          <button class="btn primary" id="locked-paid-btn" type="button" onclick="checkPaymentReleased()">Já paguei — verificar liberação</button>
-          <button class="btn outline" type="button" onclick="clearPendingPlan()">Escolher outro plano</button>
-        </p>
-        <p id="locked-pay-msg" class="msg"></p>
-      </div>
-    </div>`;
-  }
+  const plan = pendingPlan || 'single';
+  const qr = PIX_QR[plan];
+  const courseOptions = [
+    ['en', '🇺🇸 Inglês'], ['es', '🇪🇸 Espanhol'], ['pt', '🇧🇷 Português'],
+    ['fr', '🇫🇷 Francês'], ['uk', '🇺🇦 Ucraniano'], ['de', '🇩🇪 Alemão'],
+    ['ar', '🇸🇦 Árabe'], ['ja', '🇯🇵 Japonês'],
+    ['enk', '🇺🇸 Inglês Kids (3 a 10 anos)'], ['esk', '🇪🇸 Espanhol Kids (3 a 10 anos)'],
+  ].map(([code, label]) => `<option value="${code}"${currentCourse && code === currentCourse.code ? ' selected' : ''}>${label}</option>`).join('');
   return `
     <div class="locked-lesson">
       <h3>🔒 ${lesson.title} — lição paga</h3>
-      <p><strong>A 1ª lição é grátis</strong> para experimentar. Para continuar estudando da Lição 2 em diante, assine um plano:</p>
-      <div class="locked-prices">
-        <div class="locked-plan"><strong>R$ 19,90<small>/mês</small></strong><span>Só este curso (${currentCourse.name})</span><button class="btn primary" onclick="subscribeCourse('single')">Assinar este curso</button></div>
-        <div class="locked-plan"><strong>R$ 29,90<small>/mês</small></strong><span>Todos os 10 cursos (incluindo Kids)</span><button class="btn primary" onclick="subscribeCourse('all')">Assinar todos os cursos</button></div>
-      </div>
-      <p>Escolha um plano: o QR Code e a chave Pix manual aparecem na hora, aqui mesmo${asaasConfigured ? ', e você também pode pagar por Pix ou cartão no Asaas' : ''}. Depois da confirmação do pagamento, as lições 2 a 30 abrem para você.</p>
-      <p id="locked-subscribe-msg" class="msg"></p>
+      <p><strong>A 1ª lição foi grátis.</strong> Para continuar da Lição 2 em diante, finalize sua assinatura:</p>
       ${!token ? '<p><strong>Faça login primeiro</strong> para assinar e salvar seu progresso.</p>' : ''}
+      <div class="ml-checkout">
+        <div class="ml-section">
+          <h4>Resumo da assinatura</h4>
+          <label class="ml-row">
+            <input type="radio" name="lp-plan" value="single" ${plan === 'single' ? 'checked' : ''} onchange="syncLessonCheckout()">
+            <span class="ml-row-text">Um curso<small>30 dias de acesso</small></span>
+            <strong>R$ 19,90</strong>
+          </label>
+          <label class="ml-course" id="lp-course-wrap">Escolha o curso
+            <select id="lp-course">${courseOptions}</select>
+          </label>
+          <label class="ml-row">
+            <input type="radio" name="lp-plan" value="all" ${plan === 'all' ? 'checked' : ''} onchange="syncLessonCheckout()">
+            <span class="ml-row-text">Todos os cursos<small>10 cursos por 30 dias · melhor custo-benefício</small></span>
+            <strong>R$ 29,90</strong>
+          </label>
+        </div>
+        <div class="ml-section">
+          <h4>Meios de pagamento</h4>
+          <label class="ml-row">
+            <input type="radio" name="lp-method" value="pix" checked>
+            <span class="ml-icon ml-icon-pix">◆</span>
+            <span class="ml-row-text">Pix<small>Aprovação rápida pelo QR Code</small></span>
+          </label>
+          <label class="ml-row">
+            <input type="radio" name="lp-method" value="credit">
+            <span class="ml-icon">💳</span>
+            <span class="ml-row-text">Novo cartão de crédito<small>Você digita o cartão na página segura</small></span>
+          </label>
+          <label class="ml-row">
+            <input type="radio" name="lp-method" value="debit">
+            <span class="ml-icon">💳</span>
+            <span class="ml-row-text">Novo cartão de débito<small>Você digita o cartão na página segura</small></span>
+          </label>
+        </div>
+        <div class="ml-section">
+          <h4>Faturamento</h4>
+          <div class="pay-form">
+            <label>Nome completo do pagador
+              <input id="lp-name" type="text" autocomplete="name" placeholder="Ex.: Maria Silva">
+            </label>
+            <label>E-mail
+              <input id="lp-email" type="email" autocomplete="email" placeholder="voce@email.com">
+            </label>
+            <label>CPF do pagador
+              <input id="lp-cpf" type="text" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00">
+            </label>
+            <label>Celular com DDD (WhatsApp)
+              <input id="lp-phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="(11) 99999-9999">
+            </label>
+          </div>
+        </div>
+        <div class="ml-total">
+          <span>Total</span>
+          <strong id="lp-total">${plan === 'all' ? 'R$ 29,90' : 'R$ 19,90'}</strong>
+        </div>
+        <button class="ml-pay-btn" type="button" onclick="payFromLesson(this)">Pagar e finalizar</button>
+        <p class="muted pay-safe">🔒 Pagamento seguro pelo Asaas. No Pix, aparece o QR Code; no cartão, os números são digitados na página segura do Asaas. Depois da confirmação, as lições 2 a 30 abrem aqui.</p>
+        <p id="locked-pay-msg" class="msg"></p>
+        <p class="locked-pay-actions">
+          <button class="btn primary" id="locked-paid-btn" type="button" onclick="checkPaymentReleased()">Já paguei — verificar liberação</button>
+        </p>
+        <details class="manual-pix">
+          <summary>Prefere Pix manual? Toque aqui</summary>
+          <div class="pix-qr-wrap">
+            <img class="pix-qr-img" src="${qr.img}" alt="${qr.alt}" width="220" height="220">
+            <p class="pix-qr-amount"><strong>${qr.label}</strong> — ${qr.desc}</p>
+            <p class="muted">Aponte a câmera do aplicativo do seu banco para o QR Code. O valor já vem certo.</p>
+          </div>
+          <p class="pix-key">Borgex.sualoja@gmail.com</p>
+          <p><button class="btn btn-teal" type="button" onclick="copyLockedPixKey()">Copiar chave Pix</button>
+          <button class="btn outline" type="button" onclick="copyLockedPixCode()">Copiar código Pix</button></p>
+          <p id="locked-copy-msg" class="msg"></p>
+        </details>
+      </div>
     </div>`;
+}
+function syncLessonCheckout() {
+  const planEl = document.querySelector('input[name="lp-plan"]:checked');
+  const plan = planEl ? planEl.value : 'single';
+  pendingPlan = plan;
+  const total = document.getElementById('lp-total');
+  if (total) total.textContent = plan === 'all' ? 'R$ 29,90' : 'R$ 19,90';
+  const wrap = document.getElementById('lp-course-wrap');
+  if (wrap) wrap.classList.toggle('hidden', plan === 'all');
+}
+async function payFromLesson(button) {
+  const planEl = document.querySelector('input[name="lp-plan"]:checked');
+  const plan = planEl ? planEl.value : 'single';
+  const select = document.getElementById('lp-course');
+  const courseCode = plan === 'single' ? (select ? select.value : currentCourse.code) : null;
+  await startAsaasCheckout(plan, courseCode, document.getElementById('locked-pay-msg'), button, true, 'lp');
 }
 
 // ---------- Lições agrupadas por nível (visão do curso) ----------
@@ -2094,21 +2159,22 @@ async function loadPaymentMethods() {
 }
 // Cria o checkout no servidor e manda o aluno para a página segura do
 // Asaas. O retorno ao site não confirma nada: quem libera é o webhook.
-function readPayForm() {
-  const nameEl = $('pay-name');
+function readPayForm(prefix) {
+  const p = prefix || 'pay';
+  const nameEl = $(p + '-name');
   if (!nameEl) return null;
-  const methodEl = document.querySelector('input[name="pay-method"]:checked');
+  const methodEl = document.querySelector('input[name="' + p + '-method"]:checked');
   return {
     customerData: {
       name: nameEl.value.trim(),
-      email: $('pay-email').value.trim(),
-      cpfCnpj: $('pay-cpf').value.trim(),
-      phone: $('pay-phone').value.trim(),
+      email: $(p + '-email').value.trim(),
+      cpfCnpj: $(p + '-cpf').value.trim(),
+      phone: $(p + '-phone').value.trim(),
     },
     method: methodEl ? methodEl.value : 'pix',
   };
 }
-async function startAsaasCheckout(plan, courseCode, msgEl, button, useForm) {
+async function startAsaasCheckout(plan, courseCode, msgEl, button, useForm, formPrefix) {
   const msg = msgEl || $('selected-plan-msg');
   if (!token) {
     if (msg) msg.textContent = 'Crie uma conta e faça login primeiro para assinar.';
@@ -2119,7 +2185,7 @@ async function startAsaasCheckout(plan, courseCode, msgEl, button, useForm) {
     if (msg) msg.textContent = 'Toque em um curso acima para escolher qual idioma assinar.';
     return;
   }
-  const form = useForm ? readPayForm() : null;
+  const form = useForm ? readPayForm(formPrefix) : null;
   if (form) {
     const c = form.customerData;
     if (c.name.length < 3 || !c.email.includes('@') || c.cpfCnpj.replace(/\D/g, '').length !== 11 || c.phone.replace(/\D/g, '').length < 10) {
