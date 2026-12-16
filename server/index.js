@@ -263,6 +263,27 @@ app.post('/api/quiz-perfect', authMiddleware, async (req, res) => {
 // ---------- Saúde ----------
 app.get('/api/health', (req, res) => res.json({ ok: true, school: 'LINGOUP IDIOMAS' }));
 
+// ---------- Migração temporária de banco (Render -> Neon) ----------
+// Endpoint de uso único, protegido por token de ambiente. Sem
+// MIGRATION_TOKEN e OLD_DATABASE_URL definidos, responde 404.
+// Remover após a migração conferida.
+app.post('/api/admin/migrate-db', async (req, res) => {
+  const token = process.env.MIGRATION_TOKEN;
+  if (!token || !process.env.OLD_DATABASE_URL) return res.status(404).json({ error: 'not found' });
+  if (req.get('x-migration-token') !== token) return res.status(403).json({ error: 'forbidden' });
+  try {
+    const { migrate } = require('../scripts/migrate-to-neon');
+    const report = await migrate({
+      sourceUrl: process.env.OLD_DATABASE_URL,
+      destUrl: process.env.DATABASE_URL,
+      log: () => {},
+    });
+    res.json({ ok: true, report });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
 // ---------- Contador de visitas ----------
 // Quantas pessoas já entraram no site. O total fica guardado no banco
 // (tabela site_counters), então sobrevive a reinícios do servidor —
