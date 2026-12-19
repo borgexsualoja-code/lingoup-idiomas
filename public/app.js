@@ -208,6 +208,11 @@ function isKidsCourse(c) {
 }
 async function loadCourses() {
   const courses = await api('/api/courses');
+  // Posicionamento (2026-12-19): inglês e espanhol são o ponto forte da
+  // escola e vêm primeiro na grade (adultos e Kids); os demais cursos
+  // mantêm a ordem original do servidor.
+  const FLAGSHIP_ORDER = { en: 0, es: 1, enk: 2, esk: 3 };
+  courses.sort((a, b) => (FLAGSHIP_ORDER[a.code] ?? 99) - (FLAGSHIP_ORDER[b.code] ?? 99));
   // Nível do aluno em cada curso (só quando logado): aparece no cartão.
   let summaries = {};
   if (token) {
@@ -215,11 +220,13 @@ async function loadCourses() {
   }
   $('course-list').innerHTML = courses.map(c => {
     const kids = isKidsCourse(c);
+    const flagship = c.code === 'en' || c.code === 'es' || c.code === 'enk' || c.code === 'esk';
     const ageRange = c.ageRange || '3 a 10 anos';
     return `
-    <div class="course${kids ? ' kids' : ''}" onclick="handleCourseTap('${c.code}', '${c.name.replace(/'/g, "\\'")}')" onkeydown="if(event.key==='Enter')handleCourseTap('${c.code}', '${c.name.replace(/'/g, "\\'")}')" role="link" tabindex="0" title="Toque para abrir este curso — 1ª lição grátis">
+    <div class="course${kids ? ' kids' : ''}${flagship ? ' flagship-course' : ''}" onclick="handleCourseTap('${c.code}', '${c.name.replace(/'/g, "\\'")}')" onkeydown="if(event.key==='Enter')handleCourseTap('${c.code}', '${c.name.replace(/'/g, "\\'")}')" role="link" tabindex="0" title="Toque para abrir este curso — 1ª lição grátis">
       ${COURSE_IMAGES[c.code] ? `<img src="${COURSE_IMAGES[c.code]}" alt="Foto de ${c.city}" loading="lazy">` : `<div class="course-img-ph">${c.flag}</div>`}
       <div class="course-body">
+        ${flagship ? `<span class="flagship-badge">${kids ? '⭐ Destaque da escola' : '⭐ Mais procurado'}</span>` : ''}
         ${kids ? `<span class="kids-badge">🧒 Kids • ${esc(ageRange)}</span>` : ''}
         <h3>${c.flag ? c.flag + ' ' : ''}${c.name} <span class="native">${c.priceNote || ''}</span></h3>
         <p>${c.city} • Personagem: ${c.character} (voz ${c.characterGender === 'male' ? 'masculina' : 'feminina'})</p>
