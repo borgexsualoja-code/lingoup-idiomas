@@ -2580,9 +2580,9 @@ loadCourses().then(() => {
   }).catch(err => { $('course-detail').innerHTML = '<p>' + err.message + '</p>'; });
 }).catch(err => { $('course-list').innerHTML = '<p>' + err.message + '</p>'; });
 
-// ---------- Botão flutuante de WhatsApp da escola (chat com a IA) ----------
-// Não é um número de WhatsApp real: não usa wa.me nem telefone, e não
-// fala com uma pessoa. É um chat estilo WhatsApp DENTRO do site, que fala
+// ---------- Assistente IA da escola (chat dentro do site) ----------
+// Não é WhatsApp: não usa telefone e não fala com uma pessoa real.
+// É o chat da Assistente IA DENTRO do site, que fala
 // com a Assistente IA da escola pelo MESMO endpoint do chat com o
 // professor (POST /api/chat), já existente no servidor. Se o visitante
 // está com um curso aberto (inclusive na nova aba do curso), a conversa
@@ -2629,7 +2629,8 @@ function waShowTyping() {
   const el = document.createElement('div');
   el.className = 'wa-msg wa-ai wa-typing';
   el.id = 'wa-typing';
-  el.textContent = 'Assistente IA está digitando...';
+  el.setAttribute('aria-label', 'Assistente IA está digitando');
+  el.innerHTML = '<span class="wa-dot"></span><span class="wa-dot"></span><span class="wa-dot"></span>';
   box.appendChild(el);
   box.scrollTop = box.scrollHeight;
   return el;
@@ -2708,6 +2709,8 @@ function waToggle(open) {
   const panel = $('wa-panel');
   const willOpen = typeof open === 'boolean' ? open : panel.classList.contains('hidden');
   panel.classList.toggle('hidden', !willOpen);
+  const fab = $('wa-fab');
+  if (fab) fab.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
   if (willOpen && !waGreeted) {
     waGreeted = true;
     waAddMessage('char', 'Olá! 👋 Sou a Assistente IA da LINGOUP IDIOMAS. Posso falar sobre os 10 cursos (8 idiomas, incluindo os Kids), os preços (R$ 19,90 um curso, R$ 29,90 todos os cursos), a 1ª lição grátis e o certificado. O que você quer saber?', '', null);
@@ -2716,6 +2719,12 @@ function waToggle(open) {
 }
 $('wa-fab').addEventListener('click', () => waToggle());
 $('wa-close').addEventListener('click', () => waToggle(false));
+document.querySelectorAll('[data-wa-question]').forEach(chip => {
+  chip.addEventListener('click', () => waSendText(chip.getAttribute('data-wa-question')));
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('wa-panel').classList.contains('hidden')) waToggle(false);
+});
 $('wa-form').addEventListener('submit', e => {
   e.preventDefault();
   const input = $('wa-input');
