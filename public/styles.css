@@ -747,3 +747,139 @@ body.course-mode main{padding-bottom:170px}
 .course.flagship-course{border:2px solid var(--amber);box-shadow:0 12px 32px rgba(245,166,35,.22)}
 body.course-mode #destaques{display:none}
 @media (max-width:760px){.flagship-grid{grid-template-columns:1fr}.flagship-actions .btn{width:100%}}
+
+/* ---------- Acessibilidade (2026-12-19): todos os públicos ----------
+   Botão "Acessibilidade" fixo do lado ESQUERDO, acima do contador de
+   visitas — o lado direito continua só com Assistente IA e voltar ao
+   topo, sem um cobrir o outro. Menu simples: A− / Fonte normal / A+ e
+   alto contraste liga/desliga. A escolha fica salva no aparelho
+   (localStorage "lingoup_a11y") e é aplicada ao carregar. */
+.a11y-widget{position:fixed;left:20px;bottom:76px;z-index:60}
+#a11y-fab{display:flex;align-items:center;gap:8px;padding:11px 18px;border:2px solid var(--teal-dark);border-radius:999px;background:var(--surface);color:var(--teal-dark);font:inherit;font-weight:700;font-size:.98rem;cursor:pointer;box-shadow:0 10px 28px rgba(10,92,91,.28);min-height:48px}
+#a11y-fab:hover{background:var(--teal-soft)}
+#a11y-panel{position:absolute;left:0;bottom:calc(100% + 12px);width:min(320px,calc(100vw - 24px));background:var(--surface);color:var(--ink);border:2px solid var(--teal);border-radius:18px;box-shadow:0 24px 60px rgba(8,45,44,.32);padding:16px 18px 18px}
+#a11y-panel.hidden{display:none}
+.a11y-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.a11y-head h2{font-size:1.25rem;font-weight:800}
+#a11y-close{flex-shrink:0;width:40px;height:40px;border:1px solid var(--line);border-radius:50%;background:var(--surface-2);color:var(--ink);font-size:16px;cursor:pointer;line-height:1}
+#a11y-close:hover{border-color:var(--teal)}
+.a11y-note{margin:8px 0 14px;color:var(--muted);font-size:.92rem}
+.a11y-label{margin:0 0 8px;font-weight:700;font-size:1.05rem}
+.a11y-row{display:flex;gap:8px}
+.a11y-row button{flex:1;min-height:68px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:2px solid var(--teal);border-radius:12px;background:var(--surface);color:var(--teal-dark);font:inherit;font-weight:800;font-size:1.05rem;cursor:pointer}
+.a11y-row button:hover:not(:disabled){background:var(--teal-soft)}
+.a11y-row button:disabled{opacity:.4;cursor:not-allowed}
+.a11y-row button small{font-size:.82rem;font-weight:700;line-height:1.15}
+#a11y-font-reset{font-size:1.05rem}
+.a11y-status{margin:10px 0 14px;color:var(--muted);font-size:.92rem;font-weight:600}
+#a11y-contrast{width:100%;min-height:60px;padding:12px;border:2px solid var(--ink);border-radius:12px;background:var(--ink);color:var(--bg);font:inherit;font-weight:800;font-size:1rem;cursor:pointer}
+#a11y-contrast[aria-pressed="true"]{background:#ffff00;color:#000;border-color:#ffff00}
+@media (max-width:640px){
+  .a11y-widget{left:12px;bottom:68px}
+  #a11y-fab{padding:9px 15px;font-size:.92rem}
+}
+
+/* Tamanho da fonte: escala a base (rem) do site inteiro.
+   Normal = 16px; A+ uma vez = 18px; A+ de novo = 20px; A− = 15px. */
+html.a11y-font--1{font-size:93.75%}
+html.a11y-font-1{font-size:112.5%}
+html.a11y-font-2{font-size:125%}
+/* Campos e textos com px fixo também acompanham a fonte maior. */
+html.a11y-font-1 input,html.a11y-font-1 textarea,html.a11y-font-1 select{font-size:1.05rem}
+html.a11y-font-2 input,html.a11y-font-2 textarea,html.a11y-font-2 select{font-size:1.15rem}
+
+/* Foco visível forte para quem navega pelo teclado (Tab). */
+:focus-visible{outline:3px solid var(--teal-dark);outline-offset:2px;box-shadow:0 0 0 5px var(--amber)}
+#auth.auth-hero input:focus-visible,.typing-input:focus-visible,#wa-form input:focus-visible,.account-panel form input:focus-visible{outline:3px solid var(--teal-dark);outline-offset:2px;box-shadow:0 0 0 5px var(--amber)}
+
+/* Quem pediu menos movimento no aparelho: sem animações/transições. */
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+
+/* Alto contraste: fundo preto, texto branco, links/botões em amarelo e
+   ciano bem distinguíveis. Vale por cima do tema claro e do escuro. */
+html.a11y-contrast{
+  --teal:#00ffff; --teal-dark:#00ffff; --teal-soft:#000000;
+  --amber:#ffff00; --amber-dark:#ffff00;
+  --ink:#ffffff; --muted:#f2f2f2; --bg:#000000; --surface:#000000;
+  --surface-2:#111111; --line:#ffffff; --good:#00ff88; --bad:#ff6b6b;
+  --shadow:none;
+}
+html.a11y-contrast body{background:#000;color:#fff}
+html.a11y-contrast a{color:#ffff00;text-decoration:underline}
+html.a11y-contrast :focus-visible{outline:3px solid #ffff00;outline-offset:2px;box-shadow:0 0 0 5px #000}
+html.a11y-contrast .btn{border-color:#fff}
+html.a11y-contrast .btn.primary{background:#ffff00;color:#000}
+html.a11y-contrast .btn.primary:hover{background:#ffff00;color:#000;text-decoration:underline}
+html.a11y-contrast .btn.outline{background:#000;color:#fff;border-color:#fff}
+html.a11y-contrast .btn.outline:hover{border-color:#ffff00;color:#ffff00}
+html.a11y-contrast .btn-teal{background:#00ffff;color:#000}
+html.a11y-contrast .btn-teal:hover{background:#00ffff;color:#000;text-decoration:underline}
+html.a11y-contrast .btn.danger{background:#ff6b6b;color:#000}
+html.a11y-contrast input,html.a11y-contrast textarea,html.a11y-contrast select{background:#000!important;color:#fff!important;border:2px solid #fff!important}
+html.a11y-contrast input::placeholder,html.a11y-contrast textarea::placeholder{color:#d9d9d9}
+html.a11y-contrast .card,html.a11y-contrast .course,html.a11y-contrast .plan,html.a11y-contrast .step,html.a11y-contrast .testimonial,html.a11y-contrast .story,html.a11y-contrast .instagram-card,html.a11y-contrast .flagship-card,html.a11y-contrast .level-group,html.a11y-contrast .locked-plan,html.a11y-contrast .locked-pay,html.a11y-contrast .ml-checkout{border:2px solid #fff;background:#000;color:#fff}
+html.a11y-contrast #auth.auth-hero{background:#000;border-color:#ffff00;box-shadow:none}
+html.a11y-contrast .pix-box,html.a11y-contrast .selected-plan-box{background:#000;border:2px solid #fff;color:#fff}
+html.a11y-contrast .pix-box h3,html.a11y-contrast .ml-section h4,html.a11y-contrast .ml-row-text,html.a11y-contrast .ml-row strong,html.a11y-contrast .ml-total{color:#fff}
+html.a11y-contrast .ml-row-text small{color:#f2f2f2}
+html.a11y-contrast .ml-icon{background:#000;border-color:#fff;color:#ffff00}
+html.a11y-contrast .ml-pay-btn{background:#ffff00;color:#000;border:2px solid #fff}
+html.a11y-contrast details{background:#000!important;color:#fff!important;border:2px solid #fff!important}
+html.a11y-contrast .trial-banner,html.a11y-contrast .lesson1-hook,html.a11y-contrast .perfect-banner,html.a11y-contrast .music-box,html.a11y-contrast .reading-box,html.a11y-contrast .speaking,html.a11y-contrast .chat-correction,html.a11y-contrast .release-success,html.a11y-contrast .access-notification{background:#000;color:#fff;border:2px solid #ffff00}
+html.a11y-contrast .access-notification h3{color:#00ff88}
+html.a11y-contrast .topbar{background:#000;border-bottom:2px solid #fff}
+html.a11y-contrast .xmas-banner{background:#000;color:#fff;border-bottom:2px solid #ffff00}
+html.a11y-contrast .xmas-banner strong,html.a11y-contrast .xmas-badge{color:#ffff00}
+html.a11y-contrast .xmas-badge{background:#000;border:2px solid #ffff00}
+html.a11y-contrast .flagship-kicker,html.a11y-contrast .flagship-badge,html.a11y-contrast .auth-badge,html.a11y-contrast .plan .tag,html.a11y-contrast .kids-badge{background:#ffff00;color:#000}
+html.a11y-contrast .appstrip{background:#000;color:#fff;border:2px solid #fff}
+html.a11y-contrast .hero h1 .hl{color:#00ffff;box-shadow:inset 0 -.42em 0 #003333}
+html.a11y-contrast .step .num,html.a11y-contrast .dlg-msg.dlg-b,html.a11y-contrast .chat-msg.chat-user,html.a11y-contrast .owner-tab.active,html.a11y-contrast .pay-method input:checked+span{background:#00ffff;color:#000}
+html.a11y-contrast .dlg-b .dlg-translation,html.a11y-contrast .chat-msg.chat-user .chat-translation{color:#000}
+html.a11y-contrast .levels span,html.a11y-contrast .level-badge,html.a11y-contrast .testimonial-badge{background:#000;color:#00ffff;border:1px solid #00ffff}
+html.a11y-contrast .course.kids{border-color:#ffff00}
+html.a11y-contrast .course.kids .course-body{background:#000}
+html.a11y-contrast #visit-counter{background:#000;color:#ffff00;border:2px solid #ffff00}
+html.a11y-contrast #back-to-top{background:#ffff00;color:#000;border-color:#fff}
+html.a11y-contrast #wa-fab{background:#000;color:#ffff00;border:2px solid #ffff00}
+html.a11y-contrast .ai-fab-icon{background:#000;color:#ffff00}
+html.a11y-contrast #wa-panel{border:2px solid #fff;background:#000}
+html.a11y-contrast .wa-header{background:#000;border-bottom:2px solid #ffff00}
+html.a11y-contrast .wa-brand{color:#ffff00}
+html.a11y-contrast .wa-ai-note,html.a11y-contrast .wa-mode-note{background:#111;color:#fff}
+html.a11y-contrast .wa-box{background:#000}
+html.a11y-contrast .wa-msg.wa-ai{background:#000;color:#fff;border:2px solid #fff}
+html.a11y-contrast .wa-msg.wa-user{background:#00ffff;color:#000}
+html.a11y-contrast .wa-msg.wa-user>strong{color:#000}
+html.a11y-contrast .wa-chip{background:#000;color:#00ffff;border-color:#00ffff}
+html.a11y-contrast .wa-chip:hover{background:#00ffff;color:#000}
+html.a11y-contrast .wa-send{background:#ffff00;color:#000}
+html.a11y-contrast #a11y-fab{background:#000;color:#ffff00;border-color:#ffff00}
+html.a11y-contrast #a11y-panel{background:#000;color:#fff;border-color:#ffff00}
+html.a11y-contrast .a11y-row button{background:#000;color:#00ffff;border-color:#00ffff}
+html.a11y-contrast .a11y-row button:hover:not(:disabled){background:#111}
+html.a11y-contrast #a11y-contrast{background:#000;color:#fff;border-color:#fff}
+html.a11y-contrast #a11y-contrast[aria-pressed="true"]{background:#ffff00;color:#000;border-color:#ffff00}
+html.a11y-contrast #account-menu-btn{background:#000;color:#ffff00;border-color:#ffff00}
+html.a11y-contrast .account-menu{background:#000;border:2px solid #fff}
+html.a11y-contrast .lesson-row,html.a11y-contrast .profile-header,html.a11y-contrast .level-tracker,html.a11y-contrast .owner-row,html.a11y-contrast .owner-stat,html.a11y-contrast .chat-box{background:#000;border:1px solid #fff;color:#fff}
+html.a11y-contrast .lesson-row:hover{border-color:#ffff00}
+html.a11y-contrast .vc-header{background:#000;color:#fff;border-bottom:2px solid #ffff00}
+/* O certificado continua claro (é documento para imprimir/baixar),
+   só com as cores originais garantidas mesmo no alto contraste. */
+html.a11y-contrast .certificate{color:#14201f}
+html.a11y-contrast .certificate .cert-school,html.a11y-contrast .certificate .cert-title,html.a11y-contrast .certificate .cert-code,html.a11y-contrast .certificate .cert-sign-script{color:#0a5c5b}
+html.a11y-contrast .certificate .cert-course{color:#0e7c7b}
+html.a11y-contrast .certificate .cert-courses th{background:#0a5c5b;color:#fff}
+
+/* Avatar sem foto: bandeira/iniciais em degradê da escola atrás da
+   imagem — se a foto não existir, nada quebra. */
+.vc-avatar{position:relative}
+.vc-avatar-fallback{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:linear-gradient(135deg,var(--teal),var(--teal-dark));color:#fff;font-size:64px;line-height:1}
+.vc-avatar-fallback small{font-size:20px;font-weight:700;letter-spacing:.04em}
+.vc-avatar img{position:relative;z-index:1}
+.course-img-ph{flex-direction:column;gap:6px}
+.course-img-ph-name{font-size:22px;font-weight:700;color:#fff;letter-spacing:.03em}

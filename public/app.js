@@ -223,8 +223,8 @@ async function loadCourses() {
     const flagship = c.code === 'en' || c.code === 'es' || c.code === 'enk' || c.code === 'esk';
     const ageRange = c.ageRange || '3 a 10 anos';
     return `
-    <div class="course${kids ? ' kids' : ''}${flagship ? ' flagship-course' : ''}" onclick="handleCourseTap('${c.code}', '${c.name.replace(/'/g, "\\'")}')" onkeydown="if(event.key==='Enter')handleCourseTap('${c.code}', '${c.name.replace(/'/g, "\\'")}')" role="link" tabindex="0" title="Toque para abrir este curso — 1ª lição grátis">
-      ${COURSE_IMAGES[c.code] ? `<img src="${COURSE_IMAGES[c.code]}" alt="Foto de ${c.city}" loading="lazy">` : `<div class="course-img-ph">${c.flag}</div>`}
+    <div class="course${kids ? ' kids' : ''}${flagship ? ' flagship-course' : ''}" onclick="handleCourseTap('${c.code}', '${c.name.replace(/'/g, "\\'")}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();handleCourseTap('${c.code}', '${c.name.replace(/'/g, "\\'")}')}" role="link" tabindex="0" aria-label="Abrir o curso de ${c.name} — 1ª lição grátis" title="Toque para abrir este curso — 1ª lição grátis">
+      ${COURSE_IMAGES[c.code] ? `<img src="${COURSE_IMAGES[c.code]}" alt="Foto de ${c.city}" loading="lazy" onerror="this.outerHTML='<div class=\'course-img-ph\'>${c.flag}</div>'">` : `<div class="course-img-ph" role="img" aria-label="${esc(c.name)} com ${esc(c.character)}">${c.flag}<span class="course-img-ph-name">${esc(c.character)}</span></div>`}
       <div class="course-body">
         ${flagship ? `<span class="flagship-badge">${kids ? '⭐ Destaque da escola' : '⭐ Mais procurado'}</span>` : ''}
         ${kids ? `<span class="kids-badge">🧒 Kids • ${esc(ageRange)}</span>` : ''}
@@ -895,7 +895,7 @@ async function openCourse(code) {
     <p><button class="btn outline" onclick="exitCourseMode()">← Voltar para todos os cursos</button></p>
     <h2>${c.flag} ${c.name} — com ${c.character}${kids ? ` <span class="kids-badge">🧒 Kids • ${esc(ageRange)}</span>` : ''}</h2>
     <p class="muted">${c.city} • ${c.modules} módulos • ${c.lessons.length} lições • 3 níveis${kids ? ` • Para crianças de ${esc(ageRange)}` : ''}</p>
-    ${courseAccess ? '' : `<p class="trial-banner" id="trial-banner">🎉 <strong>1ª lição grátis!</strong> Na Lição 1 você já aprende a se apresentar em ${c.name} — seu nome, de onde você é, e a dizer que está aprendendo o idioma. Para continuar da Lição 2 em diante, assine: <strong>R$ 19,90/mês</strong> só este curso ou <strong>R$ 29,90/mês</strong> todos os 10 cursos, incluindo os Kids, pagando por Pix, cartão de crédito ou débito.</p>`}
+    ${courseAccess ? '' : `<p class="trial-banner" id="trial-banner">🎉 <strong>1ª lição grátis!</strong> Na Lição 1 você já aprende a se apresentar em ${c.name} — seu nome, de onde você é, e a dizer que está aprendendo o idioma. Para continuar da Lição 2 em diante, assine: <strong>R$ 19,90/mês</strong> só este curso ou <strong>R$ 29,90/mês</strong> todos os 10 cursos, incluindo Inglês Kids e Espanhol Kids, pagando por Pix, cartão de crédito ou débito.</p>`}
     <div id="level-panel"></div>
     <h3>📚 Lições do curso</h3>
     <p class="muted" id="lessons-note">Escolha a lição e estude as frases. A <strong>Lição 1 é grátis</strong> para experimentar${courseAccess ? '' : '; as lições 2 a 30 são pagas e aparecem com 🔒 até você assinar'}. No nível Avançado, o treino da lição também pede para você <strong>DIGITAR</strong> a resposta no idioma.</p>
@@ -913,6 +913,7 @@ async function openCourse(code) {
       </div>
       <div id="vc-screen" class="vc-screen">
         <div id="chat-avatar" class="vc-avatar" title="Professor${c.characterGender === 'male' ? '' : 'a'} de IA — ${c.character}">
+          <span class="vc-avatar-fallback" aria-hidden="true">${c.flag}<small>${esc(c.character)}</small></span>
           <img src="/teachers/${['lili','max'].includes(c.character.toLowerCase())?c.character.toLowerCase()+'.svg':c.character.toLowerCase()+'.jpg'}" alt="Rosto do professor de IA ${c.character}" loading="lazy" onerror="this.style.display='none'">
         </div>
         <div class="vc-teacher-name">${c.character}</div>
@@ -936,7 +937,7 @@ async function openCourse(code) {
     <p id="voice-status" class="voice-note">${voiceStatus(c.lang, c.characterGender)}</p>
     <label class="autospeak"><input type="checkbox" id="autospeak-toggle" ${autoSpeak ? 'checked' : ''}> Ouvir as respostas de ${c.character} automaticamente</label>
     <div id="chat-box" class="chat-box"></div>
-    <form id="chat-form"><input id="chat-input" placeholder="Escreva ou fale em ${c.name}..." autocomplete="off"><button id="mic-btn" type="button" class="mic-btn" title="Falar com o microfone" aria-label="Falar com o microfone">🎙️ Falar</button><button class="btn primary" type="submit">Enviar</button></form>
+    <form id="chat-form"><input id="chat-input" placeholder="Escreva ou fale em ${c.name}..." aria-label="Escreva ou fale em ${c.name}" autocomplete="off"><button id="mic-btn" type="button" class="mic-btn" title="Falar com o microfone" aria-label="Falar com o microfone">🎙️ Falar</button><button class="btn primary" type="submit">Enviar</button></form>
     <p id="mic-status" class="muted mic-status"></p>
     <h3 id="lesson-reading">📖 Leitura — ${c.reading ? c.reading.title : 'Texto de leitura'}</h3>
     <p class="muted">Leia o texto em ${c.name}, ouça com a voz de ${c.character} e confira a tradução em português abaixo. Ler em voz alta ajuda a treinar a pronúncia.</p>
@@ -981,11 +982,11 @@ async function openCourse(code) {
       <h3>${lesson.title} (50 minutos)</h3><nav class="lesson-parts"><span>Esta lição tem:</span><button type="button" onclick="scrollToLessonPart('lesson-phrases')">Frases</button><button type="button" onclick="scrollToLessonPart('lesson-dialogue')">Diálogo</button><button type="button" onclick="scrollToLessonPart('lesson-quiz')">Treino</button><button type="button" onclick="scrollToLessonPart('lesson-videocall')">Videochamada</button><button type="button" onclick="scrollToLessonPart('lesson-reading')">Leitura</button><button type="button" onclick="scrollToLessonPart('lesson-music')">Música</button></nav>
       ${lesson.number === 1 ? `<div class="lesson1-hook">🎉 <strong>Sua primeira aula!</strong> Ao final desta lição você já vai se apresentar em ${c.name}: dizer seu nome, de onde você é e que está aprendendo o idioma. Fale cada frase em voz alta com o botão 🔊 — e no final converse com ${c.character}.</div>` : ''}
       <h4 id="lesson-phrases">Frases para aprender</h4>${lesson.phrases.map((p, i) => `<div class="phrase"><div><strong>${p.text}</strong><br><span class="muted">${p.translation}</span>${p.pronunciation ? `<br><span class="pron">🗣️ Pronúncia: ${p.pronunciation}</span>` : ''}</div><button onclick="speakPhrase(${i})">🔊 Ouvir</button></div>`).join('')}
-      <span id="lesson-dialogue"></span>${(lesson.dialogue && lesson.dialogue.length) ? `<h4>💬 Diálogo</h4><p class="muted">Leia o diálogo em ${c.name} e ouça cada fala. A tradução está logo abaixo de cada fala.</p><div class="dialogue">${lesson.dialogue.map((d, i) => `<div class="dlg-msg ${d.speaker === 'B' ? 'dlg-b' : 'dlg-a'}"><span class="dlg-speaker">${d.speaker === 'A' ? c.character : d.speaker === 'B' ? 'Você' : d.speaker}</span><div class="dlg-text"><strong>${d.text}</strong><br><span class="dlg-translation">${d.translation}</span></div><button class="dlg-listen" onclick="speakDialogue(${i})" title="Ouvir esta fala">🔊</button></div>`).join('')}</div>` : ''}
+      <span id="lesson-dialogue"></span>${(lesson.dialogue && lesson.dialogue.length) ? `<h4>💬 Diálogo</h4><p class="muted">Leia o diálogo em ${c.name} e ouça cada fala. A tradução está logo abaixo de cada fala.</p><div class="dialogue">${lesson.dialogue.map((d, i) => `<div class="dlg-msg ${d.speaker === 'B' ? 'dlg-b' : 'dlg-a'}"><span class="dlg-speaker">${d.speaker === 'A' ? c.character : d.speaker === 'B' ? 'Você' : d.speaker}</span><div class="dlg-text"><strong>${d.text}</strong><br><span class="dlg-translation">${d.translation}</span></div><button class="dlg-listen" onclick="speakDialogue(${i})" title="Ouvir esta fala" aria-label="Ouvir esta fala">🔊</button></div>`).join('')}</div>` : ''}
       <h4 id="lesson-quiz">✏️ Treino da lição</h4>
       <p class="muted">Responda e toque em "Verificar respostas". ${lesson.level === 'avancado' ? 'No Avançado, uma pergunta pede para você DIGITAR a resposta no idioma — sem escolher opção.' : ''}</p>
       ${lesson.quiz.map((q, i) => q.type === 'typing'
-        ? `<div class="quiz-q"><p><strong>${i + 1}.</strong> ${q.question}</p><input class="typing-input" id="quiz-a${i}" type="text" placeholder="Digite sua resposta em ${c.name}..." autocomplete="off" lang="${c.lang}"><p class="quiz-feedback" id="quiz-f${i}"></p></div>`
+        ? `<div class="quiz-q"><p><strong>${i + 1}.</strong> ${q.question}</p><input class="typing-input" id="quiz-a${i}" type="text" placeholder="Digite sua resposta em ${c.name}..." aria-label="Resposta da pergunta ${i + 1}: digite em ${c.name}" autocomplete="off" lang="${c.lang}"><p class="quiz-feedback" id="quiz-f${i}"></p></div>`
         : `<div class="quiz-q"><p><strong>${i + 1}.</strong> ${q.question}</p>${q.options.map((o, j) => `<label class="exam-opt"><input type="radio" name="quiz-q${i}" value="${j}"> ${o}</label>`).join('')}<p class="quiz-feedback" id="quiz-f${i}"></p></div>`).join('')}
       <p><button class="btn outline" onclick="checkLessonQuiz()">Verificar respostas</button></p>
       <p><button class="btn primary" onclick="completeLesson('${c.code}', '${lesson.id}')">Concluir lição e salvar progresso</button></p>
@@ -2015,7 +2016,7 @@ async function takeAdvancedExam() {
     <p class="muted">20 questões, todas diferentes: 15 de múltipla escolha e 5 para DIGITAR a resposta no idioma. Precisa de 14 acertos. O certificado só é emitido porque você já concluiu as 30 lições do curso.</p>
     ${questions.map((q, i) => q.type === 'typing' ? `
       <div class="exam-q"><p><strong>${i + 1}.</strong> ${q.question}</p>
-      <input class="typing-input" id="exam-a${i}" type="text" placeholder="Digite sua resposta em ${currentCourse.name}..." autocomplete="off" lang="${currentCourse.lang}">
+      <input class="typing-input" id="exam-a${i}" type="text" placeholder="Digite sua resposta em ${currentCourse.name}..." aria-label="Resposta da pergunta ${i + 1} da prova: digite em ${currentCourse.name}" autocomplete="off" lang="${currentCourse.lang}">
       </div>` : `
       <div class="exam-q"><p><strong>${i + 1}.</strong> ${q.question}</p>
       ${q.options.map((o, j) => `<label class="exam-opt"><input type="radio" name="exam-q${i}" value="${o.replace(/"/g, '&quot;')}"> ${o}</label>`).join('')}
@@ -2500,12 +2501,12 @@ async function setupTestimonialForm() {
   const box = $('testimonial-form-box');
   const note = $('testimonial-login-note');
   if (!form || !box) return;
-  // Cursos do formulário: os 10 cursos, vindos da API.
+  // Cursos do formulário: os 10 cursos, vindos da API (8 idiomas, incluindo Inglês Kids e Espanhol Kids).
   try {
     const courses = await api('/api/courses');
     $('testimonial-course').innerHTML = courses.map(c => `<option value="${c.code}">${esc(c.name)}</option>`).join('');
   } catch {
-    $('testimonial-course').innerHTML = [['en', 'Inglês'], ['es', 'Espanhol'], ['pt', 'Português'], ['fr', 'Francês'], ['uk', 'Ucraniano'], ['de', 'Alemão'], ['ar', 'Árabe'], ['ja', 'Japonês']].map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+    $('testimonial-course').innerHTML = [['en', 'Inglês'], ['es', 'Espanhol'], ['pt', 'Português'], ['fr', 'Francês'], ['uk', 'Ucraniano'], ['de', 'Alemão'], ['ar', 'Árabe'], ['ja', 'Japonês'], ['enk', 'Inglês Kids'], ['esk', 'Espanhol Kids']].map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
   }
   const syncFormVisibility = () => {
     box.classList.toggle('hidden', !user);
@@ -2720,7 +2721,7 @@ function waToggle(open) {
   if (fab) fab.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
   if (willOpen && !waGreeted) {
     waGreeted = true;
-    waAddMessage('char', 'Olá! 👋 Sou a Assistente IA da LINGOUP IDIOMAS. Posso falar sobre os 10 cursos (8 idiomas, incluindo os Kids), os preços (R$ 19,90 um curso, R$ 29,90 todos os cursos), a 1ª lição grátis e o certificado. O que você quer saber?', '', null);
+    waAddMessage('char', 'Olá! 👋 Sou a Assistente IA da LINGOUP IDIOMAS. Posso falar sobre os 10 cursos (8 idiomas, incluindo Inglês Kids e Espanhol Kids), os preços (R$ 19,90 um curso, R$ 29,90 todos os cursos), a 1ª lição grátis e o certificado. O que você quer saber?', '', null);
   }
   if (willOpen) { const input = $('wa-input'); if (input) input.focus(); }
 }
@@ -2799,3 +2800,66 @@ function scrollToLessonPart(id) {
   window.scrollTo({ top: y, behavior: 'smooth' });
   setTimeout(() => { if (Math.abs(window.scrollY - y) > 140) window.scrollTo(0, y); }, 700);
 }
+
+// ---------- Acessibilidade: fonte maior/menor e alto contraste ----------
+// Menu do botão "Acessibilidade" (lado esquerdo da tela). A escolha fica
+// salva no aparelho (localStorage "lingoup_a11y") e volta ao recarregar:
+// o scriptzinho no <head> do index.html aplica as classes antes de
+// pintar, e aqui a gente sincroniza os botões e cuida dos toques/teclas.
+(function () {
+  var fab = document.getElementById('a11y-fab');
+  var panel = document.getElementById('a11y-panel');
+  if (!fab || !panel) return;
+  var decBtn = document.getElementById('a11y-font-dec');
+  var resetBtn = document.getElementById('a11y-font-reset');
+  var incBtn = document.getElementById('a11y-font-inc');
+  var contrastBtn = document.getElementById('a11y-contrast');
+  var closeBtn = document.getElementById('a11y-close');
+  var status = document.getElementById('a11y-font-status');
+  var FONT_LABELS = { '-1': 'Letra: menor', '0': 'Letra: normal', '1': 'Letra: maior', '2': 'Letra: bem maior' };
+  var state = { font: 0, contrast: false };
+  try {
+    var saved = JSON.parse(localStorage.getItem('lingoup_a11y') || '{}');
+    if ([-1, 0, 1, 2].indexOf(saved.font) !== -1) state.font = saved.font;
+    state.contrast = saved.contrast === true;
+  } catch (e) { /* sem localStorage: usa o padrão, sem quebrar a página */ }
+
+  function apply() {
+    var root = document.documentElement;
+    root.classList.toggle('a11y-font--1', state.font === -1);
+    root.classList.toggle('a11y-font-1', state.font === 1);
+    root.classList.toggle('a11y-font-2', state.font === 2);
+    root.classList.toggle('a11y-contrast', state.contrast);
+    if (status) status.textContent = FONT_LABELS[String(state.font)];
+    if (decBtn) decBtn.disabled = state.font <= -1;
+    if (incBtn) incBtn.disabled = state.font >= 2;
+    if (contrastBtn) {
+      contrastBtn.setAttribute('aria-pressed', state.contrast ? 'true' : 'false');
+      contrastBtn.textContent = state.contrast ? '◐ Contraste: ligado' : '◐ Contraste: desligado';
+    }
+    try { localStorage.setItem('lingoup_a11y', JSON.stringify(state)); } catch (e) {}
+  }
+
+  function setOpen(open) {
+    panel.classList.toggle('hidden', !open);
+    fab.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  function isOpen() { return !panel.classList.contains('hidden'); }
+
+  fab.addEventListener('click', function () { setOpen(!isOpen()); });
+  if (closeBtn) closeBtn.addEventListener('click', function () { setOpen(false); fab.focus(); });
+  if (incBtn) incBtn.addEventListener('click', function () { state.font = Math.min(2, state.font + 1); apply(); });
+  if (decBtn) decBtn.addEventListener('click', function () { state.font = Math.max(-1, state.font - 1); apply(); });
+  if (resetBtn) resetBtn.addEventListener('click', function () { state.font = 0; apply(); });
+  if (contrastBtn) contrastBtn.addEventListener('click', function () { state.contrast = !state.contrast; apply(); });
+
+  // Fecha com Esc (voltando o foco ao botão) e clicando fora do menu.
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && isOpen()) { setOpen(false); fab.focus(); }
+  });
+  document.addEventListener('click', function (e) {
+    if (isOpen() && !panel.contains(e.target) && !fab.contains(e.target)) setOpen(false);
+  });
+
+  apply();
+})();
