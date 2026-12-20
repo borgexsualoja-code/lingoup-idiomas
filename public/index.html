@@ -85,6 +85,10 @@
       <figure style="margin:0">
         <div class="hero-photo">
           <img src="assets/hero.jpg" alt="Turma de alunos adultos sorrindo durante uma aula de idiomas">
+          <div class="mascot-hero">
+            <img src="mascote-lingo.png" alt="Lingo, mascote IA da LINGOUP IDIOMAS, acenando">
+            <span>Oi! Eu sou o <b>Lingo</b> 🤖</span>
+          </div>
           <figcaption>100% online: alunos de todas as idades estudando de onde estiverem, um dia de cada vez.</figcaption>
         </div>
       </figure>
@@ -104,7 +108,7 @@
         <div class="flagship-body">
           <span class="flagship-badge">⭐ Mais procurado • para adultos</span>
           <h3>🇺🇸 Inglês para adultos</h3>
-          <p>Com a professora <strong>Emma</strong>, de Nova York (EUA). Do primeiro “hello” à conversa com confiança, para trabalho, viagens e oportunidades.</p>
+          <p class="teacher-inline"><img src="teachers/emma.jpg" alt="Emma, professora de IA de inglês" loading="lazy"><span>Com a professora de IA <strong>Emma</strong>, de Nova York (EUA).</span></p><p> Do primeiro “hello” à conversa com confiança, para trabalho, viagens e oportunidades.</p>
           <p class="flagship-meta">30 lições • 3 níveis • certificado</p>
           <div class="flagship-actions">
             <button class="btn primary" type="button" onclick="handleCourseTap('en', 'Inglês')">▶ 1ª lição de Inglês grátis</button>
@@ -116,7 +120,7 @@
         <div class="flagship-body">
           <span class="flagship-badge">⭐ Mais procurado • para adultos</span>
           <h3>🇪🇸 Espanhol para adultos</h3>
-          <p>Com o professor <strong>Diego</strong>. Para viajar, trabalhar e conversar em toda a América Latina e na Espanha, do zero ao avançado.</p>
+          <p class="teacher-inline"><img src="teachers/diego.jpg" alt="Diego, professor de IA de espanhol" loading="lazy"><span>Com o professor de IA <strong>Diego</strong>, de Madri (Espanha).</span></p><p> Para viajar, trabalhar e conversar em toda a América Latina e na Espanha, do zero ao avançado.</p>
           <p class="flagship-meta">30 lições • 3 níveis • certificado</p>
           <div class="flagship-actions">
             <button class="btn primary" type="button" onclick="handleCourseTap('es', 'Espanhol')">▶ 1ª lição de Espanhol grátis</button>
@@ -241,6 +245,90 @@
       <p><strong>Inglês e espanhol vêm primeiro</strong> — são o ponto forte da escola, incluindo Inglês Kids e Espanhol Kids para crianças de 3 a 10 anos. Cada curso vai do zero ao avançado, em três níveis — Iniciante, Intermediário e Avançado — com 15 módulos e 30 lições. São 10 cursos — 8 idiomas, incluindo Inglês Kids e Espanhol Kids. Toque em um curso para abri-lo e <strong>experimentar a 1ª lição grátis</strong>, sem pagar nada. Você só paga se quiser continuar a partir da lição 2.</p>
     </div>
     <div id="course-list" class="grid"></div>
+  </section>
+
+
+  <section id="professores" class="block">
+    <div class="sec-head">
+      <h2>Conheça seus professores de IA</h2>
+      <p>Cada curso tem um professor de IA com rosto e voz, para você conversar no idioma que está estudando — por voz ou digitando, a qualquer hora.</p>
+    </div>
+    <div class="mascot-intro">
+      <img src="mascote-lingo.png" alt="Lingo, mascote IA da LINGOUP IDIOMAS" loading="lazy">
+      <p><b>Oi! Eu sou o Lingo</b>, o mascote IA da LINGOUP IDIOMAS 🤖 Estou aqui para te ajudar a escolher o curso, tirar dúvidas no botão <b>Assistente IA</b> e torcer por você em cada lição. Conheça abaixo os professores de IA de cada idioma!</p>
+    </div>
+    <div class="teachers-grid">
+      <article class="teacher-card">
+        <img src="teachers/emma.jpg" alt="Retrato de Emma, professora de IA de Inglês da LINGOUP IDIOMAS" loading="lazy">
+        <h3>🇺🇸 Emma</h3>
+        <p class="teacher-role">Professora de IA de Inglês • Nova York, EUA</p>
+        <p class="teacher-spec">Conversação para trabalho e viagens</p>
+        <p class="teacher-quote">“Do primeiro hello à conversa com confiança.”</p>
+      </article>
+      <article class="teacher-card">
+        <img src="teachers/diego.jpg" alt="Retrato de Diego, professor de IA de Espanhol da LINGOUP IDIOMAS" loading="lazy">
+        <h3>🇪🇸 Diego</h3>
+        <p class="teacher-role">Professor de IA de Espanhol • Madri, Espanha</p>
+        <p class="teacher-spec">Espanhol para viajar e trabalhar</p>
+        <p class="teacher-quote">“Fale espanhol sem medo, desde a primeira lição.”</p>
+      </article>
+      <article class="teacher-card">
+        <img src="teachers/ana.jpg" alt="Retrato de Ana, professora de IA de Português da LINGOUP IDIOMAS" loading="lazy">
+        <h3>🇧🇷 Ana</h3>
+        <p class="teacher-role">Professora de IA de Português • São Paulo, Brasil</p>
+        <p class="teacher-spec">Português do dia a dia</p>
+        <p class="teacher-quote">“Português claro, do jeito que o Brasil fala.”</p>
+      </article>
+      <article class="teacher-card">
+        <img src="teachers/hugo.jpg" alt="Retrato de Hugo, professor de IA de Francês da LINGOUP IDIOMAS" loading="lazy">
+        <h3>🇫🇷 Hugo</h3>
+        <p class="teacher-role">Professor de IA de Francês • Paris, França</p>
+        <p class="teacher-spec">Pronúncia e cultura francesa</p>
+        <p class="teacher-quote">“O francês fica fácil quando você pratica todo dia.”</p>
+      </article>
+      <article class="teacher-card">
+        <img src="teachers/olena.jpg" alt="Retrato de Olena, professora de IA de Ucraniano da LINGOUP IDIOMAS" loading="lazy">
+        <h3>🇺🇦 Olena</h3>
+        <p class="teacher-role">Professora de IA de Ucraniano • Kyiv, Ucrânia</p>
+        <p class="teacher-spec">Ucraniano passo a passo</p>
+        <p class="teacher-quote">“Uma palavra por vez, e você chega lá.”</p>
+      </article>
+      <article class="teacher-card">
+        <img src="teachers/felix.jpg" alt="Retrato de Felix, professor de IA de Alemão da LINGOUP IDIOMAS" loading="lazy">
+        <h3>🇩🇪 Felix</h3>
+        <p class="teacher-role">Professor de IA de Alemão • Berlim, Alemanha</p>
+        <p class="teacher-spec">Alemão sem complicação</p>
+        <p class="teacher-quote">“Gramática simples, conversa de verdade.”</p>
+      </article>
+      <article class="teacher-card">
+        <img src="teachers/layla.jpg" alt="Retrato de Layla, professora de IA de Árabe da LINGOUP IDIOMAS" loading="lazy">
+        <h3>🇦🇪 Layla</h3>
+        <p class="teacher-role">Professora de IA de Árabe • Dubai, Emirados Árabes</p>
+        <p class="teacher-spec">Árabe moderno para conversar</p>
+        <p class="teacher-quote">“Comece pelo essencial e ganhe confiança.”</p>
+      </article>
+      <article class="teacher-card">
+        <img src="teachers/kenji.jpg" alt="Retrato de Kenji, professor de IA de Japonês da LINGOUP IDIOMAS" loading="lazy">
+        <h3>🇯🇵 Kenji</h3>
+        <p class="teacher-role">Professor de IA de Japonês • Tóquio, Japão</p>
+        <p class="teacher-spec">Japonês para o dia a dia</p>
+        <p class="teacher-quote">“Paciência e prática: o japonês entra no seu ritmo.”</p>
+      </article>
+      <article class="teacher-card">
+        <img src="teachers/lili.jpg" alt="Retrato de Lili, professora de IA de Inglês Kids da LINGOUP IDIOMAS" loading="lazy">
+        <h3>🇺🇸 Lili</h3>
+        <p class="teacher-role">Professora de IA de Inglês Kids • Nova York, EUA</p>
+        <p class="teacher-spec">Inglês brincando, 3 a 10 anos</p>
+        <p class="teacher-quote">“Aprender inglês brincando é muito mais divertido!”</p>
+      </article>
+      <article class="teacher-card">
+        <img src="teachers/max.jpg" alt="Retrato de Max, professor de IA de Espanhol Kids da LINGOUP IDIOMAS" loading="lazy">
+        <h3>🇪🇸 Max</h3>
+        <p class="teacher-role">Professor de IA de Espanhol Kids • Madri, Espanha</p>
+        <p class="teacher-spec">Espanhol brincando, 3 a 10 anos</p>
+        <p class="teacher-quote">“¡Vamos! Espanhol com música e brincadeira.”</p>
+      </article>
+    </div>
   </section>
 
   <section class="block" id="como-funciona">
@@ -572,16 +660,16 @@
      não usa telefone e não fala com uma pessoa real). -->
 <button id="wa-fab" type="button" aria-label="Falar com a Assistente IA da escola" aria-expanded="false" aria-controls="wa-panel" title="Falar com a Assistente IA da escola">
   <span class="ai-fab-icon" aria-hidden="true">
-    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-width="2.6"/></svg>
+    <img class="ai-fab-mascot" src="mascote-lingo.png" alt="">
     <span class="ai-fab-dot"></span>
   </span>
   <span class="ai-fab-label">Assistente IA</span>
 </button>
 <div id="wa-panel" class="hidden" role="dialog" aria-modal="false" aria-label="Chat com a Assistente IA da LINGOUP IDIOMAS">
   <div class="wa-header">
-    <div class="wa-avatar"><img src="assets/icon.png" alt="Ícone LINGOUP IDIOMAS"><span class="wa-presence" aria-hidden="true"></span></div>
+    <div class="wa-avatar"><img src="mascote-lingo.png" alt="Lingo, mascote IA da LINGOUP IDIOMAS"><span class="wa-presence" aria-hidden="true"></span></div>
     <div class="wa-header-info">
-      <strong>Assistente IA <span class="wa-brand">LINGOUP IDIOMAS</span></strong>
+      <strong>Lingo • Assistente IA <span class="wa-brand">LINGOUP IDIOMAS</span></strong>
       <span class="wa-online">Online • responde na hora</span>
     </div>
     <button id="wa-close" type="button" aria-label="Fechar o chat" title="Fechar">✕</button>

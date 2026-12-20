@@ -229,7 +229,7 @@ async function loadCourses() {
         ${flagship ? `<span class="flagship-badge">${kids ? '⭐ Destaque da escola' : '⭐ Mais procurado'}</span>` : ''}
         ${kids ? `<span class="kids-badge">🧒 Kids • ${esc(ageRange)}</span>` : ''}
         <h3>${c.flag ? c.flag + ' ' : ''}${c.name} <span class="native">${c.priceNote || ''}</span></h3>
-        <p>${c.city} • Personagem: ${c.character} (voz ${c.characterGender === 'male' ? 'masculina' : 'feminina'})</p>
+        <p class="teacher-inline"><img src="teachers/${c.character.toLowerCase()}.jpg" alt="${esc(c.character)}, professor${c.characterGender === 'male' ? '' : 'a'} de IA de ${esc(c.name)}" loading="lazy" onerror="this.style.display='none'"><span>${c.city} • Com ${esc(c.character)}, professor${c.characterGender === 'male' ? '' : 'a'} de IA (voz ${c.characterGender === 'male' ? 'masculina' : 'feminina'})</span></p>
         ${kids ? `<p>🧒 Para crianças de ${esc(ageRange)} — aulas divertidas, com brincadeiras e frases do dia a dia.</p>` : ''}
         <p class="course-meta"><span><b>${c.modules}</b> módulos</span><span><b>${c.lessonCount}</b> lições</span><span>50 min cada</span></p>
         <div class="levels"><span>Iniciante</span><span>Intermediário</span><span>Avançado</span></div>
@@ -907,17 +907,17 @@ async function openCourse(code) {
     <div id="chat-starters" class="chat-starters"></div>
     <div class="videocall">
       <div class="vc-header">
-        <div class="vc-avatar-mini">${c.flag}</div>
+        <div class="vc-avatar-mini"><img src="/teachers/${c.character.toLowerCase()}.jpg" alt="" onerror="this.parentNode.textContent='${c.flag}'"></div>
         <div class="vc-header-info"><strong>${c.character}</strong><span class="vc-online">Online — Professor${c.characterGender === 'male' ? '' : 'a'} de ${c.name}</span></div>
         <span class="vc-icons" title="Videochamada com o professor de IA">📹 🎙️</span>
       </div>
       <div id="vc-screen" class="vc-screen">
         <div id="chat-avatar" class="vc-avatar" title="Professor${c.characterGender === 'male' ? '' : 'a'} de IA — ${c.character}">
           <span class="vc-avatar-fallback" aria-hidden="true">${c.flag}<small>${esc(c.character)}</small></span>
-          <img src="/teachers/${['lili','max'].includes(c.character.toLowerCase())?c.character.toLowerCase()+'.svg':c.character.toLowerCase()+'.jpg'}" alt="Rosto do professor de IA ${c.character}" loading="lazy" onerror="this.style.display='none'">
+          <img src="/teachers/${c.character.toLowerCase()}.jpg" alt="Rosto do professor de IA ${c.character}" loading="lazy" onerror="this.style.display='none'">
         </div>
         <div class="vc-teacher-name">${c.character}</div>
-        <div class="vc-teacher-sub">Professor${c.characterGender === 'male' ? '' : 'a'} de ${c.name} • voz ${genderLabel} • ${c.city}</div>
+        <div class="vc-teacher-sub">Professor${c.characterGender === 'male' ? '' : 'a'} de IA de ${c.name} • voz ${genderLabel} • ${c.city}</div>
         <div class="vc-flag">${c.flag}</div>
         <div class="vc-waves" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
         <span id="chat-speaking" class="speaking hidden">🎙️ ${c.character} está falando...</span>
