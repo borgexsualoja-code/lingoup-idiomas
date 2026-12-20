@@ -3033,7 +3033,7 @@ function drawKidsMemory(msg) {
         ${g.cards.map((card, i) => {
           const done = g.matched.has(card.pair);
           const open = done || g.open.includes(i);
-          return `<button type="button" class="kids-card${open ? ' open' : ''}${done ? ' done' : ''}${card.kind === 'word' ? ' word' : ''}" onclick="flipKidsCard(${i})" ${done ? 'disabled' : ''} aria-label="${open ? card.label : 'Carta virada'}">${open ? card.label : '❓'}</button>`;
+          return `<button type="button" class="kids-memory-card${open ? ' open' : ''}${done ? ' done' : ''}${card.kind === 'word' ? ' word' : ''}" onclick="flipKidsCard(${i})" ${done ? 'disabled' : ''} aria-label="${open ? card.label : 'Carta virada'}">${open ? card.label : '❓'}</button>`;
         }).join('')}
       </div>
       <p><button type="button" class="btn outline" onclick="startKidsMemory()">🔄 Jogar de novo</button></p>
