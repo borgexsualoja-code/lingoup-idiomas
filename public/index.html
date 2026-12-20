@@ -7,6 +7,11 @@
 <meta name="description" content="Inglês e espanhol são o ponto forte da LINGOUP IDIOMAS — nossos cursos mais procurados, do zero ao avançado, com 1ª lição grátis e certificado. Também português, francês, ucraniano, alemão, árabe e japonês. R$ 19,90/mês um curso, R$ 29,90/mês todos. Pix, crédito ou débito.">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#0e7c7b">
+<meta name="color-scheme" content="light dark">
+<!-- Fundo imediato (2026-12-20): enquanto o styles.css e as fontes
+     carregam — inclusive com o Render acordando — a página já nasce
+     clara com texto visível, nunca em tela preta/branca vazia. -->
+<style>html{background:#f4f7f7}body{margin:0;background:#f4f7f7;color:#14201f;font-family:system-ui,Arial,sans-serif}@media (prefers-color-scheme:dark){html,body{background:#0d1514}body{color:#eef4f3}}</style>
 <link rel="icon" type="image/png" sizes="512x512" href="/assets/icon-512.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png">
 <link rel="icon" type="image/png" href="/assets/icon.png">
@@ -30,8 +35,11 @@
 <meta name="twitter:image" content="https://lingoupidiomas.com.br/assets/hero.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Public+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261220-14">
+<!-- Fontes sem travar a primeira tela: o conteúdo aparece na hora com
+     a fonte do aparelho e troca para a fonte da escola quando chegar. -->
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Public+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Public+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet"></noscript>
+<link rel="stylesheet" href="styles.css?v=20261220-15">
 <script type="application/ld+json"> {   "@context": "https://schema.org",   "@type": "EducationalOrganization",   "name": "LINGOUP IDIOMAS",   "url": "https://lingoupidiomas.com.br",   "logo": "https://lingoupidiomas.com.br/assets/icon-512.png",   "description": "Escola de idiomas 100% online com cursos do iniciante ao avançado e certificado de conclusão.",   "sameAs": ["https://www.instagram.com/lingoupidiomas"],   "areaServed": "BR",   "knowsLanguage": ["en", "es", "pt", "fr", "uk", "de", "ar", "ja"] } </script> </head>
 <body>
 <!-- Tema sazonal: Natal 2026 (remover esta faixa e o selo .xmas-badge após as festas) -->
@@ -637,7 +645,7 @@
     </button>
   </form>
 </div>
-<script src="app.js?v=20261220-14"></script>
-  <script src="teacher-live.js" defer></script>
+<script src="app.js?v=20261220-15"></script>
+  <script src="teacher-live.js?v=20261220-15" defer></script>
 </body>
 </html>

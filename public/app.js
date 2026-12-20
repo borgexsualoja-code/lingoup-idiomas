@@ -1,12 +1,37 @@
 // LINGOUP IDIOMAS — frontend que consome a API do servidor.
 const api = async (path, opts = {}) => {
-  const res = await fetch(path, { headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, ...opts });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'Erro ao falar com o servidor.');
-  return data;
+  // Leitura (GET) com prazo: se o servidor estiver acordando no Render,
+  // a tela não fica esperando para sempre — mostra o conteúdo estático
+  // e o erro amigável. Escrita (pagamento, cadastro) sem prazo curto.
+  const isGet = !opts.method || String(opts.method).toUpperCase() === 'GET';
+  let signal = opts.signal;
+  let timer = null;
+  if (isGet && !signal && typeof AbortController !== 'undefined') {
+    const ctrl = new AbortController();
+    signal = ctrl.signal;
+    timer = setTimeout(() => ctrl.abort(), 20000);
+  }
+  try {
+    const res = await fetch(path, { headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, ...opts, signal });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Erro ao falar com o servidor.');
+    return data;
+  } catch (e) {
+    if (e && e.name === 'AbortError') throw new Error('O servidor está acordando. Aguarde alguns segundos e toque de novo.');
+    throw e;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 };
-let token = localStorage.getItem('lingoup_token') || '';
-let user = JSON.parse(localStorage.getItem('lingoup_user') || 'null');
+// Sessão guardada com proteção: se o armazenamento do navegador estiver
+// corrompido/bloqueado (cache antigo), o site abre deslogado em vez de
+// travar o JavaScript inteiro na entrada.
+let token = '';
+let user = null;
+try {
+  token = localStorage.getItem('lingoup_token') || '';
+  user = JSON.parse(localStorage.getItem('lingoup_user') || 'null');
+} catch (e) { token = ''; user = null; }
 const $ = id => document.getElementById(id);
 // Dono da escola (Painel do dono): a conta com este e-mail vê o painel
 // com as assinaturas para liberar. O servidor confere de novo (403 para

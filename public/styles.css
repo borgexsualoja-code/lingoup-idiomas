@@ -94,7 +94,7 @@ section.block{padding:46px 0 8px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px;margin:20px 0;box-shadow:0 2px 10px rgba(10,60,58,.05)}
 .card h2{font-size:clamp(1.6rem,3.4vw,2.2rem);font-weight:800;margin-bottom:8px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
-.course{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 2px 10px rgba(10,60,58,.05);cursor:pointer}
+.course{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 2px 10px rgba(10,60,58,.05);cursor:pointer}
 .course img{width:100%;height:168px;object-fit:cover}
 .course-img-ph{height:168px;background:linear-gradient(135deg,var(--teal),var(--teal-dark));display:grid;place-items:center;font-size:64px}
 .course-body{padding:18px 20px 20px;display:flex;flex-direction:column;gap:8px;flex:1}
@@ -765,8 +765,13 @@ body.course-mode main{padding-bottom:170px}
 .kids-card-es{border-top-color:#f0654f}
 .kids-photo{position:relative}
 .kids-photo img{width:100%;height:230px;object-fit:cover;object-position:center 25%}
-.kids-badge{position:absolute;top:14px;right:14px;padding:6px 14px;border-radius:999px;background:#f0654f;color:#fff;font-weight:800;font-size:.9rem;box-shadow:0 4px 14px rgba(0,0,0,.25)}
-.kids-card-en .kids-badge{background:var(--teal)}
+/* Selo "com jogos" SÓ sobre a foto do card Kids da home. Antes a regra
+   era .kids-badge solta (position:absolute) e pegava também o selo
+   "Kids • 3 a 10 anos" dos cards da grade de cursos (app.js), que sem
+   ancestral posicionado fugia para o topo da página, sobre a faixa de
+   Natal (print do Miguel, 2026-12-20). */
+.kids-photo .kids-badge{position:absolute;top:14px;right:14px;padding:6px 14px;border-radius:999px;background:#f0654f;color:#fff;font-weight:800;font-size:.9rem;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.kids-card-en .kids-photo .kids-badge{background:var(--teal)}
 .kids-body{padding:18px 20px 22px;display:flex;flex-direction:column;gap:8px;flex:1}
 .kids-body h4{font-family:"Bricolage Grotesque","Public Sans",sans-serif;font-size:1.55rem;font-weight:800;margin:0;line-height:1.12}
 .kids-body p{margin:0;color:var(--muted)}
@@ -1097,3 +1102,17 @@ body.course-mode #presente{display:none}
 .qt-kids .qt-option,.qt-kids .qt-block{min-height:64px;font-size:1.25rem;border-radius:18px}
 .qt-kids .qt-question{font-size:1.45rem}
 @media (max-width:640px){.qt-section{padding:18px 14px}.qt-box{padding:16px 12px}.qt-question{font-size:1.15rem}}
+
+/* Correções 2026-12-20 (print do Miguel): selo Kids fugindo para o
+   topo + tela preta ao entrar.
+   1) O selo "Kids • 3 a 10 anos" da grade de cursos e do cabeçalho do
+      curso fica SEMPRE no fluxo normal do card/título — nunca
+      flutuando sobre a faixa de Natal. Só o selo "com jogos" sobre a
+      foto (.kids-photo .kids-badge) é absoluto.
+   2) Fundo claro garantido desde o primeiro desenho: mesmo se o CSS
+      demorar (Render acordando) ou o navegador tentar escurecer a
+      página, nunca abre em tela preta. */
+.course .kids-badge,#course-detail .kids-badge{position:static!important;top:auto!important;right:auto!important}
+html{background:#f4f7f7}
+body{background:var(--bg,#f4f7f7)}
+@media (prefers-color-scheme:dark){html{background:#0d1514}}
