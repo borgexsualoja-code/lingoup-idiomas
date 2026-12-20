@@ -583,5 +583,40 @@ try{var a11ySalvo=JSON.parse(localStorage.getItem('lingoup_a11y')||'{}');if(a11y
 </div>
 <script src="app.js?v=20261219-acessibilidade"></script>
   <script src="teacher-live.js" defer></script>
+  <!-- VLibras: widget oficial e gratuito do governo (vlibras.gov.br) que
+       traduz o texto do site para Libras com um avatar, para a pessoa
+       surda navegar e entender as páginas. É um recurso de acessibilidade
+       do site — não substitui intérprete humano nem é o curso de Libras.
+       Carrega de forma assíncrona e defensiva: se o serviço externo
+       falhar, o site continua funcionando normalmente.
+       Posição "L" (esquerda, meio da tela): não cobre a Assistente IA
+       (direita embaixo) nem o botão Acessibilidade (esquerda embaixo). -->
+  <script>
+    (function () {
+      function loadVLibras() {
+        try {
+          var s = document.createElement('script');
+          s.src = 'https://vlibras.gov.br/app/vlibras-plugin.js';
+          s.async = true;
+          s.onload = function () {
+            try {
+              if (window.VLibras && window.VLibras.Widget) {
+                new window.VLibras.Widget({
+                  rootPath: 'https://vlibras.gov.br/app',
+                  personalization: 'https://vlibras.gov.br/config/default_logo.json',
+                  avatar: 'random',
+                  position: 'L'
+                });
+              }
+            } catch (e) { /* VLibras indisponível: site segue normal */ }
+          };
+          s.onerror = function () { /* VLibras indisponível: site segue normal */ };
+          document.body.appendChild(s);
+        } catch (e) { /* VLibras indisponível: site segue normal */ }
+      }
+      if (document.readyState === 'complete') loadVLibras();
+      else window.addEventListener('load', loadVLibras);
+    })();
+  </script>
 </body>
 </html>
