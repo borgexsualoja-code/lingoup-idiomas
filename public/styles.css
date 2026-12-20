@@ -946,3 +946,14 @@ body.course-mode #presente{display:none}
 #auth.auth-hero input:focus-visible,.typing-input:focus-visible,#wa-form input:focus-visible,.account-panel form input:focus-visible{box-shadow:0 0 0 5px var(--teal-soft)}
 #wa-fab:focus-visible,#wa-close:focus-visible,.wa-chip:focus-visible,.wa-send:focus-visible{outline-color:var(--teal)}
 .owner-status.pending{color:var(--teal-dark)}
+
+/* ---------- Videochamada: foto centrada de vez (2026-12-20) ----------
+   Causa do deslocamento: .vc-avatar era flex e a foto, item flex com
+   largura intrínseca de 1024px, estourava o círculo e era empurrada
+   para a direita (rosto fora do quadro). Correção definitiva: o
+   avatar deixa de ser flex e a foto fica absoluta, ocupando todo o
+   círculo (inset:0), sem depender de tamanho intrínseco nem de flex. */
+.vc-avatar{display:block;position:relative;overflow:hidden;flex:none;margin:0 auto}
+.vc-avatar img{position:absolute;inset:0;width:100%;height:100%;max-width:none;min-width:0;object-fit:cover;object-position:center 30%;display:block;transform:none;margin:0}
+.vc-avatar-mini{display:block;position:relative;overflow:hidden;flex:none}
+.vc-avatar-mini img{position:absolute;inset:0;width:100%;height:100%;max-width:none;min-width:0;object-fit:cover;object-position:center 30%;display:block;transform:none;margin:0}
