@@ -325,7 +325,7 @@ function lesson1PayCTAHTML() {
   if (!currentCourse || courseAccess) return '';
   return `<div class="lesson1-pay-cta">
     <p>🎉 <strong>Você terminou a 1ª lição grátis de ${esc(currentCourse.name)}!</strong><br>
-    Para continuar da Lição 2 em diante, assine: <strong>R$ 19,90/mês</strong> só este curso ou <strong>R$ 29,90/mês</strong> todos os 10 cursos — Pix, cartão de crédito ou débito.</p>
+    Experimente também o ⚡ Treino rápido grátis aqui na página. Para continuar da Lição 2 em diante, assine: <strong>R$ 19,90/mês</strong> só este curso ou <strong>R$ 29,90/mês</strong> todos os 10 cursos — Pix, cartão de crédito ou débito.</p>
     <p><button type="button" class="btn primary lesson1-pay-btn" onclick="openLesson2Checkout()">Assinar para continuar →</button></p>
     ${token ? '' : '<p class="muted">Você cria sua conta grátis na hora de assinar, para salvar seu progresso.</p>'}
   </div>`;
@@ -925,12 +925,13 @@ async function openCourse(code) {
     <p><button class="btn outline" onclick="exitCourseMode()">← Voltar para todos os cursos</button></p>
     <h2>${c.flag} ${c.name} — com ${c.character}${kids ? ` <span class="kids-badge">🧒 Kids • ${esc(ageRange)}</span>` : ''}</h2>
     <p class="muted">${c.city} • ${c.modules} módulos • ${c.lessons.length} lições • 3 níveis${kids ? ` • Para crianças de ${esc(ageRange)}` : ''}</p>
-    ${courseAccess ? '' : `<p class="trial-banner" id="trial-banner">🎉 <strong>1ª lição grátis!</strong> Na Lição 1 você já aprende a se apresentar em ${c.name} — seu nome, de onde você é, e a dizer que está aprendendo o idioma. Para continuar da Lição 2 em diante, assine: <strong>R$ 19,90/mês</strong> só este curso ou <strong>R$ 29,90/mês</strong> todos os 10 cursos, incluindo Inglês Kids e Espanhol Kids, pagando por Pix, cartão de crédito ou débito.</p>`}
+    ${courseAccess ? '' : `<p class="trial-banner" id="trial-banner">🎉 <strong>1ª lição grátis!</strong> Na Lição 1 você já aprende a se apresentar em ${c.name} — seu nome, de onde você é, e a dizer que está aprendendo o idioma. Experimente também o ⚡ Treino rápido grátis aqui na página. Para continuar da Lição 2 em diante, assine: <strong>R$ 19,90/mês</strong> só este curso ou <strong>R$ 29,90/mês</strong> todos os 10 cursos, incluindo Inglês Kids e Espanhol Kids, pagando por Pix, cartão de crédito ou débito.</p>`}
     <div id="level-panel"></div>
     <h3>📚 Lições do curso</h3>
     <p class="muted" id="lessons-note">Escolha a lição e estude as frases. A <strong>Lição 1 é grátis</strong> para experimentar${courseAccess ? '' : '; as lições 2 a 30 são pagas e aparecem com 🔒 até você assinar'}. No nível Avançado, o treino da lição também pede para você <strong>DIGITAR</strong> a resposta no idioma.</p>
     <div id="lesson-groups"></div>
     <div id="lesson-area"></div>
+    <div id="quick-train"></div>
     ${kids ? '<div id="kids-games"></div>' : ''}
     <h3 id="lesson-videocall">💬 Converse com ${c.character}</h3>
     <p class="muted">É como uma <strong>videochamada</strong> com ${c.character}, ${c.characterGender === 'male' ? 'seu professor' : 'sua professora'} de ${c.name}: ${c.characterGender === 'male' ? 'ele' : 'ela'} aparece na tela, como na foto, e conversa com você — responda <strong>falando no microfone</strong> ou <strong>digitando</strong>, como no WhatsApp. ${c.characterGender === 'male' ? 'Ele' : 'Ela'} responde falando em ${c.name}, corrige seus erros com carinho, faz perguntas para a conversa continuar e mostra a tradução em português abaixo.</p>
@@ -1032,6 +1033,7 @@ async function openCourse(code) {
   renderLessonGroups();
   rerenderCurrentLesson = () => showLesson(currentLesson ? currentLesson.number : 1);
   showLesson(1);
+  renderQuickTrain(c);
   if (kids) renderKidsGames(c);
   document.getElementById('autospeak-toggle').addEventListener('change', e => {
     autoSpeak = e.target.checked;
@@ -3210,3 +3212,147 @@ function advanceKidsComplete() {
       </div>`;
   } else nextKidsComplete();
 }
+
+// ---------- Treino rápido (lições curtas, adultos e Kids) ----------
+// Exercícios curtos de tocar/ouvir/montar, com barra de progresso e XP.
+// Sem assinatura: 1 treino grátis de amostra por curso; depois, o botão
+// leva ao checkout existente. Com assinatura: treino liberado.
+const QT_DATA = {
+  en: [['👋','hello','olá','Hello, I am learning English','Olá, estou aprendendo inglês'],['🙏','thank you','obrigado','Thank you very much','Muito obrigado'],['💧','water','água','I drink water','Eu bebo água'],['🏠','house','casa','This is my house','Esta é minha casa'],['🤝','friend','amigo','You are my friend','Você é meu amigo'],['🌅','good morning','bom dia','Good morning, friend','Bom dia, amigo'],['📚','book','livro','I read a book','Eu leio um livro'],['😊','happy','feliz','I am happy today','Estou feliz hoje']],
+  es: [['👋','hola','olá','Hola, aprendo español','Olá, aprendo espanhol'],['🙏','gracias','obrigado','Muchas gracias','Muito obrigado'],['💧','agua','água','Bebo agua','Bebo água'],['🏠','casa','casa','Esta es mi casa','Esta é minha casa'],['🤝','amigo','amigo','Eres mi amigo','Você é meu amigo'],['🌅','buenos días','bom dia','Buenos días, amigo','Bom dia, amigo'],['📚','libro','livro','Leo un libro','Leio um livro'],['😊','feliz','feliz','Estoy feliz hoy','Estou feliz hoje']],
+  enk: [['🍎','apple','maçã','I like an apple','Eu gosto de maçãs'],['🐶','dog','cachorro','The dog is happy','O cachorro está feliz'],['🐱','cat','gato','The cat is small','O gato é pequeno'],['🔴','red','vermelho','The ball is red','A bola é vermelha'],['🔵','blue','azul','The sky is blue','O céu é azul'],['☀️','sun','sol','The sun is big','O sol é grande'],['🏠','house','casa','This is my house','Esta é minha casa'],['⚽','ball','bola','I play with the ball','Eu brinco com a bola']],
+  esk: [['🍎','manzana','maçã','Me gusta la manzana','Eu gosto da maçã'],['🐶','perro','cachorro','El perro está feliz','O cachorro está feliz'],['🐱','gato','gato','El gato es pequeño','O gato é pequeno'],['🔴','rojo','vermelho','La pelota es roja','A bola é vermelha'],['🔵','azul','azul','El cielo es azul','O céu é azul'],['☀️','sol','sol','El sol es grande','O sol é grande'],['🏠','casa','casa','Esta es mi casa','Esta é minha casa'],['⚽','pelota','bola','Juego con la pelota','Eu brinco com a bola']],
+  pt: [['👋','olá','olá','Olá, estou aprendendo português','Olá, estou aprendendo português'],['🙏','obrigado','obrigado','Muito obrigado','Muito obrigado'],['💧','água','água','Eu bebo água','Eu bebo água'],['🏠','casa','casa','Esta é minha casa','Esta é minha casa'],['🤝','amigo','amigo','Você é meu amigo','Você é meu amigo'],['🌅','bom dia','bom dia','Bom dia, amigo','Bom dia, amigo'],['📚','livro','livro','Eu leio um livro','Eu leio um livro'],['😊','feliz','feliz','Estou feliz hoje','Estou feliz hoje']],
+  fr: [['👋','bonjour','olá','Bonjour, j\u2019apprends le français','Olá, aprendo francês'],['🙏','merci','obrigado','Merci beaucoup','Muito obrigado'],['💧','eau','água','Je bois de l\u2019eau','Eu bebo água'],['🏠','maison','casa','C\u2019est ma maison','Esta é minha casa'],['🤝','ami','amigo','Tu es mon ami','Você é meu amigo'],['🌅','matin','manhã','Bonjour ce matin','Bom dia esta manhã'],['📚','livre','livro','Je lis un livre','Eu leio um livro'],['😊','heureux','feliz','Je suis heureux','Estou feliz']],
+  uk: [['👋','привіт','olá','Привіт, я вчу українську','Olá, aprendo ucraniano'],['🙏','дякую','obrigado','Дуже дякую','Muito obrigado'],['💧','вода','água','Я п\u2019ю воду','Eu bebo água'],['🏠','дім','casa','Це мій дім','Esta é minha casa'],['🤝','друг','amigo','Ти мій друг','Você é meu amigo'],['🌅','доброго ранку','bom dia','Доброго ранку, друже','Bom dia, amigo'],['📚','книга','livro','Я читаю книгу','Eu leio um livro'],['😊','щасливий','feliz','Я щасливий сьогодні','Estou feliz hoje']],
+  de: [['👋','Hallo','olá','Hallo, ich lerne Deutsch','Olá, aprendo alemão'],['🙏','danke','obrigado','Vielen Dank','Muito obrigado'],['💧','Wasser','água','Ich trinke Wasser','Eu bebo água'],['🏠','Haus','casa','Das ist mein Haus','Esta é minha casa'],['🤝','Freund','amigo','Du bist mein Freund','Você é meu amigo'],['🌅','Guten Morgen','bom dia','Guten Morgen, Freund','Bom dia, amigo'],['📚','Buch','livro','Ich lese ein Buch','Eu leio um livro'],['😊','glücklich','feliz','Ich bin heute glücklich','Estou feliz hoje']],
+  ar: [['👋','مرحبا','olá','مرحبا، أنا أتعلم العربية','Olá, aprendo árabe'],['🙏','شكرا','obrigado','شكرا جزيلا','Muito obrigado'],['💧','ماء','água','أشرب الماء','Eu bebo água'],['🏠','بيت','casa','هذا بيتي','Esta é minha casa'],['🤝','صديق','amigo','أنت صديقي','Você é meu amigo'],['🌅','صباح الخير','bom dia','صباح الخير يا صديقي','Bom dia, amigo'],['📚','كتاب','livro','أقرأ كتابا','Eu leio um livro'],['😊','سعيد','feliz','أنا سعيد اليوم','Estou feliz hoje']],
+  ja: [['👋','こんにちは','olá','私は 日本語を 勉強します','Aprendo japonês'],['🙏','ありがとう','obrigado','ありがとう ございます','Muito obrigado'],['💧','水','água','水を 飲みます','Eu bebo água'],['🏠','家','casa','これは 私の 家です','Esta é minha casa'],['🤝','友だち','amigo','あなたは 私の 友だちです','Você é meu amigo'],['🌅','おはよう','bom dia','おはよう、友だち','Bom dia, amigo'],['📚','本','livro','本を 読みます','Eu leio um livro'],['😊','うれしい','feliz','今日は うれしいです','Estou feliz hoje']]
+};
+let qt = null;
+function qtItems() { return (QT_DATA[currentCourse && currentCourse.code] || QT_DATA.en).map(a => ({ emoji: a[0], word: a[1], pt: a[2], phrase: a[3], phrasePt: a[4] })); }
+function qtShuffle(a) { const x = a.slice(); for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; }
+function qtSpeak(t) { if (currentCourse) speak(t, currentCourse.lang, currentCourse.characterGender); }
+function qtFreeUsed() { try { return localStorage.getItem('lingoup_qt_free_' + currentCourse.code) === '1'; } catch { return false; } }
+function renderQuickTrain(c) {
+  const box = document.getElementById('quick-train');
+  if (!box) return;
+  const kids = isKidsCourse(c);
+  box.innerHTML = `<section class="qt-section${kids ? ' qt-kids' : ''}">
+    <h3>⚡ Treino rápido</h3>
+    <p class="muted">${kids ? 'Exercícios curtinhos e divertidos para aprender brincando, com XP ⭐' : 'Exercícios curtos de poucos minutos: traduzir, ouvir, montar frases e combinar pares — com XP a cada acerto.'}</p>
+    <div id="qt-area"><button type="button" class="btn primary qt-start" onclick="startQuickTrain()">⚡ Começar o treino rápido${courseAccess ? '' : ' grátis'}</button>
+    ${courseAccess ? '' : '<p class="muted">Amostra grátis depois da 1ª lição. Para treinar sempre e liberar as Lições 2 a 30, assine.</p>'}</div>
+  </section>`;
+}
+function startQuickTrain() {
+  if (!currentCourse) return;
+  if (!courseAccess && qtFreeUsed()) {
+    document.getElementById('qt-area').innerHTML = `<div class="qt-box"><p class="qt-msg">⭐ Você já fez o treino rápido grátis de ${esc(currentCourse.name)}!</p><p>Assine para treinar sempre e continuar da Lição 2 em diante: <strong>R$ 19,90/mês</strong> só este curso ou <strong>R$ 29,90/mês</strong> todos os 10 cursos.</p><p><button type="button" class="btn primary" onclick="openLesson2Checkout()">Assinar para continuar →</button></p></div>`;
+    return;
+  }
+  const items = qtShuffle(qtItems());
+  const types = ['choose', 'listen', 'build', 'gap', 'match', 'choose', 'listen', 'build'];
+  qt = { step: 0, xp: 0, total: types.length, types, items, answered: false, built: [], matchSel: null, matched: new Set() };
+  drawQuickTrain();
+}
+function qtProgressHTML() {
+  const pct = Math.round(qt.step / qt.total * 100);
+  return `<div class="qt-top"><span>⚡ ${qt.xp} XP</span><div class="qt-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pct}%"></span></div><span>${qt.step + 1}/${qt.total}</span></div>`;
+}
+function qtOptions(item) { return qtShuffle([item, ...qtShuffle(qtItems().filter(x => x.word !== item.word)).slice(0, 2)]); }
+function drawQuickTrain(msg) {
+  const area = document.getElementById('qt-area');
+  if (!area || !qt) return;
+  const kids = isKidsCourse(currentCourse);
+  if (qt.step >= qt.total) {
+    if (!courseAccess) { try { localStorage.setItem('lingoup_qt_free_' + currentCourse.code, '1'); } catch {} }
+    area.innerHTML = `<div class="qt-box qt-final"><p class="qt-big">🎉</p><h4>Treino concluído!</h4><p class="qt-msg">Você ganhou <strong>${qt.xp} XP</strong> ⭐ Muito bem!</p>
+      ${courseAccess ? '<p><button type="button" class="btn primary" onclick="startQuickTrain()">🔄 Treinar de novo</button></p>' : `<p>Continue aprendendo ${esc(currentCourse.name)} da Lição 2 em diante: <strong>R$ 19,90/mês</strong> só este curso ou <strong>R$ 29,90/mês</strong> todos os 10 cursos.</p><p><button type="button" class="btn primary" onclick="openLesson2Checkout()">Assinar para continuar →</button></p>`}</div>`;
+    return;
+  }
+  const type = qt.types[qt.step];
+  const item = qt.items[qt.step % qt.items.length];
+  qt.item = item; qt.answered = false; qt.built = []; qt.matchSel = null;
+  let body = '';
+  if (type === 'choose') {
+    qt.options = qtOptions(item);
+    body = `<p class="qt-question">${kids ? item.emoji + ' ' : ''}Como se diz “${esc(item.pt)}” em ${esc(currentCourse.name)}?</p>
+      <div class="qt-options">${qt.options.map(o => `<button type="button" class="qt-option" onclick="answerQuickTrain('${o.word.replace(/'/g, "\\'")}')">${esc(o.word)}</button>`).join('')}</div>`;
+  } else if (type === 'listen') {
+    qt.options = qtOptions(item);
+    body = `<p class="qt-question">🎧 Ouça e toque na palavra certa</p>
+      <p><button type="button" class="btn outline qt-listen" onclick="qtSpeak('${item.word.replace(/'/g, "\\'")}')">🔊 Ouvir</button></p>
+      <div class="qt-options">${qt.options.map(o => `<button type="button" class="qt-option" onclick="answerQuickTrain('${o.word.replace(/'/g, "\\'")}')">${kids ? o.emoji + ' ' : ''}${esc(o.word)}</button>`).join('')}</div>`;
+    setTimeout(() => qtSpeak(item.word), 350);
+  } else if (type === 'build') {
+    qt.blocks = qtShuffle(item.phrase.split(' '));
+    body = `<p class="qt-question">🧩 Monte a frase: “${esc(item.phrasePt)}”</p>
+      <p class="qt-built" id="qt-built">Toque nas palavras na ordem certa</p>
+      <div class="qt-blocks">${qt.blocks.map((b, i) => `<button type="button" class="qt-block" id="qt-block-${i}" onclick="tapQuickBlock(${i})">${esc(b)}</button>`).join('')}</div>
+      <p><button type="button" class="btn outline" onclick="drawQuickTrain()">↩️ Recomeçar a frase</button></p>`;
+  } else if (type === 'gap') {
+    qt.options = qtOptions(item);
+    const gapPhrase = item.phrase.replace(new RegExp(item.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), '_____');
+    body = `<p class="qt-question">✏️ Complete: <strong dir="auto">${esc(gapPhrase === item.phrase ? item.phrase + ' — _____ (' + item.pt + ')' : gapPhrase)}</strong></p>
+      <div class="qt-options">${qt.options.map(o => `<button type="button" class="qt-option" onclick="answerQuickTrain('${o.word.replace(/'/g, "\\'")}')">${esc(o.word)}</button>`).join('')}</div>`;
+  } else if (type === 'match') {
+    qt.pairs = qtShuffle(qtItems()).slice(0, 3);
+    qt.matched = new Set();
+    const left = qtShuffle(qt.pairs), right = qtShuffle(qt.pairs);
+    body = `<p class="qt-question">🔗 Combine os pares</p><div class="qt-match">
+      <div>${left.map(o => `<button type="button" class="qt-option" data-qt-left="${esc(o.word)}" onclick="tapQuickMatch('left','${o.word.replace(/'/g, "\\'")}')">${kids ? o.emoji + ' ' : ''}${esc(o.word)}</button>`).join('')}</div>
+      <div>${right.map(o => `<button type="button" class="qt-option" data-qt-right="${esc(o.word)}" onclick="tapQuickMatch('right','${o.word.replace(/'/g, "\\'")}')">${esc(o.pt)}</button>`).join('')}</div></div>`;
+  }
+  area.innerHTML = `<div class="qt-box">${qtProgressHTML()}${body}<p class="qt-msg" id="qt-msg">${msg || ''}</p></div>`;
+}
+function qtFeedback(ok, rightText) {
+  qt.answered = true;
+  if (ok) qt.xp += 10;
+  const area = document.getElementById('qt-area');
+  const msg = document.getElementById('qt-msg');
+  if (msg) msg.innerHTML = ok ? '🎉 Correto! +10 XP' : `Boa tentativa! A resposta certa é: <strong dir="auto">${esc(rightText)}</strong> 💪`;
+  if (area) area.querySelectorAll('.qt-option,.qt-block').forEach(b => { b.disabled = true; });
+  const box = area && area.querySelector('.qt-box');
+  if (box) box.insertAdjacentHTML('beforeend', `<p><button type="button" class="btn primary" onclick="nextQuickTrain()">${qt.step + 1 >= qt.total ? 'Ver meu XP ⭐' : 'Continuar →'}</button></p>`);
+  const top = area && area.querySelector('.qt-top span');
+  if (top) top.textContent = '⚡ ' + qt.xp + ' XP';
+}
+function answerQuickTrain(word) {
+  if (!qt || qt.answered) return;
+  const ok = word === qt.item.word;
+  qtSpeak(qt.item.word);
+  qtFeedback(ok, qt.item.word);
+}
+function tapQuickBlock(i) {
+  if (!qt || qt.answered) return;
+  const btn = document.getElementById('qt-block-' + i);
+  if (!btn || btn.disabled) return;
+  btn.disabled = true; btn.classList.add('used');
+  qt.built.push(qt.blocks[i]);
+  const built = document.getElementById('qt-built');
+  if (built) built.textContent = qt.built.join(' ');
+  if (qt.built.length === qt.blocks.length) {
+    const ok = qt.built.join(' ') === qt.item.phrase;
+    qtSpeak(qt.item.phrase);
+    qtFeedback(ok, qt.item.phrase);
+  }
+}
+function tapQuickMatch(side, word) {
+  if (!qt || qt.answered || qt.matched.has(word)) return;
+  if (!qt.matchSel || qt.matchSel.side === side) { qt.matchSel = { side, word }; return; }
+  if (qt.matchSel.word === word) {
+    qt.matched.add(word); qt.xp += 10; qtSpeak(word);
+    document.querySelectorAll(`[data-qt-left="${CSS.escape(word)}"],[data-qt-right="${CSS.escape(word)}"]`).forEach(b => { b.disabled = true; b.classList.add('done'); });
+    const msg = document.getElementById('qt-msg');
+    if (msg) msg.textContent = '🎉 Par certo! +10 XP';
+    const top = document.querySelector('#qt-area .qt-top span');
+    if (top) top.textContent = '⚡ ' + qt.xp + ' XP';
+    if (qt.matched.size === qt.pairs.length) { qt.answered = true; const box = document.querySelector('#qt-area .qt-box'); if (box) box.insertAdjacentHTML('beforeend', `<p><button type="button" class="btn primary" onclick="nextQuickTrain()">${qt.step + 1 >= qt.total ? 'Ver meu XP ⭐' : 'Continuar →'}</button></p>`); }
+  } else {
+    const msg = document.getElementById('qt-msg');
+    if (msg) msg.textContent = 'Quase! Tente outro par 💪';
+  }
+  qt.matchSel = null;
+}
+function nextQuickTrain() { if (!qt) return; qt.step++; drawQuickTrain(); }
