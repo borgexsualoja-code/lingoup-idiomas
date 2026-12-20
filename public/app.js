@@ -317,6 +317,25 @@ function normalizeClientAnswer(s) {
     .replace(/[^\p{L}\p{N}\s]/gu, '')
     .replace(/\s+/g, ' ').trim();
 }
+// CTA de pagamento ao fim da 1ª lição grátis (todos os cursos, adultos
+// e Kids): sem assinatura, o aluno sempre vê como pagar para continuar.
+// O botão abre a Lição 2 travada, onde fica o checkout existente
+// (Asaas Pix/crédito/débito) com este curso já pré-selecionado.
+function lesson1PayCTAHTML() {
+  if (!currentCourse || courseAccess) return '';
+  return `<div class="lesson1-pay-cta">
+    <p>🎉 <strong>Você terminou a 1ª lição grátis de ${esc(currentCourse.name)}!</strong><br>
+    Para continuar da Lição 2 em diante, assine: <strong>R$ 19,90/mês</strong> só este curso ou <strong>R$ 29,90/mês</strong> todos os 10 cursos — Pix, cartão de crédito ou débito.</p>
+    <p><button type="button" class="btn primary lesson1-pay-btn" onclick="openLesson2Checkout()">Assinar para continuar →</button></p>
+    ${token ? '' : '<p class="muted">Você cria sua conta grátis na hora de assinar, para salvar seu progresso.</p>'}
+  </div>`;
+}
+function openLesson2Checkout() {
+  pendingPlan = 'single'; // plano de um curso, com este curso pré-selecionado
+  if (typeof openLessonGlobal === 'function') openLessonGlobal(2);
+  const area = document.getElementById('lesson-area');
+  if (area) area.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 // Corrige o treino da lição na tela: mostra ✅ ou ❌ em cada pergunta e,
 // quando erra, mostra a resposta certa (inclusive nas digitadas).
 function checkLessonQuiz() {
@@ -354,6 +373,17 @@ function checkLessonQuiz() {
         + 'Você já consegue se apresentar em ' + esc(langName) + '! Assim que o pagamento for confirmado, todas as 30 lições abrem automaticamente para você.';
       msg.after(banner);
       recordPerfectQuiz();
+    }
+    // Terminou o treino da 1ª lição grátis sem assinatura: mostra na
+    // hora a opção de pagar para continuar (antes só havia texto, sem
+    // botão — o aluno terminava e não via como assinar).
+    if (currentLesson.number === 1 && !courseAccess) {
+      document.querySelectorAll('.lesson1-pay-cta-dynamic').forEach(b => b.remove());
+      const cta = document.createElement('div');
+      cta.className = 'lesson1-pay-cta-dynamic';
+      cta.innerHTML = lesson1PayCTAHTML();
+      msg.after(cta);
+      cta.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
   }
 }
@@ -990,7 +1020,8 @@ async function openCourse(code) {
         : `<div class="quiz-q"><p><strong>${i + 1}.</strong> ${q.question}</p>${q.options.map((o, j) => `<label class="exam-opt"><input type="radio" name="quiz-q${i}" value="${j}"> ${o}</label>`).join('')}<p class="quiz-feedback" id="quiz-f${i}"></p></div>`).join('')}
       <p><button class="btn outline" onclick="checkLessonQuiz()">Verificar respostas</button></p>
       <p><button class="btn primary" onclick="completeLesson('${c.code}', '${lesson.id}')">Concluir lição e salvar progresso</button></p>
-      <p id="lesson-msg" class="msg"></p>`;
+      <p id="lesson-msg" class="msg"></p>
+      ${lesson.number === 1 ? lesson1PayCTAHTML() : ''}`;
     // Tocar na lição leva direto a ela: rola até o conteúdo, em vez de
     // deixar o aluno parado na lista de lições.
     scrollToLessonPart('lesson-area');
@@ -1090,7 +1121,19 @@ async function openCourse(code) {
   $('course-detail').scrollIntoView();
 }
 async function completeLesson(courseCode, lessonId) {
-  if (!token) { const m = $('lesson-msg'); m.textContent = 'Faça login ou crie sua conta grátis para salvar seu progresso.'; m.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  if (!token) {
+    const m = $('lesson-msg');
+    // Sem login, concluir a 1ª lição grátis também mostra como pagar
+    // para continuar (o checkout pede a conta grátis antes de pagar).
+    if (currentLesson && currentLesson.number === 1 && !courseAccess) {
+      m.innerHTML = '🎉 <strong>Você terminou a 1ª lição grátis!</strong> Crie sua conta grátis para salvar seu progresso e assine para continuar da Lição 2 em diante.'
+        + lesson1PayCTAHTML();
+    } else {
+      m.textContent = 'Faça login ou crie sua conta grátis para salvar seu progresso.';
+    }
+    m.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
   if (currentLesson && currentLesson.number > 1 && !courseAccess) { $('lesson-msg').textContent = 'Esta lição é paga. Assine para continuar estudando.'; return; }
   const finishedNumber = currentLesson ? currentLesson.number : 0;
   const before = await loadStudyStats();
@@ -1108,13 +1151,10 @@ async function completeLesson(courseCode, lessonId) {
   // planos e o Pix. A Lição 2 continua trancada até assinar.
   if (finishedNumber === 1 && currentCourse && !courseAccess) {
     const msgEl = $('lesson-msg');
-    msgEl.innerHTML = `🎉 <strong>Parabéns! Você já consegue se apresentar em ${currentCourse.name}!</strong><br>Na Lição 2 você vai falar da sua família, pedir comida e fazer sua primeira conversa completa — e ainda faltam 29 lições até o certificado. <button id="lesson1-continue" class="btn primary">Quero continuar — ver a Lição 2 →</button>${gainLine ? `<p class="study-stats-line">${gainLine}</p>` : ''}`;
-    const btn = document.getElementById('lesson1-continue');
-    if (btn) btn.addEventListener('click', () => {
-      if (typeof openLessonGlobal === 'function') openLessonGlobal(2);
-      const area = document.getElementById('lesson-area');
-      if (area) area.scrollIntoView();
-    });
+    msgEl.innerHTML = `🎉 <strong>Parabéns! Você já consegue se apresentar em ${currentCourse.name}!</strong><br>Na Lição 2 você vai falar da sua família, pedir comida e fazer sua primeira conversa completa — e ainda faltam 29 lições até o certificado.`
+      + lesson1PayCTAHTML()
+      + `${gainLine ? `<p class="study-stats-line">${gainLine}</p>` : ''}`;
+    msgEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
   } else if (finishedNumber >= 30) {
     // Última lição: celebração + prova do Avançado no lugar da
     // "lição 31" — não existe lição depois da 30. O botão abre a prova
