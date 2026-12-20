@@ -912,16 +912,16 @@ async function openCourse(code) {
         <div class="vc-header-info"><strong>${c.character}</strong><span class="vc-online">Online — Professor${c.characterGender === 'male' ? '' : 'a'} de ${c.name}</span></div>
         <span class="vc-icons" title="Videochamada com o professor">📹 🎙️</span>
       </div>
-      <div id="vc-screen" class="vc-screen">
-        <div id="chat-avatar" class="vc-avatar" title="Professor${c.characterGender === 'male' ? '' : 'a'} — ${c.character}" style="position:relative;display:block;width:min(180px,60vw);aspect-ratio:1/1;height:auto;margin:0 auto;border-radius:50%;overflow:hidden;flex:none;background:#0a5c5b">
-          <img src="/teachers/${c.character.toLowerCase()}.jpg" alt="Rosto do professor ${c.character}" style="position:absolute;inset:0;width:100%;height:100%;max-width:none;min-width:0;object-fit:cover;object-position:center 30%;display:block;margin:0;transform:none" onerror="this.style.display='none'">
+      <div id="vc-screen" class="vc-screen" style="position:relative;display:block;width:100%;aspect-ratio:16/10;min-height:300px;max-height:520px;overflow:hidden;padding:0;background:#0b1220;color:#fff;text-align:left">
+        <img class="vc-main-img" src="/teachers/${c.character.toLowerCase()}.jpg" alt="Professor${c.characterGender === 'male' ? '' : 'a'} ${c.character} na videochamada" style="position:absolute;inset:0;width:100%;height:100%;max-width:none;min-width:0;object-fit:cover;object-position:center 28%;display:block;margin:0;transform:none;animation:none" onerror="this.style.display='none'">
+        <div aria-hidden="true" style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,18,32,0) 55%,rgba(11,18,32,.82) 100%);pointer-events:none"></div>
+        <div class="vc-main-info" style="position:absolute;left:16px;bottom:14px;right:140px;z-index:2">
+          <div class="vc-teacher-name" style="font-size:24px;font-weight:800;line-height:1.15;text-shadow:0 2px 8px rgba(0,0,0,.6)">${c.flag} ${c.character}</div>
+          <div class="vc-teacher-sub" style="font-size:14px;color:#e0f2f1;text-shadow:0 1px 6px rgba(0,0,0,.7)">Professor${c.characterGender === 'male' ? '' : 'a'} de ${c.name} • voz ${genderLabel} • ${c.city}</div>
+          <div class="vc-waves" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+          <span id="chat-speaking" class="speaking hidden">🎙️ ${c.character} está falando...</span>
         </div>
-        <div class="vc-teacher-name">${c.character}</div>
-        <div class="vc-teacher-sub">Professor${c.characterGender === 'male' ? '' : 'a'} de ${c.name} • voz ${genderLabel} • ${c.city}</div>
-        <div class="vc-flag">${c.flag}</div>
-        <div class="vc-waves" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
-        <span id="chat-speaking" class="speaking hidden">🎙️ ${c.character} está falando...</span>
-        <div class="vc-selfview">
+        <div class="vc-selfview" style="position:absolute;right:12px;bottom:12px;width:110px;height:82px;z-index:3">
           <video id="vc-self-video" autoplay muted playsinline class="hidden"></video>
           <span id="vc-self-placeholder" class="vc-self-placeholder">📷 Você</span>
           <span class="vc-self-label">Você</span>
@@ -2458,7 +2458,7 @@ document.querySelectorAll('[data-gift-plan]').forEach(b => b.addEventListener('c
 // Aparece ao rolar a página inicial (só no celular, pelo CSS) e leva
 // aos cursos para a 1ª lição grátis. Some dentro do curso
 // (course-mode), quando o checkout está na tela, com teclado/formulário
-// em uso e com a Assistente IA aberta. Enquanto a
+// em uso e com o Lingo Assistente aberto. Enquanto a
 // página inicial está rolada, os botões flutuantes sobem
 // (body.sticky-cta-space) para o CTA não cobrir nenhum deles.
 (function setupStickyStartCta() {
@@ -2678,10 +2678,10 @@ loadCourses().then(() => {
   }).catch(err => { $('course-detail').innerHTML = '<p>' + err.message + '</p>'; });
 }).catch(err => { $('course-list').innerHTML = '<p>' + err.message + '</p>'; });
 
-// ---------- Assistente IA da escola (chat dentro do site) ----------
+// ---------- Lingo Assistente da escola (chat dentro do site) ----------
 // Não é WhatsApp: não usa telefone e não fala com uma pessoa real.
-// É o chat da Assistente IA DENTRO do site, que fala
-// com a Assistente IA da escola pelo MESMO endpoint do chat com o
+// É o chat do Lingo Assistente DENTRO do site, que fala
+// com o Lingo Assistente da escola pelo MESMO endpoint do chat com o
 // professor (POST /api/chat), já existente no servidor. Se o visitante
 // está com um curso aberto (inclusive na nova aba do curso), a conversa
 // usa o professor daquele idioma; sem curso aberto, usa o curso de
@@ -2689,14 +2689,57 @@ loadCourses().then(() => {
 let waMessages = [];
 let waBusy = false;
 let waGreeted = false;
-function waCourseCode() { return (typeof currentCourse !== 'undefined' && currentCourse) ? currentCourse.code : 'pt'; }
+let waLang = null; // idioma escolhido para conversar com o Lingo
+const WA_LANGS = [
+  { code:'en',  flag:'🇺🇸', name:'Inglês',        speech:'en-US', hello:'Hello! 👋 I am Lingo, your friend at LINGOUP IDIOMAS. Let’s talk in English! How are you today?', help:'(Se travar, pode escrever em português que eu te ajudo. Toque em 🔊 para ouvir minha frase.)' },
+  { code:'es',  flag:'🇪🇸', name:'Espanhol',      speech:'es-ES', hello:'¡Hola! 👋 Soy Lingo, tu amigo de LINGOUP IDIOMAS. ¡Vamos a hablar en español! ¿Cómo estás hoy?', help:'(Se travar, pode escrever em português que eu te ajudo. Toque em 🔊 para ouvir minha frase.)' },
+  { code:'pt',  flag:'🇧🇷', name:'Português',     speech:'pt-BR', hello:'Olá! 👋 Eu sou o Lingo, seu amigo da LINGOUP IDIOMAS. Vamos conversar em português! Como você está hoje?', help:'(Toque em 🔊 para ouvir minha frase.)' },
+  { code:'fr',  flag:'🇫🇷', name:'Francês',       speech:'fr-FR', hello:'Bonjour ! 👋 Je suis Lingo, ton ami de LINGOUP IDIOMAS. Parlons en français ! Comment vas-tu aujourd’hui ?', help:'(Se travar, pode escrever em português que eu te ajudo. Toque em 🔊 para ouvir minha frase.)' },
+  { code:'uk',  flag:'🇺🇦', name:'Ucraniano',     speech:'uk-UA', hello:'Привіт! 👋 Я Лінго, твій друг із LINGOUP IDIOMAS. Поговорімо українською! Як справи сьогодні?', help:'(Se travar, pode escrever em português que eu te ajudo. Toque em 🔊 para ouvir minha frase.)' },
+  { code:'de',  flag:'🇩🇪', name:'Alemão',        speech:'de-DE', hello:'Hallo! 👋 Ich bin Lingo, dein Freund von LINGOUP IDIOMAS. Sprechen wir Deutsch! Wie geht es dir heute?', help:'(Se travar, pode escrever em português que eu te ajudo. Toque em 🔊 para ouvir minha frase.)' },
+  { code:'ar',  flag:'🇸🇦', name:'Árabe',         speech:'ar-SA', hello:'مرحبًا! 👋 أنا لينغو، صديقك في LINGOUP IDIOMAS. لنتحدث بالعربية! كيف حالك اليوم؟', help:'(Se travar, pode escrever em português que eu te ajudo. Toque em 🔊 para ouvir minha frase.)' },
+  { code:'ja',  flag:'🇯🇵', name:'Japonês',       speech:'ja-JP', hello:'こんにちは！👋 LINGOUP IDIOMASのリンゴだよ。日本語で話そう！今日は元気？', help:'(Se travar, pode escrever em português que eu te ajudo. Toque em 🔊 para ouvir minha frase.)' },
+  { code:'enk', flag:'🇺🇸', name:'Inglês Kids',   speech:'en-US', hello:'Hello, friend! 👋 I am Lingo! Let’s play and talk in English! 🎮 What is your name?', help:'(Para crianças de 3 a 10 anos. Se travar, pode escrever em português. Toque em 🔊 para ouvir.)' },
+  { code:'esk', flag:'🇪🇸', name:'Espanhol Kids', speech:'es-ES', hello:'¡Hola, amigo! 👋 ¡Soy Lingo! ¡Vamos a jugar y hablar en español! 🎮 ¿Cómo te llamas?', help:'(Para crianças de 3 a 10 anos. Se travar, pode escrever em português. Toque em 🔊 para ouvir.)' },
+];
+function waLangInfo(){ return WA_LANGS.find(l => l.code === waLang) || null; }
+function waShowLangPicker(){
+  const box = $('wa-box'); if (!box) return;
+  const wrap = document.createElement('div');
+  wrap.className = 'wa-lang-picker';
+  wrap.innerHTML = '<p class="wa-lang-title">🌍 Em qual idioma você quer conversar comigo?</p>';
+  const grid = document.createElement('div'); grid.className = 'wa-lang-grid';
+  WA_LANGS.forEach(l => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'wa-lang-btn' + (waLang === l.code ? ' active' : '');
+    b.textContent = l.flag + ' ' + l.name;
+    b.addEventListener('click', () => waChooseLang(l.code));
+    grid.appendChild(b);
+  });
+  wrap.appendChild(grid);
+  box.appendChild(wrap);
+  box.scrollTop = box.scrollHeight;
+}
+function waChooseLang(code){
+  waLang = code;
+  const info = waLangInfo(); if (!info) return;
+  document.querySelectorAll('.wa-lang-picker').forEach(el => el.remove());
+  const sub = document.querySelector('.wa-online');
+  if (sub) sub.textContent = 'Online • conversando em ' + info.name + ' ' + info.flag;
+  const input = $('wa-input');
+  if (input) input.placeholder = 'Converse com o Lingo em ' + info.name + '...';
+  waMessages.push({ role:'char', text: info.hello });
+  waAddMessage('char', info.hello, info.help, null);
+  if (input) input.focus();
+}
+function waCourseCode() { return waLang || ((typeof currentCourse !== 'undefined' && currentCourse) ? currentCourse.code : 'pt'); }
 function waAddMessage(role, text, translation, correction) {
   const box = $('wa-box');
   if (!box) return null;
   const msg = document.createElement('div');
   msg.className = 'wa-msg ' + (role === 'user' ? 'wa-user' : 'wa-ai');
   const who = document.createElement('strong');
-  who.textContent = role === 'user' ? 'Você' : 'Assistente IA';
+  who.textContent = role === 'user' ? 'Você' : 'Lingo 🤖';
   const body = document.createElement('div');
   body.textContent = text;
   msg.appendChild(who);
@@ -2713,6 +2756,14 @@ function waAddMessage(role, text, translation, correction) {
     corr.textContent = '✏️ Correção: ' + correction;
     msg.appendChild(corr);
   }
+  if (role !== 'user' && waLangInfo()) {
+    const sb = document.createElement('button');
+    sb.type = 'button'; sb.className = 'wa-speak-btn'; sb.textContent = '🔊 Ouvir';
+    sb.setAttribute('aria-label', 'Ouvir a frase do Lingo');
+    const speechLang = waLangInfo().speech;
+    sb.addEventListener('click', () => speak(text, speechLang));
+    msg.appendChild(sb);
+  }
   const time = document.createElement('span');
   time.className = 'wa-time';
   time.textContent = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
@@ -2727,7 +2778,7 @@ function waShowTyping() {
   const el = document.createElement('div');
   el.className = 'wa-msg wa-ai wa-typing';
   el.id = 'wa-typing';
-  el.setAttribute('aria-label', 'Assistente IA está digitando');
+  el.setAttribute('aria-label', 'Lingo Assistente está digitando');
   el.innerHTML = '<span class="wa-dot"></span><span class="wa-dot"></span><span class="wa-dot"></span>';
   box.appendChild(el);
   box.scrollTop = box.scrollHeight;
@@ -2758,13 +2809,18 @@ function waFaq(text) {
 async function waReply(studentText) {
   // Perguntas sobre a ESCOLA (preço, Pix, certificado, lição grátis):
   // no modo guiado o endpoint responderia com uma frase da lição, e não
-  // com o preço — então a assistente responde direto, com os dados reais
+  // com o preço — então o Lingo Assistente responde direto, com os dados reais
   // do site, sem fingir que entendeu texto livre. Perguntas de idioma
   // vão para o endpoint /api/chat, como a conversa com o professor.
   const faq = waFaq(studentText);
   if (faq) {
     waMessages.push({ role: 'char', text: faq });
     waAddMessage('char', faq, '', null);
+    return;
+  }
+  if (!waLang) {
+    waAddMessage('char', 'Antes de começarmos, escolha o idioma da nossa conversa 👇 (você pode trocar depois no botão 🌍 do topo)', '', null);
+    waShowLangPicker();
     return;
   }
   const typing = waShowTyping();
@@ -2782,10 +2838,10 @@ async function waReply(studentText) {
     const note = $('wa-mode-note');
     if (note) {
       if (out.mode === 'guided') {
-        note.textContent = '💬 ' + (out.note || 'Modo guiado: a assistente responde com frases das lições. O diálogo aberto com IA ainda não está ativado.');
+        note.textContent = '💬 ' + (out.note || 'O Lingo responde com frases das lições do idioma escolhido e te desafia a continuar.');
         note.classList.remove('hidden');
       } else {
-        note.textContent = '💬 Conversa aberta ativa: a assistente responde livremente e corrige seus erros.';
+        note.textContent = '💬 Conversa aberta ativa: o Lingo responde livremente no idioma escolhido e corrige seus erros com gentileza.';
         note.classList.remove('hidden');
       }
     }
@@ -2811,12 +2867,15 @@ function waToggle(open) {
   if (fab) fab.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
   if (willOpen && !waGreeted) {
     waGreeted = true;
-    waAddMessage('char', 'Olá! 👋 Sou a Assistente IA da LINGOUP IDIOMAS. Posso falar sobre os 10 cursos (8 idiomas, incluindo Inglês Kids e Espanhol Kids), os preços (R$ 19,90 um curso, R$ 29,90 todos os cursos), a 1ª lição grátis e o certificado. O que você quer saber?', '', null);
+    waAddMessage('char', 'Olá! 👋 Eu sou o Lingo, o mascote da LINGOUP IDIOMAS! Posso conversar com você em vários idiomas, ensinar frases, corrigir com carinho e também falar dos cursos, preços e da 1ª lição grátis.', '', null);
+    waShowLangPicker();
   }
   if (willOpen) { const input = $('wa-input'); if (input) input.focus(); }
 }
 $('wa-fab').addEventListener('click', () => waToggle());
 $('wa-close').addEventListener('click', () => waToggle(false));
+const waLangBtn = $('wa-lang-change');
+if (waLangBtn) waLangBtn.addEventListener('click', () => { waShowLangPicker(); });
 document.querySelectorAll('[data-wa-question]').forEach(chip => {
   chip.addEventListener('click', () => waSendText(chip.getAttribute('data-wa-question')));
 });

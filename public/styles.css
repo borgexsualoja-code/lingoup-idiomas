@@ -322,7 +322,7 @@ body.course-mode #back-to-top{display:block}
 #visit-counter.hidden{display:none}
 .pron{display:block;color:var(--teal-dark);font-size:.92rem;margin-top:2px}
 
-/* ---------- Assistente IA da escola (chat dentro do site) ----------
+/* ---------- Lingo Assistente da escola (chat dentro do site) ----------
    Visual profissional na identidade LINGOUP: teal + âmbar, sem
    verde/ícone de WhatsApp. Fica acima do botão de voltar ao topo. */
 #wa-fab{position:fixed;right:20px;bottom:100px;z-index:60;display:flex;align-items:center;gap:10px;padding:10px 18px 10px 12px;border:0;border-radius:999px;background:linear-gradient(135deg,var(--teal-dark),var(--teal));color:#fff;font:inherit;font-weight:700;font-size:.98rem;cursor:pointer;box-shadow:0 10px 28px rgba(10,92,91,.38);transition:transform .18s ease,box-shadow .18s ease}
@@ -814,7 +814,7 @@ body.course-mode #presente{display:none}
 }
 
 /* CTA fixo: só no celular. Fica embaixo, no centro; enquanto ele está
-   na página inicial rolada, Assistente IA, contador e voltar ao topo
+   na página inicial rolada, Lingo Assistente, contador e voltar ao topo
    sobem (body.sticky-cta-space) para nada ficar coberto. */
 #sticky-start-cta{display:none}
 @media (max-width:900px){
@@ -849,7 +849,7 @@ body.course-mode #presente{display:none}
 .vc-avatar-mini{overflow:hidden}
 .vc-avatar-mini img{width:100%;height:100%;object-fit:cover;object-position:center 20%}
 
-/* ---------- Mascote IA: Lingo (2026-12-20) ---------- */
+/* ---------- Lingo Assistente: mascote (2026-12-20) ---------- */
 .hero-photo{position:relative}
 .mascot-hero{position:absolute;left:12px;bottom:52px;display:flex;align-items:flex-end;gap:6px;pointer-events:none}
 .mascot-hero img{width:92px;height:auto;min-height:0;flex:none;object-fit:contain;filter:drop-shadow(0 8px 14px rgba(8,45,44,.35))}
@@ -1005,3 +1005,26 @@ body.course-mode #presente{display:none}
 .vc-avatar>img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;min-width:0!important;object-fit:cover!important;object-position:center 30%!important;display:block!important;margin:0!important;transform:none!important}
 .vc-avatar-mini{position:relative!important;display:block!important;width:40px!important;height:40px!important;border-radius:50%!important;overflow:hidden!important;flex:none!important}
 .vc-avatar-mini>img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;object-fit:cover!important;object-position:center 30%!important;display:block!important;margin:0!important;transform:none!important}
+
+/* Lingo multilíngue (2026-12-20): escolha de idioma no chat */
+.wa-lang-picker{clear:both;margin:0 0 12px 40px;padding:12px;border:1.5px solid var(--teal);border-radius:18px;border-bottom-left-radius:6px;background:var(--surface);box-shadow:0 2px 8px rgba(10,60,58,.07)}
+.wa-lang-title{margin:0 0 10px;font-weight:700;color:var(--teal-dark)}
+.wa-lang-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wa-lang-btn{border:1.5px solid var(--teal);background:var(--surface);color:var(--teal-dark);border-radius:12px;padding:10px 8px;font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;min-height:44px}
+.wa-lang-btn:hover,.wa-lang-btn.active{background:var(--teal);color:#fff}
+.wa-lang-btn:active{transform:scale(.97)}
+#wa-lang-change{border:none;background:transparent;font-size:1.15rem;cursor:pointer;padding:6px;border-radius:10px;line-height:1}
+.wa-speak-btn{display:block;margin-top:8px;border:1.5px solid var(--teal);background:var(--surface);color:var(--teal-dark);border-radius:999px;padding:5px 12px;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
+.wa-speak-btn:hover{background:var(--teal);color:#fff}
+@media(max-width:640px){.wa-lang-picker{margin-left:0}.wa-lang-grid{grid-template-columns:1fr 1fr}}
+
+/* Videochamada painel principal (2026-12-20): foto do professor
+   preenchendo o painel inteiro, como chamada de video de verdade.
+   Antes o painel (.vc-screen) era fundo escuro com circulo pequeno
+   dentro e a foto aparecia deslocada/ampliada a direita. */
+.vc-screen{position:relative!important;display:block!important;width:100%!important;aspect-ratio:16/10!important;min-height:300px!important;max-height:520px!important;overflow:hidden!important;padding:0!important;background:#0b1220!important;text-align:left!important}
+.vc-screen>.vc-main-img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;min-width:0!important;object-fit:cover!important;object-position:center 28%!important;display:block!important;margin:0!important;transform:none!important;animation:none!important}
+.vc-screen .vc-main-info{position:absolute!important;left:16px!important;bottom:14px!important;right:140px!important;z-index:2!important}
+.vc-screen .vc-selfview{position:absolute!important;right:12px!important;bottom:12px!important;z-index:3!important}
+.vc-screen.talking>.vc-main-img{transform:none!important;animation:none!important}
+@media(max-width:640px){.vc-screen{aspect-ratio:4/5!important;min-height:340px!important}.vc-screen>.vc-main-img{object-position:center 22%!important}.vc-screen .vc-main-info{right:112px!important}}

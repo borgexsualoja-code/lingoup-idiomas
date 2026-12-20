@@ -31,7 +31,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Public+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261220-6">
+<link rel="stylesheet" href="styles.css?v=20261220-9">
 <script type="application/ld+json"> {   "@context": "https://schema.org",   "@type": "EducationalOrganization",   "name": "LINGOUP IDIOMAS",   "url": "https://lingoupidiomas.com.br",   "logo": "https://lingoupidiomas.com.br/assets/icon-512.png",   "description": "Escola de idiomas 100% online com cursos do iniciante ao avançado e certificado de conclusão.",   "sameAs": ["https://www.instagram.com/lingoupidiomas"],   "areaServed": "BR",   "knowsLanguage": ["en", "es", "pt", "fr", "uk", "de", "ar", "ja"] } </script> </head>
 <body>
 <!-- Tema sazonal: Natal 2026 (remover esta faixa e o selo .xmas-badge após as festas) -->
@@ -86,7 +86,7 @@
         <div class="hero-photo">
           <img src="assets/hero.jpg" alt="Turma de alunos adultos sorrindo durante uma aula de idiomas">
           <div class="mascot-hero">
-            <img src="mascote-lingo.png" alt="Lingo, mascote IA da LINGOUP IDIOMAS, acenando">
+            <img src="mascote-lingo.png" alt="Lingo Assistente, mascote da LINGOUP IDIOMAS, acenando">
             <span>Oi! Eu sou o <b>Lingo</b> 🤖</span>
           </div>
           <figcaption>100% online: alunos de todas as idades estudando de onde estiverem, um dia de cada vez.</figcaption>
@@ -569,30 +569,31 @@
 
 <!-- CTA fixo do celular: aparece ao rolar a página inicial e leva aos
      cursos (1ª lição grátis). Some dentro do curso, no checkout, com
-     teclado/formulário em uso e com o painel da Assistente IA aberto.
+     teclado/formulário em uso e com o painel do Lingo Assistente aberto.
      Os botões flutuantes sobem para não cobrir. -->
 <button id="sticky-start-cta" type="button" aria-label="Começar grátis: escolher um curso e fazer a primeira lição grátis" aria-hidden="true" tabindex="-1">🎉 Começar grátis — 1ª lição grátis</button>
 <div id="visit-counter" class="hidden" title="Quantas pessoas já entraram no site">👥 <span id="visit-count">…</span> <span id="visit-count-label">pessoas já entraram no site</span></div>
 <button id="back-to-top" aria-label="Voltar ao topo" title="Voltar ao topo">↑</button>
-<!-- Assistente IA da escola: chat dentro do site (não é WhatsApp,
+<!-- Lingo Assistente da escola: chat dentro do site (não é WhatsApp,
      não usa telefone e não fala com uma pessoa real). -->
-<button id="wa-fab" type="button" aria-label="Falar com a Assistente IA da escola" aria-expanded="false" aria-controls="wa-panel" title="Falar com a Assistente IA da escola">
+<button id="wa-fab" type="button" aria-label="Falar com o Lingo Assistente da escola" aria-expanded="false" aria-controls="wa-panel" title="Falar com o Lingo Assistente da escola">
   <span class="ai-fab-icon" aria-hidden="true">
     <img class="ai-fab-mascot" src="mascote-lingo.png" alt="">
     <span class="ai-fab-dot"></span>
   </span>
-  <span class="ai-fab-label">Assistente IA</span>
+  <span class="ai-fab-label">Lingo Assistente</span>
 </button>
-<div id="wa-panel" class="hidden" role="dialog" aria-modal="false" aria-label="Chat com a Assistente IA da LINGOUP IDIOMAS">
+<div id="wa-panel" class="hidden" role="dialog" aria-modal="false" aria-label="Chat com o Lingo Assistente da LINGOUP IDIOMAS">
   <div class="wa-header">
-    <div class="wa-avatar"><img src="mascote-lingo.png" alt="Lingo, mascote IA da LINGOUP IDIOMAS"><span class="wa-presence" aria-hidden="true"></span></div>
+    <div class="wa-avatar"><img src="mascote-lingo.png" alt="Lingo Assistente, mascote da LINGOUP IDIOMAS"><span class="wa-presence" aria-hidden="true"></span></div>
     <div class="wa-header-info">
-      <strong>Lingo • Assistente IA <span class="wa-brand">LINGOUP IDIOMAS</span></strong>
+      <strong>Lingo Assistente <span class="wa-brand">LINGOUP IDIOMAS</span></strong>
       <span class="wa-online">Online • responde na hora</span>
     </div>
+    <button id="wa-lang-change" type="button" aria-label="Trocar o idioma da conversa" title="Trocar idioma">🌍</button>
     <button id="wa-close" type="button" aria-label="Fechar o chat" title="Fechar">✕</button>
   </div>
-  <p class="wa-ai-note"><span aria-hidden="true">✨</span> Você está falando com a <b>Assistente IA</b> da LINGOUP IDIOMAS — não é uma pessoa real.</p>
+  <p class="wa-ai-note"><span aria-hidden="true">✨</span> Você está falando com o <b>Lingo Assistente</b> da LINGOUP IDIOMAS — não é uma pessoa real.</p>
   <div id="wa-box" class="wa-box" aria-live="polite"></div>
   <p id="wa-mode-note" class="wa-mode-note hidden"></p>
   <div class="wa-suggestions" aria-label="Perguntas rápidas">
@@ -602,14 +603,14 @@
     <button type="button" class="wa-chip" data-wa-question="Tem certificado?">Tem certificado?</button>
   </div>
   <form id="wa-form">
-    <label class="wa-sr-only" for="wa-input">Escreva sua mensagem para a Assistente IA</label>
+    <label class="wa-sr-only" for="wa-input">Escreva sua mensagem para o Lingo Assistente</label>
     <input id="wa-input" placeholder="Pergunte sobre cursos, preços..." autocomplete="off" maxlength="500">
     <button class="wa-send" type="submit" aria-label="Enviar mensagem" title="Enviar">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg>
     </button>
   </form>
 </div>
-<script src="app.js?v=20261220-6"></script>
+<script src="app.js?v=20261220-9"></script>
   <script src="teacher-live.js" defer></script>
 </body>
 </html>
