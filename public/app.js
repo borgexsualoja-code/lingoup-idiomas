@@ -901,20 +901,20 @@ async function openCourse(code) {
     <p class="muted" id="lessons-note">Escolha a lição e estude as frases. A <strong>Lição 1 é grátis</strong> para experimentar${courseAccess ? '' : '; as lições 2 a 30 são pagas e aparecem com 🔒 até você assinar'}. No nível Avançado, o treino da lição também pede para você <strong>DIGITAR</strong> a resposta no idioma.</p>
     <div id="lesson-groups"></div>
     <div id="lesson-area"></div>
+    ${kids ? '<div id="kids-games"></div>' : ''}
     <h3 id="lesson-videocall">💬 Converse com ${c.character}</h3>
     <p class="muted">É como uma <strong>videochamada</strong> com ${c.character}, ${c.characterGender === 'male' ? 'seu professor' : 'sua professora'} de ${c.name}: ${c.characterGender === 'male' ? 'ele' : 'ela'} aparece na tela, como na foto, e conversa com você — responda <strong>falando no microfone</strong> ou <strong>digitando</strong>, como no WhatsApp. ${c.characterGender === 'male' ? 'Ele' : 'Ela'} responde falando em ${c.name}, corrige seus erros com carinho, faz perguntas para a conversa continuar e mostra a tradução em português abaixo.</p>
     <p id="chat-mode-note" class="chat-mode-note hidden"></p>
     <div id="chat-starters" class="chat-starters"></div>
     <div class="videocall">
       <div class="vc-header">
-        <div class="vc-avatar-mini"><img src="/teachers/${c.character.toLowerCase()}.jpg" alt="" onerror="this.parentNode.textContent='${c.flag}'"></div>
+        <div class="vc-avatar-mini" style="position:relative;width:40px;height:40px;border-radius:50%;overflow:hidden;flex:none;background:#fff"><img src="/teachers/${c.character.toLowerCase()}.jpg" alt="" style="position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:center 30%;display:block;margin:0;transform:none" onerror="this.parentNode.textContent='${c.flag}'"></div>
         <div class="vc-header-info"><strong>${c.character}</strong><span class="vc-online">Online — Professor${c.characterGender === 'male' ? '' : 'a'} de ${c.name}</span></div>
         <span class="vc-icons" title="Videochamada com o professor">📹 🎙️</span>
       </div>
       <div id="vc-screen" class="vc-screen">
-        <div id="chat-avatar" class="vc-avatar" title="Professor${c.characterGender === 'male' ? '' : 'a'} — ${c.character}">
-          <span class="vc-avatar-fallback" aria-hidden="true">${c.flag}<small>${esc(c.character)}</small></span>
-          <img src="/teachers/${c.character.toLowerCase()}.jpg" alt="Rosto do professor ${c.character}" loading="lazy" onerror="this.style.display='none'">
+        <div id="chat-avatar" class="vc-avatar" title="Professor${c.characterGender === 'male' ? '' : 'a'} — ${c.character}" style="position:relative;display:block;width:min(180px,60vw);aspect-ratio:1/1;height:auto;margin:0 auto;border-radius:50%;overflow:hidden;flex:none;background:#0a5c5b">
+          <img src="/teachers/${c.character.toLowerCase()}.jpg" alt="Rosto do professor ${c.character}" style="position:absolute;inset:0;width:100%;height:100%;max-width:none;min-width:0;object-fit:cover;object-position:center 30%;display:block;margin:0;transform:none" onerror="this.style.display='none'">
         </div>
         <div class="vc-teacher-name">${c.character}</div>
         <div class="vc-teacher-sub">Professor${c.characterGender === 'male' ? '' : 'a'} de ${c.name} • voz ${genderLabel} • ${c.city}</div>
@@ -1001,6 +1001,7 @@ async function openCourse(code) {
   renderLessonGroups();
   rerenderCurrentLesson = () => showLesson(currentLesson ? currentLesson.number : 1);
   showLesson(1);
+  if (kids) renderKidsGames(c);
   document.getElementById('autospeak-toggle').addEventListener('change', e => {
     autoSpeak = e.target.checked;
     localStorage.setItem('lingoup_autospeak', autoSpeak ? '1' : '0');
@@ -2890,3 +2891,223 @@ function scrollToLessonPart(id) {
   setTimeout(() => { if (Math.abs(window.scrollY - y) > 140) window.scrollTo(0, y); }, 700);
 }
 
+
+
+// ---------- Jogos Kids (Inglês Kids e Espanhol Kids) ----------
+// Três jogos simples para crianças de 3 a 10 anos aprenderem brincando:
+// memória de palavras, quiz com emojis e completar a palavra. Feedback
+// alegre com estrelas, sem punição: errar só mostra a resposta certa com
+// carinho e a criança tenta de novo. A pronúncia usa a voz do navegador
+// (speak), no idioma do curso.
+const KIDS_WORDS = {
+  enk: [
+    { emoji: '🍎', word: 'apple', pt: 'maçã' }, { emoji: '🍌', word: 'banana', pt: 'banana' },
+    { emoji: '🐶', word: 'dog', pt: 'cachorro' }, { emoji: '🐱', word: 'cat', pt: 'gato' },
+    { emoji: '🐦', word: 'bird', pt: 'pássaro' }, { emoji: '🐟', word: 'fish', pt: 'peixe' },
+    { emoji: '🔴', word: 'red', pt: 'vermelho' }, { emoji: '🔵', word: 'blue', pt: 'azul' },
+    { emoji: '🟢', word: 'green', pt: 'verde' }, { emoji: '☀️', word: 'sun', pt: 'sol' },
+    { emoji: '🌙', word: 'moon', pt: 'lua' }, { emoji: '🏠', word: 'house', pt: 'casa' },
+    { emoji: '🚗', word: 'car', pt: 'carro' }, { emoji: '⚽', word: 'ball', pt: 'bola' },
+    { emoji: '👩', word: 'mom', pt: 'mamãe' }, { emoji: '👨', word: 'dad', pt: 'papai' },
+    { emoji: '1️⃣', word: 'one', pt: 'um' }, { emoji: '2️⃣', word: 'two', pt: 'dois' },
+    { emoji: '3️⃣', word: 'three', pt: 'três' }, { emoji: '🍓', word: 'strawberry', pt: 'morango' }
+  ],
+  esk: [
+    { emoji: '🍎', word: 'manzana', pt: 'maçã' }, { emoji: '🍌', word: 'plátano', pt: 'banana' },
+    { emoji: '🐶', word: 'perro', pt: 'cachorro' }, { emoji: '🐱', word: 'gato', pt: 'gato' },
+    { emoji: '🐦', word: 'pájaro', pt: 'pássaro' }, { emoji: '🐟', word: 'pez', pt: 'peixe' },
+    { emoji: '🔴', word: 'rojo', pt: 'vermelho' }, { emoji: '🔵', word: 'azul', pt: 'azul' },
+    { emoji: '🟢', word: 'verde', pt: 'verde' }, { emoji: '☀️', word: 'sol', pt: 'sol' },
+    { emoji: '🌙', word: 'luna', pt: 'lua' }, { emoji: '🏠', word: 'casa', pt: 'casa' },
+    { emoji: '🚗', word: 'coche', pt: 'carro' }, { emoji: '⚽', word: 'pelota', pt: 'bola' },
+    { emoji: '👩', word: 'mamá', pt: 'mamãe' }, { emoji: '👨', word: 'papá', pt: 'papai' },
+    { emoji: '1️⃣', word: 'uno', pt: 'um' }, { emoji: '2️⃣', word: 'dos', pt: 'dois' },
+    { emoji: '3️⃣', word: 'tres', pt: 'três' }, { emoji: '🍓', word: 'fresa', pt: 'morango' }
+  ]
+};
+let kidsGame = null; // estado do jogo aberto: { code, type, stars, ... }
+function kidsShuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function kidsSpeak(word) {
+  if (currentCourse) speak(word, currentCourse.lang, currentCourse.characterGender);
+}
+function renderKidsGames(c) {
+  const box = document.getElementById('kids-games');
+  if (!box) return;
+  const langName = c.code === 'esk' ? 'espanhol' : 'inglês';
+  box.innerHTML = `
+    <h3>🎮 Jogos para aprender ${langName} brincando</h3>
+    <p class="muted">Toque num jogo e divirta-se! Acertando, você ganha estrelas ⭐</p>
+    <div class="kids-games-menu">
+      <button type="button" class="kids-game-btn" onclick="startKidsMemory()">🃏<span>Memória de palavras</span></button>
+      <button type="button" class="kids-game-btn" onclick="startKidsQuiz()">🍎<span>Quiz com desenhos</span></button>
+      <button type="button" class="kids-game-btn" onclick="startKidsComplete()">🔤<span>Complete a palavra</span></button>
+    </div>
+    <div id="kids-game-area"></div>`;
+}
+function kidsStarsHTML(n) { return `<p class="kids-stars" aria-label="${n} estrelas">${'⭐'.repeat(n) || '☆'}</p>`; }
+function kidsWords() { return KIDS_WORDS[currentCourse && currentCourse.code] || KIDS_WORDS.enk; }
+
+// Jogo 1: memória — virar cartas e combinar desenho com palavra.
+function startKidsMemory() {
+  const pairs = kidsShuffle(kidsWords()).slice(0, 6);
+  const cards = kidsShuffle(pairs.flatMap((w, i) => [
+    { pair: i, label: w.emoji, word: w.word, kind: 'emoji' },
+    { pair: i, label: w.word, word: w.word, kind: 'word' }
+  ]));
+  kidsGame = { type: 'memory', cards, open: [], matched: new Set(), stars: 0, lock: false };
+  drawKidsMemory('Vire duas cartas e ache o par: desenho + palavra! 🃏');
+}
+function drawKidsMemory(msg) {
+  const area = document.getElementById('kids-game-area');
+  if (!area || !kidsGame) return;
+  const g = kidsGame;
+  area.innerHTML = `
+    <div class="kids-game-box">
+      <h4>🃏 Memória de palavras</h4>
+      ${kidsStarsHTML(g.stars)}
+      <p class="kids-game-msg">${msg}</p>
+      <div class="kids-memory-grid">
+        ${g.cards.map((card, i) => {
+          const done = g.matched.has(card.pair);
+          const open = done || g.open.includes(i);
+          return `<button type="button" class="kids-card${open ? ' open' : ''}${done ? ' done' : ''}${card.kind === 'word' ? ' word' : ''}" onclick="flipKidsCard(${i})" ${done ? 'disabled' : ''} aria-label="${open ? card.label : 'Carta virada'}">${open ? card.label : '❓'}</button>`;
+        }).join('')}
+      </div>
+      <p><button type="button" class="btn outline" onclick="startKidsMemory()">🔄 Jogar de novo</button></p>
+    </div>`;
+}
+function flipKidsCard(i) {
+  const g = kidsGame;
+  if (!g || g.lock || g.open.includes(i) || g.matched.has(g.cards[i].pair)) return;
+  g.open.push(i);
+  if (g.open.length < 2) { drawKidsMemory('Agora ache o par dessa carta! 👀'); return; }
+  const [a, b] = g.open.map(x => g.cards[x]);
+  if (a.pair === b.pair) {
+    g.matched.add(a.pair); g.open = []; g.stars++;
+    kidsSpeak(a.word);
+    if (g.matched.size === 6) drawKidsMemory(`🎉 Parabéns! Você achou todos os pares e ganhou ${g.stars} estrelas!`);
+    else drawKidsMemory(`🎉 Isso! "${a.word}" — muito bem! Continue!`);
+  } else {
+    g.lock = true;
+    drawKidsMemory('Quase! Olhe bem e tente de novo 💪');
+    setTimeout(() => { g.open = []; g.lock = false; drawKidsMemory('Vire duas cartas e ache o par! 🃏'); }, 1100);
+  }
+}
+
+// Jogo 2: quiz com desenhos — "Como se diz 🍎?"
+function startKidsQuiz() {
+  kidsGame = { type: 'quiz', round: 0, stars: 0, total: 5, answered: false };
+  nextKidsQuiz();
+}
+function nextKidsQuiz() {
+  const g = kidsGame;
+  const words = kidsWords();
+  const answer = words[Math.floor(Math.random() * words.length)];
+  const options = kidsShuffle([answer, ...kidsShuffle(words.filter(w => w.word !== answer.word)).slice(0, 2)]);
+  g.answer = answer; g.options = options; g.answered = false;
+  drawKidsQuiz(`Como se diz ${answer.emoji} (${answer.pt})?`);
+}
+function drawKidsQuiz(msg) {
+  const area = document.getElementById('kids-game-area');
+  if (!area || !kidsGame) return;
+  const g = kidsGame;
+  area.innerHTML = `
+    <div class="kids-game-box">
+      <h4>🍎 Quiz com desenhos <span class="muted">(${g.round + 1} de ${g.total})</span></h4>
+      ${kidsStarsHTML(g.stars)}
+      <p class="kids-quiz-emoji">${g.answer.emoji}</p>
+      <p class="kids-game-msg">${msg}</p>
+      <div class="kids-options">
+        ${g.options.map(o => `<button type="button" class="kids-option" onclick="answerKidsQuiz('${o.word}')" ${g.answered ? 'disabled' : ''}>${o.word}</button>`).join('')}
+      </div>
+      ${g.answered ? `<p><button type="button" class="btn primary" onclick="advanceKidsQuiz()">${g.round + 1 >= g.total ? 'Ver minhas estrelas ⭐' : 'Próxima ➡️'}</button></p>` : ''}
+    </div>`;
+}
+function answerKidsQuiz(word) {
+  const g = kidsGame;
+  if (!g || g.answered) return;
+  g.answered = true;
+  kidsSpeak(g.answer.word);
+  if (word === g.answer.word) { g.stars++; drawKidsQuiz(`🎉 Acertou! ${g.answer.emoji} é "${g.answer.word}"!`); }
+  else drawKidsQuiz(`Boa tentativa! ${g.answer.emoji} é "${g.answer.word}". Você consegue na próxima! 💪`);
+}
+function advanceKidsQuiz() {
+  const g = kidsGame;
+  if (!g) return;
+  g.round++;
+  if (g.round >= g.total) {
+    const area = document.getElementById('kids-game-area');
+    if (area) area.innerHTML = `
+      <div class="kids-game-box">
+        <h4>🍎 Quiz com desenhos</h4>
+        ${kidsStarsHTML(g.stars)}
+        <p class="kids-game-msg">🎉 Fim do jogo! Você ganhou ${g.stars} de ${g.total} estrelas. Muito bem!</p>
+        <p><button type="button" class="btn primary" onclick="startKidsQuiz()">🔄 Jogar de novo</button></p>
+      </div>`;
+  } else nextKidsQuiz();
+}
+
+// Jogo 3: complete a palavra — falta uma letra.
+function startKidsComplete() {
+  kidsGame = { type: 'complete', round: 0, stars: 0, total: 5, answered: false };
+  nextKidsComplete();
+}
+function nextKidsComplete() {
+  const g = kidsGame;
+  const words = kidsWords().filter(w => w.word.replace(/[^a-záéíóúñ]/gi, '').length >= 3);
+  const answer = words[Math.floor(Math.random() * words.length)];
+  const plain = answer.word;
+  const pos = 1 + Math.floor(Math.random() * (plain.length - 1));
+  const missing = plain[pos];
+  const alphabet = 'abcdefghijklmnopqrstuvwxyzáéíóúñ';
+  const wrong = kidsShuffle(alphabet.split('').filter(ch => ch !== missing.toLowerCase())).slice(0, 2);
+  g.answer = answer; g.pos = pos; g.missing = missing;
+  g.options = kidsShuffle([missing, ...wrong]); g.answered = false;
+  drawKidsComplete(`Qual letra falta? ${answer.emoji} (${answer.pt})`);
+}
+function drawKidsComplete(msg) {
+  const area = document.getElementById('kids-game-area');
+  if (!area || !kidsGame) return;
+  const g = kidsGame;
+  const shown = g.answer.word.split('').map((ch, i) => i === g.pos ? (g.answered ? `<span class="kids-letter right">${ch}</span>` : '<span class="kids-letter blank">_</span>') : `<span class="kids-letter">${ch}</span>`).join('');
+  area.innerHTML = `
+    <div class="kids-game-box">
+      <h4>🔤 Complete a palavra <span class="muted">(${g.round + 1} de ${g.total})</span></h4>
+      ${kidsStarsHTML(g.stars)}
+      <p class="kids-quiz-emoji">${g.answer.emoji}</p>
+      <p class="kids-word-slots">${shown}</p>
+      <p class="kids-game-msg">${msg}</p>
+      <div class="kids-options">
+        ${g.options.map(o => `<button type="button" class="kids-option letter" onclick="answerKidsComplete('${o}')" ${g.answered ? 'disabled' : ''}>${o}</button>`).join('')}
+      </div>
+      <p><button type="button" class="btn outline" onclick="kidsSpeak('${g.answer.word}')">🔊 Ouvir a palavra</button></p>
+      ${g.answered ? `<p><button type="button" class="btn primary" onclick="advanceKidsComplete()">${g.round + 1 >= g.total ? 'Ver minhas estrelas ⭐' : 'Próxima ➡️'}</button></p>` : ''}
+    </div>`;
+}
+function answerKidsComplete(letter) {
+  const g = kidsGame;
+  if (!g || g.answered) return;
+  g.answered = true;
+  kidsSpeak(g.answer.word);
+  if (letter.toLowerCase() === g.missing.toLowerCase()) { g.stars++; drawKidsComplete(`🎉 Acertou! A palavra é "${g.answer.word}"!`); }
+  else drawKidsComplete(`Boa tentativa! A letra era "${g.missing}" — palavra "${g.answer.word}". 💪`);
+}
+function advanceKidsComplete() {
+  const g = kidsGame;
+  if (!g) return;
+  g.round++;
+  if (g.round >= g.total) {
+    const area = document.getElementById('kids-game-area');
+    if (area) area.innerHTML = `
+      <div class="kids-game-box">
+        <h4>🔤 Complete a palavra</h4>
+        ${kidsStarsHTML(g.stars)}
+        <p class="kids-game-msg">🎉 Fim do jogo! Você ganhou ${g.stars} de ${g.total} estrelas. Muito bem!</p>
+        <p><button type="button" class="btn primary" onclick="startKidsComplete()">🔄 Jogar de novo</button></p>
+      </div>`;
+  } else nextKidsComplete();
+}
