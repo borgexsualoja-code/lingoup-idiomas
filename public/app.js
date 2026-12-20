@@ -229,7 +229,7 @@ async function loadCourses() {
         ${flagship ? `<span class="flagship-badge">${kids ? '⭐ Destaque da escola' : '⭐ Mais procurado'}</span>` : ''}
         ${kids ? `<span class="kids-badge">🧒 Kids • ${esc(ageRange)}</span>` : ''}
         <h3>${c.flag ? c.flag + ' ' : ''}${c.name} <span class="native">${c.priceNote || ''}</span></h3>
-        <p class="teacher-inline"><img src="teachers/${c.character.toLowerCase()}.jpg" alt="${esc(c.character)}, professor${c.characterGender === 'male' ? '' : 'a'} de IA de ${esc(c.name)}" loading="lazy" onerror="this.style.display='none'"><span>${c.city} • Com ${esc(c.character)}, professor${c.characterGender === 'male' ? '' : 'a'} de IA (voz ${c.characterGender === 'male' ? 'masculina' : 'feminina'})</span></p>
+        <p class="teacher-inline"><img src="teachers/${c.character.toLowerCase()}.jpg" alt="${esc(c.character)}, professor${c.characterGender === 'male' ? '' : 'a'} de ${esc(c.name)}" loading="lazy" onerror="this.style.display='none'"><span>${c.city} • Com ${esc(c.character)}, professor${c.characterGender === 'male' ? '' : 'a'} (voz ${c.characterGender === 'male' ? 'masculina' : 'feminina'})</span></p>
         ${kids ? `<p>🧒 Para crianças de ${esc(ageRange)} — aulas divertidas, com brincadeiras e frases do dia a dia.</p>` : ''}
         <p class="course-meta"><span><b>${c.modules}</b> módulos</span><span><b>${c.lessonCount}</b> lições</span><span>50 min cada</span></p>
         <div class="levels"><span>Iniciante</span><span>Intermediário</span><span>Avançado</span></div>
@@ -909,15 +909,15 @@ async function openCourse(code) {
       <div class="vc-header">
         <div class="vc-avatar-mini"><img src="/teachers/${c.character.toLowerCase()}.jpg" alt="" onerror="this.parentNode.textContent='${c.flag}'"></div>
         <div class="vc-header-info"><strong>${c.character}</strong><span class="vc-online">Online — Professor${c.characterGender === 'male' ? '' : 'a'} de ${c.name}</span></div>
-        <span class="vc-icons" title="Videochamada com o professor de IA">📹 🎙️</span>
+        <span class="vc-icons" title="Videochamada com o professor">📹 🎙️</span>
       </div>
       <div id="vc-screen" class="vc-screen">
-        <div id="chat-avatar" class="vc-avatar" title="Professor${c.characterGender === 'male' ? '' : 'a'} de IA — ${c.character}">
+        <div id="chat-avatar" class="vc-avatar" title="Professor${c.characterGender === 'male' ? '' : 'a'} — ${c.character}">
           <span class="vc-avatar-fallback" aria-hidden="true">${c.flag}<small>${esc(c.character)}</small></span>
-          <img src="/teachers/${c.character.toLowerCase()}.jpg" alt="Rosto do professor de IA ${c.character}" loading="lazy" onerror="this.style.display='none'">
+          <img src="/teachers/${c.character.toLowerCase()}.jpg" alt="Rosto do professor ${c.character}" loading="lazy" onerror="this.style.display='none'">
         </div>
         <div class="vc-teacher-name">${c.character}</div>
-        <div class="vc-teacher-sub">Professor${c.characterGender === 'male' ? '' : 'a'} de IA de ${c.name} • voz ${genderLabel} • ${c.city}</div>
+        <div class="vc-teacher-sub">Professor${c.characterGender === 'male' ? '' : 'a'} de ${c.name} • voz ${genderLabel} • ${c.city}</div>
         <div class="vc-flag">${c.flag}</div>
         <div class="vc-waves" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
         <span id="chat-speaking" class="speaking hidden">🎙️ ${c.character} está falando...</span>
@@ -930,7 +930,7 @@ async function openCourse(code) {
       <div class="vc-controls">
         <button id="vc-voice-toggle" type="button" class="vc-control-btn">${autoSpeak ? '🔊 Voz ligada' : '🔇 Voz desligada'}</button>
         <button id="vc-camera-toggle" type="button" class="vc-control-btn">📷 Ligar minha câmera</button>
-        <span class="vc-note">O professor é uma IA — o rosto é uma imagem gerada que representa o personagem, não uma pessoa real.</span>
+        <span class="vc-note">Converse por voz ou digitando, no seu ritmo.</span>
         <span id="vc-camera-status" class="vc-note"></span>
       </div>
     </div>
@@ -2747,10 +2747,10 @@ function waFaq(text) {
     return 'A 1ª lição de cada curso é grátis! 🎉 É só escolher o idioma na seção Cursos e começar — sem pagar nada e sem cartão. Para continuar da lição 2, crie sua conta grátis e assine: R$ 19,90/mês um curso ou R$ 29,90/mês todos os cursos, por Pix manual' + (asaasConfigured ? ' ou Pix/cartão pelo Asaas' : '') + '.';
   }
   if (/idioma|curso|quais|lingua/.test(t)) {
-    return 'São 8 idiomas em 10 cursos: inglês, espanhol, português, francês, ucraniano, alemão, árabe e japonês, mais Inglês Kids e Espanhol Kids para crianças de 3 a 10 anos. Cada curso vai do zero ao avançado, com 15 módulos e 30 lições, e um professor de IA para conversar em cada idioma. 🌍';
+    return 'São 8 idiomas em 10 cursos: inglês, espanhol, português, francês, ucraniano, alemão, árabe e japonês, mais Inglês Kids e Espanhol Kids para crianças de 3 a 10 anos. Cada curso vai do zero ao avançado, com 15 módulos e 30 lições, e um professor para conversar em cada idioma. 🌍';
   }
   if (/como funciona|horario|estudar|aula/.test(t)) {
-    return 'Você estuda no seu ritmo, 100% online: 30 lições por curso, do Iniciante ao Avançado, com frases, pronúncia, leitura, música do país e conversa com o professor de IA. No final, prova e certificado. 📚';
+    return 'Você estuda no seu ritmo, 100% online: 30 lições por curso, do Iniciante ao Avançado, com frases, pronúncia, leitura, música do país e conversa com o professor. No final, prova e certificado. 📚';
   }
   return null;
 }
