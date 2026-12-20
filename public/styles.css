@@ -869,3 +869,38 @@ body.course-mode #presente{display:none}
 @media (max-width:560px){.mascot-intro{gap:10px;padding:12px 14px 12px 4px}.mascot-intro img{width:72px}}
 .ai-fab-mascot{width:34px;height:34px;object-fit:contain;object-position:top}
 .wa-avatar img{object-fit:contain;object-position:top;padding:2px;box-sizing:border-box}
+
+/* ---------- Correções mobile: videochamada e flutuantes (2026-12-20) ----------
+   A foto principal da videochamada é item flex: sem min-width:0 ela
+   mantinha a largura intrínseca (1024px), estourava o círculo e o rosto
+   saía deslocado para a direita (Lili/Max). Agora a foto ocupa exatamente
+   o círculo, centrada, para todos os professores. */
+.vc-avatar img{flex:0 0 100%;width:100%;max-width:100%;min-width:0;height:100%;object-fit:cover;object-position:center center}
+.vc-avatar-mini img{flex:0 0 100%;width:100%;max-width:100%;min-width:0;height:100%;object-fit:cover;object-position:center center}
+.teacher-card img,.teacher-inline img{object-position:center 30%}
+/* Mascote do hero acima da legenda: não cobre o texto "100% online...". */
+.mascot-hero{bottom:76px}
+.mascot-hero img{flex:none;min-height:0}
+@media (max-width:640px){
+  /* Hero mais compacto: os CTAs sobem e saem da zona dos flutuantes. */
+  .hero{padding:18px 0 16px}
+  .hero h1{font-size:2rem}
+  .hero-slogan{font-size:1.25rem;margin-top:8px}
+  .hero .lead{font-size:1rem;margin:10px 0 14px}
+  .hero-actions{flex-direction:column;align-items:stretch;gap:10px}
+  .hero-actions .btn{width:100%;min-height:52px}
+  .hero-stats{margin-top:18px;padding-top:14px}
+  .mascot-hero{bottom:74px;left:8px}
+  .mascot-hero img{width:60px}
+  .mascot-hero span{margin-bottom:22px}
+  /* Flutuantes menores e mais baixos: ocupam menos tela e não cobrem
+     os botões do hero; continuam visíveis e clicáveis. */
+  #wa-fab{right:12px;bottom:72px;padding:7px 13px 7px 8px;font-size:.88rem;gap:7px}
+  .ai-fab-icon{width:32px;height:32px}
+  .ai-fab-mascot{width:28px;height:28px}
+  #visit-counter{left:12px;bottom:12px;padding:7px 11px;font-size:12.5px}
+  #back-to-top{right:12px;bottom:12px;width:52px;height:52px;font-size:27px;border-width:3px}
+  /* Fim da página rola acima dos flutuantes. */
+  main{padding-bottom:150px}
+  html{scroll-padding-bottom:170px}
+}
