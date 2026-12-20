@@ -747,6 +747,11 @@ body.course-mode main{padding-bottom:170px}
 .flagship-note{color:var(--muted);margin:16px 0 0}
 .flagship-badge{align-self:flex-start;display:inline-block;padding:4px 12px;border-radius:999px;background:var(--amber);color:#22160a;font-weight:800;font-size:.85rem}
 .course.flagship-course{border:2px solid var(--amber);box-shadow:0 12px 32px rgba(245,166,35,.22)}
+.kids-strip{margin-top:20px;padding:18px 20px;border:2px dashed var(--teal-dark,#0f766e);border-radius:var(--radius);background:rgba(20,184,166,.08);text-align:center}
+.kids-strip-title{margin:0;font-size:1.25rem;font-weight:800}
+.kids-strip-text{margin:6px 0 14px;color:var(--muted)}
+.kids-strip-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+@media (max-width:760px){.kids-strip-actions .btn{width:100%}}
 body.course-mode #destaques{display:none}
 @media (max-width:760px){.flagship-grid{grid-template-columns:1fr}.flagship-actions .btn{width:100%}}
 
