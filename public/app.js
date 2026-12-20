@@ -2463,56 +2463,56 @@ document.querySelectorAll('[data-gift-plan]').forEach(b => b.addEventListener('c
 (function setupStickyStartCta() {
   const cta = $('sticky-start-cta');
   if (!cta) return;
-  let checkoutVisible = false;
-  let formInUse = false;
   function panelOpen(id) {
     const el = $(id);
-    return !!(el && !el.classList.contains('hidden'));
+    return !!(el && !el.classList.contains('hidden') && getComputedStyle(el).display !== 'none');
+  }
+  function formInUse() {
+    const el = document.activeElement;
+    return !!(el && el !== document.body && el.matches && el.matches('input, textarea, select, [contenteditable="true"]'));
+  }
+  function checkoutOnScreen() {
+    const el = $('pix-box');
+    if (!el || getComputedStyle(el).display === 'none') return false;
+    const r = el.getBoundingClientRect();
+    return r.bottom > 0 && r.top < window.innerHeight && r.height > 0;
   }
   function sync() {
     const inCourse = document.body.classList.contains('course-mode');
-    const scrolled = window.scrollY > 320;
-    document.body.classList.toggle('sticky-cta-space', scrolled && !inCourse);
-    const show = scrolled && !inCourse && !checkoutVisible && !formInUse
+    const y = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
+    const scrolled = y > 120;
+    const show = scrolled && !inCourse && !checkoutOnScreen() && !formInUse()
       && !panelOpen('wa-panel') && !panelOpen('a11y-panel');
+    document.body.classList.toggle('sticky-cta-space', show);
     cta.classList.toggle('is-visible', show);
     cta.setAttribute('aria-hidden', show ? 'false' : 'true');
     cta.tabIndex = show ? 0 : -1;
   }
-  cta.addEventListener('click', () => { $('courses').scrollIntoView({ behavior: 'smooth' }); });
-  window.addEventListener('scroll', sync, { passive: true });
-  window.addEventListener('resize', sync);
-  document.addEventListener('focusin', e => {
-    if (e.target && e.target.matches && e.target.matches('input, textarea, select, [contenteditable="true"]')) {
-      formInUse = true;
-      sync();
-    }
-  });
-  document.addEventListener('focusout', () => {
-    setTimeout(() => {
-      const el = document.activeElement;
-      formInUse = !!(el && el.matches && el.matches('input, textarea, select, [contenteditable="true"]'));
-      sync();
-    }, 60);
-  });
-  if ('IntersectionObserver' in window) {
-    const checkout = $('pix-box');
-    if (checkout) {
-      new IntersectionObserver(entries => {
-        checkoutVisible = entries.some(en => en.isIntersecting);
-        sync();
-      }, { threshold: 0.12 }).observe(checkout);
-    }
+  let ticking = false;
+  function queueSync() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => { ticking = false; sync(); });
   }
+  cta.addEventListener('click', () => { $('courses').scrollIntoView({ behavior: 'smooth' }); });
+  window.addEventListener('scroll', queueSync, { passive: true });
+  document.addEventListener('scroll', queueSync, { passive: true, capture: true });
+  window.addEventListener('touchmove', queueSync, { passive: true });
+  window.addEventListener('resize', queueSync);
+  window.addEventListener('orientationchange', queueSync);
+  document.addEventListener('focusin', queueSync);
+  document.addEventListener('focusout', () => setTimeout(sync, 60));
+  document.addEventListener('click', () => setTimeout(sync, 60), true);
   if ('MutationObserver' in window) {
-    const observer = new MutationObserver(sync);
+    const observer = new MutationObserver(queueSync);
     observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
     ['wa-panel', 'a11y-panel'].forEach(id => {
       const el = $(id);
-      if (el) observer.observe(el, { attributes: true, attributeFilter: ['class'] });
+      if (el) observer.observe(el, { attributes: true, attributeFilter: ['class', 'style'] });
     });
   }
   sync();
+  setInterval(sync, 700);
 })();
 // Menu do topo: Início, Cursos, Nossa História, Depoimentos, Preços e
 // Minha Conta. "Minha Conta" leva à conta de quem está logado, ou ao

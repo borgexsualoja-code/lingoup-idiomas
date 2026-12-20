@@ -43,6 +43,8 @@ main{max-width:1120px;margin:0 auto;padding:0 20px 20px}
 .topbar nav{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-left:auto}
 .topbar nav button{background:none;border:0;color:var(--ink);cursor:pointer;font:inherit;font-weight:600;font-size:.95rem;padding:9px 12px;border-radius:10px;min-height:36px;margin-left:0}
 .topbar nav button:hover{background:var(--surface-2)}
+.topbar nav a{color:var(--ink);text-decoration:none;font-weight:600;font-size:.95rem;padding:9px 12px;border-radius:10px;min-height:36px;display:inline-flex;align-items:center}
+.topbar nav a:hover{background:var(--surface-2)}
 #user-area button{background:var(--amber);color:#22160a;font-weight:700;border-radius:12px;padding:10px 18px;min-height:44px}
 #user-area button:hover{background:var(--amber-dark);color:#fff}
 
@@ -532,7 +534,7 @@ body.course-mode #depoimentos,
 body.course-mode #instagram,
 body.course-mode footer{display:none}
 body.course-mode #nav-toggle,
-body.course-mode #main-nav > button{display:none}
+body.course-mode #main-nav > button,body.course-mode #main-nav > a{display:none}
 body.course-mode #course-detail{margin-top:20px}
 
 /* ---------- 1ª lição grátis e lições pagas ---------- */
@@ -927,7 +929,7 @@ body.course-mode #presente{display:none}
    voltar ao topo sobem (body.sticky-cta-space) para nada ficar coberto.
    O VLibras fica no meio do lado esquerdo e não é afetado. */
 #sticky-start-cta{display:none}
-@media (max-width:760px){
+@media (max-width:900px){
   #sticky-start-cta{
     position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));
     z-index:55;width:min(430px,calc(100vw - 24px));min-height:58px;
