@@ -1028,3 +1028,6 @@ body.course-mode #presente{display:none}
 .vc-screen .vc-selfview{position:absolute!important;right:12px!important;bottom:12px!important;z-index:3!important}
 .vc-screen.talking>.vc-main-img{transform:none!important;animation:none!important}
 @media(max-width:640px){.vc-screen{aspect-ratio:4/5!important;min-height:340px!important}.vc-screen>.vc-main-img{object-position:center 22%!important}.vc-screen .vc-main-info{right:112px!important}}
+
+/* Frase da escola na cor original (pedido do Miguel, 2026-12-20): âmbar/laranja */
+.hero-slogan,.story-quote{color:var(--amber-dark)}
