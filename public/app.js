@@ -2347,7 +2347,11 @@ function handleCourseTap(code, name) {
 // escolhem o plano e rolam para o pagamento — a assinatura só é feita
 // no botão "Assinar" do quadro do plano escolhido, já com curso e
 // forma de pagamento certos.
-document.querySelectorAll('[data-plan]').forEach(b => b.addEventListener('click', () => selectPlanAndScroll(b.dataset.plan)));
+document.querySelectorAll('[data-plan]').forEach(b => b.addEventListener('click', () => {
+  const note = $('payment-note');
+  if (note && note.textContent.startsWith('🎁 Presente:')) note.textContent = '';
+  selectPlanAndScroll(b.dataset.plan);
+}));
 // Checkout estilo Mercado Livre: resumo, meios de pagamento,
 // faturamento, total e botão grande de pagar.
 function syncPayCheckout() {
@@ -2425,6 +2429,91 @@ if (copyPixCodeBtn) copyPixCodeBtn.addEventListener('click', async () => {
 });
 $('cta-start').addEventListener('click', () => { $('courses').scrollIntoView({ behavior: 'smooth' }); }); // visitante escolhe o curso e faz a 1ª lição grátis antes de criar conta
 $('cta-prices').addEventListener('click', () => $('prices').scrollIntoView());
+
+// ---------- Dê um idioma de presente ----------
+// Honesto: ainda não existe código de presente automático. O botão só
+// leva ao checkout que já existe, com o curso/plano pré-selecionado; a
+// compra fica na conta de quem compra e a liberação para a pessoa
+// presenteada é combinada com a escola pelo Instagram após o pagamento.
+function giftReminder(what) {
+  const note = $('payment-note');
+  if (!note) return;
+  if (accessCoversSelected()) {
+    note.textContent = '🎁 Presente: você já tem acesso a ' + what + ' nesta conta, por isso o pagamento não aparece aqui. Para presentear outra pessoa, chame a escola no Instagram @lingoupidiomas antes de pagar, que ela orienta o melhor caminho.';
+    return;
+  }
+  note.textContent = '🎁 Presente: ' + what + ' por 30 dias. Pague abaixo e, depois do pagamento, chame a escola no Instagram @lingoupidiomas informando o e-mail da compra e o curso escolhido, para liberar o acesso da pessoa presenteada.';
+}
+document.querySelectorAll('[data-gift-course]').forEach(b => b.addEventListener('click', () => {
+  selectCourseAndScroll(b.dataset.giftCourse, b.dataset.giftName);
+  giftReminder(b.dataset.giftName);
+}));
+document.querySelectorAll('[data-gift-plan]').forEach(b => b.addEventListener('click', () => {
+  selectPlanAndScroll(b.dataset.giftPlan);
+  giftReminder('todos os 10 cursos');
+}));
+
+// ---------- CTA fixo do celular: "Começar grátis" ----------
+// Aparece ao rolar a página inicial (só no celular, pelo CSS) e leva
+// aos cursos para a 1ª lição grátis. Some dentro do curso
+// (course-mode), quando o checkout está na tela, com teclado/formulário
+// em uso e com Assistente IA ou Acessibilidade abertos. Enquanto a
+// página inicial está rolada, os botões flutuantes sobem
+// (body.sticky-cta-space) para o CTA não cobrir nenhum deles.
+(function setupStickyStartCta() {
+  const cta = $('sticky-start-cta');
+  if (!cta) return;
+  let checkoutVisible = false;
+  let formInUse = false;
+  function panelOpen(id) {
+    const el = $(id);
+    return !!(el && !el.classList.contains('hidden'));
+  }
+  function sync() {
+    const inCourse = document.body.classList.contains('course-mode');
+    const scrolled = window.scrollY > 320;
+    document.body.classList.toggle('sticky-cta-space', scrolled && !inCourse);
+    const show = scrolled && !inCourse && !checkoutVisible && !formInUse
+      && !panelOpen('wa-panel') && !panelOpen('a11y-panel');
+    cta.classList.toggle('is-visible', show);
+    cta.setAttribute('aria-hidden', show ? 'false' : 'true');
+    cta.tabIndex = show ? 0 : -1;
+  }
+  cta.addEventListener('click', () => { $('courses').scrollIntoView({ behavior: 'smooth' }); });
+  window.addEventListener('scroll', sync, { passive: true });
+  window.addEventListener('resize', sync);
+  document.addEventListener('focusin', e => {
+    if (e.target && e.target.matches && e.target.matches('input, textarea, select, [contenteditable="true"]')) {
+      formInUse = true;
+      sync();
+    }
+  });
+  document.addEventListener('focusout', () => {
+    setTimeout(() => {
+      const el = document.activeElement;
+      formInUse = !!(el && el.matches && el.matches('input, textarea, select, [contenteditable="true"]'));
+      sync();
+    }, 60);
+  });
+  if ('IntersectionObserver' in window) {
+    const checkout = $('pix-box');
+    if (checkout) {
+      new IntersectionObserver(entries => {
+        checkoutVisible = entries.some(en => en.isIntersecting);
+        sync();
+      }, { threshold: 0.12 }).observe(checkout);
+    }
+  }
+  if ('MutationObserver' in window) {
+    const observer = new MutationObserver(sync);
+    observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    ['wa-panel', 'a11y-panel'].forEach(id => {
+      const el = $(id);
+      if (el) observer.observe(el, { attributes: true, attributeFilter: ['class'] });
+    });
+  }
+  sync();
+})();
 // Menu do topo: Início, Cursos, Nossa História, Depoimentos, Preços e
 // Minha Conta. "Minha Conta" leva à conta de quem está logado, ou ao
 // login de quem ainda não entrou. Cada toque fecha o menu no celular.
