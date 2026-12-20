@@ -31,9 +31,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Public+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261219-blog-cta">
-<script>/* Acessibilidade: aplica fonte/alto contraste salvos antes de pintar a página. */
-try{var a11ySalvo=JSON.parse(localStorage.getItem('lingoup_a11y')||'{}');if(a11ySalvo.contrast)document.documentElement.classList.add('a11y-contrast');if(a11ySalvo.font===1)document.documentElement.classList.add('a11y-font-1');if(a11ySalvo.font===2)document.documentElement.classList.add('a11y-font-2');if(a11ySalvo.font===-1)document.documentElement.classList.add('a11y-font--1');}catch(e){}</script>
+<link rel="stylesheet" href="styles.css?v=20261220-2">
 <script type="application/ld+json"> {   "@context": "https://schema.org",   "@type": "EducationalOrganization",   "name": "LINGOUP IDIOMAS",   "url": "https://lingoupidiomas.com.br",   "logo": "https://lingoupidiomas.com.br/assets/icon-512.png",   "description": "Escola de idiomas 100% online com cursos do iniciante ao avançado e certificado de conclusão.",   "sameAs": ["https://www.instagram.com/lingoupidiomas"],   "areaServed": "BR",   "knowsLanguage": ["en", "es", "pt", "fr", "uk", "de", "ar", "ja"] } </script> </head>
 <body>
 <!-- Tema sazonal: Natal 2026 (remover esta faixa e o selo .xmas-badge após as festas) -->
@@ -566,34 +564,11 @@ try{var a11ySalvo=JSON.parse(localStorage.getItem('lingoup_a11y')||'{}');if(a11y
 
 <!-- CTA fixo do celular: aparece ao rolar a página inicial e leva aos
      cursos (1ª lição grátis). Some dentro do curso, no checkout, com
-     teclado/formulário em uso e com os painéis da Assistente IA ou da
-     Acessibilidade abertos. Os botões flutuantes sobem para não cobrir. -->
+     teclado/formulário em uso e com o painel da Assistente IA aberto.
+     Os botões flutuantes sobem para não cobrir. -->
 <button id="sticky-start-cta" type="button" aria-label="Começar grátis: escolher um curso e fazer a primeira lição grátis" aria-hidden="true" tabindex="-1">🎉 Começar grátis — 1ª lição grátis</button>
 <div id="visit-counter" class="hidden" title="Quantas pessoas já entraram no site">👥 <span id="visit-count">…</span> <span id="visit-count-label">pessoas já entraram no site</span></div>
 <button id="back-to-top" aria-label="Voltar ao topo" title="Voltar ao topo">↑</button>
-<!-- Acessibilidade: fonte maior/menor e alto contraste para todos os
-     públicos. Fica do lado esquerdo, acima do contador de visitas, para
-     não cobrir o botão "Assistente IA" nem o "voltar ao topo" (direita). -->
-<div class="a11y-widget">
-  <button id="a11y-fab" type="button" aria-label="Acessibilidade: deixar a letra maior ou menor e mudar o contraste das cores" aria-expanded="false" aria-controls="a11y-panel" title="Acessibilidade">
-    <span aria-hidden="true">♿</span><span>Acessibilidade</span>
-  </button>
-  <div id="a11y-panel" class="hidden" role="dialog" aria-modal="false" aria-labelledby="a11y-title">
-    <div class="a11y-head">
-      <h2 id="a11y-title">Acessibilidade</h2>
-      <button id="a11y-close" type="button" aria-label="Fechar o menu de acessibilidade" title="Fechar">✕</button>
-    </div>
-    <p class="a11y-note">Deixe a letra maior ou mude as cores para enxergar melhor. Fica salvo neste aparelho.</p>
-    <p class="a11y-label" id="a11y-font-label">Tamanho da letra</p>
-    <div class="a11y-row" role="group" aria-labelledby="a11y-font-label">
-      <button id="a11y-font-dec" type="button" aria-label="Letra menor"><span aria-hidden="true">A−</span><small>Letra menor</small></button>
-      <button id="a11y-font-reset" type="button" aria-label="Voltar a letra ao tamanho normal"><span aria-hidden="true">A</span><small>Letra normal</small></button>
-      <button id="a11y-font-inc" type="button" aria-label="Letra maior"><span aria-hidden="true">A+</span><small>Letra maior</small></button>
-    </div>
-    <p id="a11y-font-status" class="a11y-status" aria-live="polite">Letra: normal</p>
-    <button id="a11y-contrast" type="button" aria-pressed="false" aria-label="Contraste forte das cores, para enxergar melhor">◐ Contraste: desligado</button>
-  </div>
-</div>
 <!-- Assistente IA da escola: chat dentro do site (não é WhatsApp,
      não usa telefone e não fala com uma pessoa real). -->
 <button id="wa-fab" type="button" aria-label="Falar com a Assistente IA da escola" aria-expanded="false" aria-controls="wa-panel" title="Falar com a Assistente IA da escola">
@@ -629,42 +604,7 @@ try{var a11ySalvo=JSON.parse(localStorage.getItem('lingoup_a11y')||'{}');if(a11y
     </button>
   </form>
 </div>
-<script src="app.js?v=20261219-blog-cta"></script>
+<script src="app.js?v=20261220-2"></script>
   <script src="teacher-live.js" defer></script>
-  <!-- VLibras: widget oficial e gratuito do governo (vlibras.gov.br) que
-       traduz o texto do site para Libras com um avatar, para a pessoa
-       surda navegar e entender as páginas. É um recurso de acessibilidade
-       do site — não substitui intérprete humano nem é o curso de Libras.
-       Carrega de forma assíncrona e defensiva: se o serviço externo
-       falhar, o site continua funcionando normalmente.
-       Posição "L" (esquerda, meio da tela): não cobre a Assistente IA
-       (direita embaixo) nem o botão Acessibilidade (esquerda embaixo). -->
-  <script>
-    (function () {
-      function loadVLibras() {
-        try {
-          var s = document.createElement('script');
-          s.src = 'https://vlibras.gov.br/app/vlibras-plugin.js';
-          s.async = true;
-          s.onload = function () {
-            try {
-              if (window.VLibras && window.VLibras.Widget) {
-                new window.VLibras.Widget({
-                  rootPath: 'https://vlibras.gov.br/app',
-                  personalization: 'https://vlibras.gov.br/config/default_logo.json',
-                  avatar: 'random',
-                  position: 'L'
-                });
-              }
-            } catch (e) { /* VLibras indisponível: site segue normal */ }
-          };
-          s.onerror = function () { /* VLibras indisponível: site segue normal */ };
-          document.body.appendChild(s);
-        } catch (e) { /* VLibras indisponível: site segue normal */ }
-      }
-      if (document.readyState === 'complete') loadVLibras();
-      else window.addEventListener('load', loadVLibras);
-    })();
-  </script>
 </body>
 </html>

@@ -2457,7 +2457,7 @@ document.querySelectorAll('[data-gift-plan]').forEach(b => b.addEventListener('c
 // Aparece ao rolar a página inicial (só no celular, pelo CSS) e leva
 // aos cursos para a 1ª lição grátis. Some dentro do curso
 // (course-mode), quando o checkout está na tela, com teclado/formulário
-// em uso e com Assistente IA ou Acessibilidade abertos. Enquanto a
+// em uso e com a Assistente IA aberta. Enquanto a
 // página inicial está rolada, os botões flutuantes sobem
 // (body.sticky-cta-space) para o CTA não cobrir nenhum deles.
 (function setupStickyStartCta() {
@@ -2482,7 +2482,7 @@ document.querySelectorAll('[data-gift-plan]').forEach(b => b.addEventListener('c
     const y = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
     const scrolled = y > 120;
     const show = scrolled && !inCourse && !checkoutOnScreen() && !formInUse()
-      && !panelOpen('wa-panel') && !panelOpen('a11y-panel');
+      && !panelOpen('wa-panel');
     document.body.classList.toggle('sticky-cta-space', show);
     cta.classList.toggle('is-visible', show);
     cta.setAttribute('aria-hidden', show ? 'false' : 'true');
@@ -2506,7 +2506,7 @@ document.querySelectorAll('[data-gift-plan]').forEach(b => b.addEventListener('c
   if ('MutationObserver' in window) {
     const observer = new MutationObserver(queueSync);
     observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-    ['wa-panel', 'a11y-panel'].forEach(id => {
+    ['wa-panel'].forEach(id => {
       const el = $(id);
       if (el) observer.observe(el, { attributes: true, attributeFilter: ['class', 'style'] });
     });
@@ -2890,65 +2890,3 @@ function scrollToLessonPart(id) {
   setTimeout(() => { if (Math.abs(window.scrollY - y) > 140) window.scrollTo(0, y); }, 700);
 }
 
-// ---------- Acessibilidade: fonte maior/menor e alto contraste ----------
-// Menu do botão "Acessibilidade" (lado esquerdo da tela). A escolha fica
-// salva no aparelho (localStorage "lingoup_a11y") e volta ao recarregar:
-// o scriptzinho no <head> do index.html aplica as classes antes de
-// pintar, e aqui a gente sincroniza os botões e cuida dos toques/teclas.
-(function () {
-  var fab = document.getElementById('a11y-fab');
-  var panel = document.getElementById('a11y-panel');
-  if (!fab || !panel) return;
-  var decBtn = document.getElementById('a11y-font-dec');
-  var resetBtn = document.getElementById('a11y-font-reset');
-  var incBtn = document.getElementById('a11y-font-inc');
-  var contrastBtn = document.getElementById('a11y-contrast');
-  var closeBtn = document.getElementById('a11y-close');
-  var status = document.getElementById('a11y-font-status');
-  var FONT_LABELS = { '-1': 'Letra: menor', '0': 'Letra: normal', '1': 'Letra: maior', '2': 'Letra: bem maior' };
-  var state = { font: 0, contrast: false };
-  try {
-    var saved = JSON.parse(localStorage.getItem('lingoup_a11y') || '{}');
-    if ([-1, 0, 1, 2].indexOf(saved.font) !== -1) state.font = saved.font;
-    state.contrast = saved.contrast === true;
-  } catch (e) { /* sem localStorage: usa o padrão, sem quebrar a página */ }
-
-  function apply() {
-    var root = document.documentElement;
-    root.classList.toggle('a11y-font--1', state.font === -1);
-    root.classList.toggle('a11y-font-1', state.font === 1);
-    root.classList.toggle('a11y-font-2', state.font === 2);
-    root.classList.toggle('a11y-contrast', state.contrast);
-    if (status) status.textContent = FONT_LABELS[String(state.font)];
-    if (decBtn) decBtn.disabled = state.font <= -1;
-    if (incBtn) incBtn.disabled = state.font >= 2;
-    if (contrastBtn) {
-      contrastBtn.setAttribute('aria-pressed', state.contrast ? 'true' : 'false');
-      contrastBtn.textContent = state.contrast ? '◐ Contraste: ligado' : '◐ Contraste: desligado';
-    }
-    try { localStorage.setItem('lingoup_a11y', JSON.stringify(state)); } catch (e) {}
-  }
-
-  function setOpen(open) {
-    panel.classList.toggle('hidden', !open);
-    fab.setAttribute('aria-expanded', open ? 'true' : 'false');
-  }
-  function isOpen() { return !panel.classList.contains('hidden'); }
-
-  fab.addEventListener('click', function () { setOpen(!isOpen()); });
-  if (closeBtn) closeBtn.addEventListener('click', function () { setOpen(false); fab.focus(); });
-  if (incBtn) incBtn.addEventListener('click', function () { state.font = Math.min(2, state.font + 1); apply(); });
-  if (decBtn) decBtn.addEventListener('click', function () { state.font = Math.max(-1, state.font - 1); apply(); });
-  if (resetBtn) resetBtn.addEventListener('click', function () { state.font = 0; apply(); });
-  if (contrastBtn) contrastBtn.addEventListener('click', function () { state.contrast = !state.contrast; apply(); });
-
-  // Fecha com Esc (voltando o foco ao botão) e clicando fora do menu.
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && isOpen()) { setOpen(false); fab.focus(); }
-  });
-  document.addEventListener('click', function (e) {
-    if (isOpen() && !panel.contains(e.target) && !fab.contains(e.target)) setOpen(false);
-  });
-
-  apply();
-})();
