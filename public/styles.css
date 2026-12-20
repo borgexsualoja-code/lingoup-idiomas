@@ -779,11 +779,6 @@ body.course-mode #destaques{display:none}
    Só fatos verdadeiros: sem número inventado, sem urgência falsa e
    sem código de presente que ainda não existe. */
 
-/* Faixa de confiança perto dos preços */
-.trust-strip{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:22px auto 4px;padding:0;max-width:980px}
-.trust-strip li{display:flex;align-items:center;gap:8px;background:var(--surface);border:1.5px solid var(--teal);color:var(--ink);border-radius:999px;padding:10px 16px;font-weight:700;font-size:.95rem;box-shadow:0 4px 14px rgba(10,60,58,.07)}
-.trust-strip li span{color:var(--teal-dark);font-size:1.05rem;line-height:1}
-
 /* Dê um idioma de presente */
 .gift-card{display:grid;grid-template-columns:1.15fr .85fr;gap:28px;align-items:center;background:linear-gradient(135deg,var(--teal-soft),var(--surface) 58%);border:2px solid var(--amber);border-radius:var(--radius);padding:30px;box-shadow:var(--shadow)}
 .gift-kicker{display:inline-block;margin:0 0 10px;padding:5px 14px;border-radius:999px;background:var(--amber);color:#22160a;font-weight:800;font-size:.9rem}
