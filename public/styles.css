@@ -844,18 +844,10 @@ body.course-mode #presente{display:none}
 
 
 /* Professores de IA (2026-12-20): retratos realistas */
-.teachers-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}
-.teacher-card{background:var(--surface,#fff);border:1px solid #e2e8f0;border-radius:16px;padding:16px;text-align:center}
-.teacher-card img{width:120px;height:120px;border-radius:50%;object-fit:cover;object-position:center 20%;border:3px solid var(--amber,#f5a623)}
-.teacher-card h3{margin:10px 0 4px}
-.teacher-role{font-weight:700;color:var(--teal-dark,#0b5563);margin:0 0 4px;font-size:.92rem}
-.teacher-spec{margin:0 0 6px;font-size:.92rem}
-.teacher-quote{margin:0;font-style:italic;color:#475569;font-size:.9rem}
 .teacher-inline{display:flex;align-items:center;gap:10px}
 .teacher-inline img{width:52px;height:52px;border-radius:50%;object-fit:cover;object-position:center 20%;flex-shrink:0;border:2px solid var(--amber,#f5a623)}
 .vc-avatar-mini{overflow:hidden}
 .vc-avatar-mini img{width:100%;height:100%;object-fit:cover;object-position:center 20%}
-@media(max-width:560px){.teachers-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.teacher-card img{width:96px;height:96px}}
 
 /* ---------- Mascote IA: Lingo (2026-12-20) ---------- */
 .hero-photo{position:relative}
@@ -863,10 +855,6 @@ body.course-mode #presente{display:none}
 .mascot-hero img{width:92px;height:auto;min-height:0;flex:none;object-fit:contain;filter:drop-shadow(0 8px 14px rgba(8,45,44,.35))}
 .mascot-hero span{background:#fff;color:var(--teal-dark,#0a5c5b);font-weight:700;font-size:.9rem;padding:7px 12px;border-radius:16px 16px 16px 4px;box-shadow:0 6px 18px rgba(8,45,44,.25);margin-bottom:38px;white-space:nowrap}
 @media (max-width:560px){.mascot-hero img{width:68px}.mascot-hero span{font-size:.8rem;margin-bottom:26px}.mascot-hero{bottom:48px}}
-.mascot-intro{display:flex;align-items:center;gap:16px;max-width:760px;margin:0 auto 22px;background:linear-gradient(135deg,rgba(10,92,91,.08),rgba(245,158,11,.12));border:1.5px dashed var(--teal,#0a5c5b);border-radius:20px;padding:14px 20px 14px 10px}
-.mascot-intro img{width:96px;height:auto;flex-shrink:0}
-.mascot-intro p{margin:0;line-height:1.5}
-@media (max-width:560px){.mascot-intro{gap:10px;padding:12px 14px 12px 4px}.mascot-intro img{width:72px}}
 .ai-fab-mascot{width:34px;height:34px;object-fit:contain;object-position:top}
 .wa-avatar img{object-fit:contain;object-position:top;padding:2px;box-sizing:border-box}
 
@@ -877,7 +865,7 @@ body.course-mode #presente{display:none}
    o círculo, centrada, para todos os professores. */
 .vc-avatar img{flex:0 0 100%;width:100%;max-width:100%;min-width:0;height:100%;object-fit:cover;object-position:center center}
 .vc-avatar-mini img{flex:0 0 100%;width:100%;max-width:100%;min-width:0;height:100%;object-fit:cover;object-position:center center}
-.teacher-card img,.teacher-inline img{object-position:center 30%}
+.teacher-inline img{object-position:center 30%}
 /* Mascote do hero acima da legenda: não cobre o texto "100% online...". */
 .mascot-hero{bottom:76px}
 .mascot-hero img{flex:none;min-height:0}
@@ -904,3 +892,57 @@ body.course-mode #presente{display:none}
   main{padding-bottom:150px}
   html{scroll-padding-bottom:170px}
 }
+
+/* ---------- Foto do hero inteira + menos amarelo (2026-12-20) ----------
+   Miguel: a foto dos alunos estava cortada e o site tinha amarelo demais.
+   A foto agora aparece completa (altura natural, sem object-fit:cover
+   esticando o bloco); o âmbar fica só em detalhes pequenos (selo
+   "Mais procurado", etiqueta do plano, estrelas, certificado) e o
+   restante vira teal da marca + neutros. */
+:root{--bg:#f4f7f7}
+.hero-grid{align-items:center}
+.hero-grid figure{min-height:0}
+.hero-photo{height:auto;background:var(--surface)}
+.hero-photo>img{width:100%;height:auto;flex:none;min-height:0;aspect-ratio:auto;object-fit:contain}
+@media (max-width:860px){.hero-photo>img{aspect-ratio:auto}}
+/* Botões principais em teal com texto branco */
+.btn.primary,#user-area button,.vc-control-btn{background:#0e7c7b;color:#fff}
+.btn.primary:hover,#user-area button:hover{background:#0a5c5b;color:#fff}
+.vc-control-btn{border-color:#0e7c7b}
+.vc-control-btn.off{background:transparent;color:var(--teal)}
+#back-to-top{background:#0e7c7b;color:#fff}
+@media (max-width:900px){
+  #sticky-start-cta{background:linear-gradient(135deg,#0a5c5b,#0e7c7b);color:#fff;box-shadow:0 14px 34px rgba(10,92,91,.38)}
+}
+/* Títulos e destaques de texto em teal */
+.hero-slogan,.story-quote{color:var(--teal)}
+/* Selos e etiquetas grandes em teal suave (âmbar só no selo pequeno) */
+.flagship-kicker,.gift-kicker,.auth-badge{background:var(--teal-soft);color:var(--teal-dark);box-shadow:none}
+@media (prefers-color-scheme:dark){.flagship-kicker,.gift-kicker,.auth-badge{color:var(--teal-dark)}}
+/* Bordas de cards em teal/neutro */
+.flagship-card,.course.flagship-course,.gift-card,.plan.highlight{border-color:var(--teal)}
+.course.flagship-course{box-shadow:0 12px 32px rgba(14,124,123,.18)}
+.teacher-inline img{border-color:var(--teal)}
+.vc-avatar{border-color:var(--teal);box-shadow:0 0 0 8px rgba(14,124,123,.14)}
+.vc-waves span{background:var(--teal)}
+.chat-avatar.speaking{border-color:var(--teal)}
+.wa-avatar{box-shadow:0 0 0 2px var(--teal)}
+.wa-msg.wa-ai::before{box-shadow:0 0 0 1.5px var(--teal)}
+.wa-brand,.wa-msg.wa-user>strong{color:var(--teal-dark)}
+/* Fundos amarelados viram teal suave */
+.speaking,.chat-correction,.music-box,.trial-banner,.lesson1-hook{background:var(--teal-soft);border-color:var(--teal)}
+.lesson1-hook{box-shadow:0 4px 16px rgba(14,124,123,.16)}
+.perfect-banner{background:linear-gradient(135deg,var(--teal-soft),var(--surface));border-color:var(--teal)}
+.perfect-badge{background:var(--teal-soft);border-color:var(--teal)}
+.locked-lesson{border-color:var(--teal)}
+#auth.auth-hero{border-color:var(--teal);background:linear-gradient(180deg,var(--teal-soft) 0%,var(--surface) 55%);box-shadow:0 16px 44px rgba(14,124,123,.22)}
+#auth.auth-hero input:focus{border-color:var(--teal)}
+.gift-option-all{border-color:var(--teal);background:linear-gradient(135deg,var(--teal-soft),var(--surface))}
+.gift-note{border-color:var(--teal)}
+.gift-option:hover{border-color:var(--teal)}
+.payment-methods.payment-highlight{outline-color:var(--teal)}
+/* Foco visível sem halo amarelo */
+:focus-visible{box-shadow:0 0 0 5px var(--teal-soft)}
+#auth.auth-hero input:focus-visible,.typing-input:focus-visible,#wa-form input:focus-visible,.account-panel form input:focus-visible{box-shadow:0 0 0 5px var(--teal-soft)}
+#wa-fab:focus-visible,#wa-close:focus-visible,.wa-chip:focus-visible,.wa-send:focus-visible{outline-color:var(--teal)}
+.owner-status.pending{color:var(--teal-dark)}
