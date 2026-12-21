@@ -403,7 +403,7 @@ function checkLessonQuiz() {
     // hora a opção de pagar para continuar (antes só havia texto, sem
     // botão — o aluno terminava e não via como assinar).
     if (currentLesson.number === 1 && !courseAccess) {
-      document.querySelectorAll('.lesson1-pay-cta-dynamic').forEach(b => b.remove());
+      document.querySelectorAll('.lesson1-pay-cta, .lesson1-pay-cta-dynamic').forEach(b => b.remove());
       const cta = document.createElement('div');
       cta.className = 'lesson1-pay-cta-dynamic';
       cta.innerHTML = lesson1PayCTAHTML();
@@ -1147,7 +1147,7 @@ async function openCourse(code) {
   updateLevelPanel();
   $('course-detail').scrollIntoView();
 }
-async function completeLesson(courseCode, lessonId) {
+async function completeLesson(courseCode, lessonId) { document.querySelectorAll('.lesson1-pay-cta, .lesson1-pay-cta-dynamic').forEach(b => b.remove());
   if (!token) {
     const m = $('lesson-msg');
     // Sem login, concluir a 1ª lição grátis também mostra como pagar
